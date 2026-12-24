@@ -5,7 +5,8 @@ A small bouldering demo with a ragdoll climber. Every wall is generated on the s
 **Play:** https://malterlo.github.io/climb-goon/
 
 - **Drag** hands and feet onto holds of the same colour as the start hold
-- **W A S D** shifts body weight
+- **Drag the hips** (or press **W A S D**) to shift body weight. Let go and they hold that lean until your next hand or foot lands
+- On a touchscreen, one finger can hold the hips while another moves a hand or foot. Touching empty wall moves the hips too
 - Let an arm hang to shake it out. Straight arms and big holds tire you less
 - Keep at least **two points of contact** or you fall
 - Put both hands on the taped top hold to finish, then enjoy the celebration and your send card (click, **Enter** or **A** skips ahead)

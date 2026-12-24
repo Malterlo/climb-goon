@@ -69,7 +69,7 @@
 </head>
 <body>
 <canvas id="wall" aria-hidden="true"></canvas>
-<canvas id="c" aria-label="A climbing wall. Drag the climber's hands and feet onto holds of one colour. W A S D shifts body weight. Game controllers work too."></canvas>
+<canvas id="c" aria-label="A climbing wall. Drag the climber's hands and feet onto holds of one colour. Drag the hips, or use W A S D, to shift body weight. Game controllers work too."></canvas>
 <div id="grit" aria-hidden="true"></div>
 <div id="words"><b id="big"></b><span id="small"></span><div id="shelf"><button id="handle" class="glass" aria-controls="grades" aria-expanded="true">Menu</button><div id="drawer"><div id="grades" role="group" aria-label="Difficulty and options"></div></div></div></div>
 <div id="help" role="dialog" aria-modal="true" aria-label="Learn to climb" hidden><section class="glass"><nav role="tablist"></nav><div id="page" role="tabpanel" tabindex="-1"></div></section></div>
@@ -445,10 +445,12 @@ function neighbours(lv,d){ // the other colours on the wall are proper routes as
     H.forEach(h=>out.push([...h,cols[n%cols.length]])); n++; }
   return out;
 }
-function makeWall(d,seed=Math.random()*2147483000|0){
-  const names=Object.keys(SHAPES),first=seed%names.length;                // stay with one shape before settling for another
-  for(let n=0;n<2400;n++){ const lv=buildWall(d,(seed+n*7919)%2147483000,names[(first+(n/300|0))%names.length]); if(lv&&climbable(lv)&&(d<.25||!climbable(lv,true))&&climbable(lv,false,1.2)){ lv.tries=n+1; { lv.others=neighbours(lv,d); return chart(lv); } } }
-  return LEVELS[Math.min(3,d*4|0)];     // hand-made spare, in case luck runs out
+/* avoid: {not: route shapes to skip, color: the last wall's colour, right: start clear of the title} */
+function makeWall(d,seed=Math.random()*2147483000|0,avoid={}){
+  const not=avoid.not||[],fits=lv=>!avoid.right||lv.holds[lv.start[0]][1]>720, repaint=lv=>{ if(lv.color===avoid.color){ const c=COLORS.filter(c=>c!==avoid.color); lv.color=c[seed%c.length]; } return lv; };
+  const names=Object.keys(SHAPES).filter(k=>!not.includes(k)),first=seed%names.length;                // stay with one shape before settling for another
+  for(let n=0;n<2400;n++){ const lv=buildWall(d,(seed+n*7919)%2147483000,names[(first+(n/300|0))%names.length]); if(lv&&fits(lv)&&climbable(lv)&&(d<.25||!climbable(lv,true))&&climbable(lv,false,1.2)){ lv.tries=n+1; repaint(lv); { lv.others=neighbours(lv,d); return chart(lv); } } }
+  const spare=LEVELS[Math.min(3,d*4|0)]; return repaint({...([spare,...LEVELS].find(l=>!not.includes(l.shape)&&fits(l))||spare)});     // hand-made spare, in case luck runs out
 }
 
 /* ============ MOVE RATINGS ============
@@ -590,23 +592,35 @@ function setLean(lv){
 }
 function project(x,y){ const h=HINGE-y,s=EYE/(EYE-h*lean.s); return {x:lean.cx+(x-lean.cx)*s,y:EYE_Y+(HINGE-h*lean.c-EYE_Y)*s,s}; }
 function unproject(X,Y){ const h=(HINGE-Y)/(lean.c-(Y-EYE_Y)/EYE*lean.s),s=EYE/(EYE-h*lean.s); return {x:lean.cx+(X-lean.cx)/s,y:HINGE-h}; }
-function load(lv){ if(!lv.D) chart(lv); lv.used=lv.used||{}; wall=lv; pops=[]; if(lvl===0&&attempts===1&&mode==='play') padPlaced=0; sim=new Sim(lv); doll=new Ragdoll(sim); for(let i=0;i<60;i++) doll.step(1/120,sim); after=0; thudded=false; parts=[]; pid=null; padLimb=-1; party=null; flakes=[]; tally={}; clock=-1; watching=false; $('card').hidden=true; makeDecoys(); paintWall(); setLean(lv); }
+function load(lv){ if(!lv.D&&mode!=='title') chart(lv); lv.used=lv.used||{}; wall=lv; pops=[]; if(lvl===0&&attempts===1&&mode==='play') padPlaced=0; sim=new Sim(lv); doll=new Ragdoll(sim); for(let i=0;i<60;i++) doll.step(1/120,sim); after=0; thudded=false; parts=[]; pid=null; hip=null; cv.classList.remove('drag'); padLimb=-1; party=null; flakes=[]; tally={}; clock=-1; watching=false; $('card').hidden=true; makeDecoys(); paintWall(); setLean(lv); }
 let padLimb=-1;                                       // limb held by the controller
 let need=null; function cut(fn,key=null){ if(fadeFn) return; fadeFn=fn; need=key; fadeDir=1; }          // fade to black, change scene, fade in
 /* Walls are found by background threads so play never stutters. Keys are "grade.wall". */
 let grade=CLUB.pick; const ready={},asked={},finders=[];
-const level=key=>{ const [q,n]=key.split('.').map(Number),G=CLUB.grades[q]; return G.from+(G.to-G.from)*n/Math.max(1,CLUB.walls-1); };
+const level=key=>{ if(key==='title') return .1+Math.random()*.32; const [q,n]=key.split('.').map(Number),G=CLUB.grades[q]; return G.from+(G.to-G.from)*n/Math.max(1,CLUB.walls-1); };
 try{
   const t=document.scripts[0].textContent, code=t.slice(t.indexOf('/* ============ SPARE'),t.indexOf('/* ============ RAGDOLL'));
-  const url=URL.createObjectURL(new Blob([code+';onmessage=e=>postMessage([e.data[0],makeWall(e.data[1])])']));
-  for(let i=0;i<clamp((navigator.hardwareConcurrency||2)-1,1,3);i++){ const w=new Worker(url); w.jobs=0; w.onmessage=e=>{ w.jobs--; ready[e.data[0]]=e.data[1]; delete asked[e.data[0]]; }; w.onerror=()=>{ finders.length=0; }; finders.push(w); }
+  const url=URL.createObjectURL(new Blob([code+';onmessage=e=>postMessage([e.data[0],makeWall(e.data[1],undefined,e.data[2])])']));
+  for(let i=0;i<clamp((navigator.hardwareConcurrency||2)-1,1,3);i++){ const w=new Worker(url); w.jobs=0; w.onmessage=e=>{ const [key,lv]=e.data; w.jobs--; ready[key]=lv; lv.rule=asked[key]; delete asked[key]; prepare(key); if(key==='title'&&ready.title) keepNext(lv); }; w.onerror=()=>{ finders.length=0; for(const k in asked) delete asked[k]; }; finders.push(w); }
 }catch{ finders.length=0; }
-function prepare(key){ if(!finders.length||ready[key]||asked[key]) return; const w=finders.reduce((a,b)=>b.jobs<a.jobs?b:a); w.jobs++; asked[key]=true; w.postMessage([key,level(key)]); }
-const prepareAll=()=>[CLUB.pick,...CLUB.grades.keys()].forEach(q=>prepare(q+'.0'));
-function takeWall(key){ const w=ready[key]; delete ready[key]; return w||makeWall(level(key)); }
-let shown=null;                                       // the title replays the last wall somebody saw, or a hand-made one
-function toTitle(){ mode='title'; words(CLUB.title,''); $('shelf').hidden=false; mark(); lvl=0; const clear=w=>w.holds[w.start[0]][1]>720, set=LEVELS.filter(clear); load(shown&&clear(shown)?shown:set[Math.random()*set.length|0]||LEVELS[0]); shown=null; prepareAll(); bot=new Bot(sim); }
-function begin(n){ mode='play'; bot=null; attempts=1; if(n===0){ usedKeys=false; totals={walls:0,flashes:0,attempts:0,time:0}; } words('',''); $('shelf').hidden=true; lvl=n; load(takeWall(grade+'.'+n)); shown=wall; if(n+1<CLUB.walls) prepare(grade+'.'+(n+1)); }
+/* Never the same route twice in a row, on the title screen or in a run, even after closing the page: a new wall skips
+   the last two route shapes and the last colour. Walls are found ahead of time, so one that has come to clash
+   with what is on screen now is thrown away and found again. */
+let trail=[]; try{ trail=(JSON.parse(localStorage.getItem('trail'))||[]).filter(t=>t&&t.shape).slice(-2); }catch{}
+const avoid=key=>({not:trail.map(t=>t.shape),color:trail.length?trail[trail.length-1].color:'',right:key==='title'});
+const stale=(key,w)=>{ const a=avoid(key); return (a.not.includes(w.shape)||w.color===a.color)&&w.rule!==JSON.stringify(a); };
+function visit(lv){ trail=[...trail,{shape:lv.shape,color:lv.color}].slice(-2); try{ localStorage.setItem('trail',JSON.stringify(trail)); }catch{} load(lv); }
+function prepare(key){ if(ready[key]&&stale(key,ready[key])) delete ready[key]; if(!finders.length||ready[key]||asked[key]) return; const w=finders.reduce((a,b)=>b.jobs<a.jobs?b:a),a=avoid(key); w.jobs++; asked[key]=JSON.stringify(a); w.postMessage([key,level(key),a]); }
+const prepareAll=()=>[CLUB.pick+'.0','title',...[...CLUB.grades.keys()].map(q=>q+'.0')].forEach(prepare);
+function takeWall(key){ const w=ready[key]; delete ready[key]; return w&&!stale(key,w)?w:makeWall(level(key),undefined,avoid(key)); }
+/* The title never waits: its next wall is found early and kept for the next visit too. Failing that, a spare one. */
+function keepNext(lv){ const {D,T,...w}=lv; try{ localStorage.setItem('next',JSON.stringify(w)); }catch{} }
+try{ const w=JSON.parse(localStorage.getItem('next')); if(w&&w.holds&&w.beta&&w.others&&!stale('title',w)) ready.title=w; }catch{}
+function titleWall(){ const w=ready.title; delete ready.title; if(w&&!stale('title',w)) return w; const a=avoid(''),R=v=>v[Math.random()*v.length|0], l=R(LEVELS.filter(l=>!a.not.includes(l.shape))); return {...(l.holds[l.start[0]][1]>720?l:mirror(l)),color:R(COLORS.filter(c=>c!==a.color))}; }
+const mirror=l=>({...l,start:[1,0,3,2].map(i=>l.start[i]),beta:l.beta.map(([i,k])=>[i^1,k]),holds:l.holds.map(([t,x,y,a])=>[t==='r'?'l':t==='l'?'r':t,1280-x,y,-a])});
+const goHome=()=>{ prepare('title'); cut(toTitle,'title'); };
+function toTitle(){ mode='title'; words(CLUB.title,''); $('shelf').hidden=false; mark(); lvl=0; visit(titleWall()); prepareAll(); bot=new Bot(sim); }
+function begin(n){ mode='play'; bot=null; attempts=1; if(n===0){ usedKeys=false; totals={walls:0,flashes:0,attempts:0,time:0}; } words('',''); $('shelf').hidden=true; lvl=n; visit(takeWall(grade+'.'+n)); if(n+1<CLUB.walls) prepare(grade+'.'+(n+1)); prepare('title'); }
 function start(q){ if(mode!=='title') return; grade=q; mark(); prepare(q+'.0'); cut(()=>begin(0),q+'.0'); }
 /* The title menu is a drawer, open the first time and then however it was left. Up opens it, down puts it away. */
 let shut=false; try{ shut=localStorage.getItem('menu')==='shut'; }catch{}
@@ -718,7 +732,7 @@ function help(on){
 const helpStep=d=>{ const n=helpTabs.length,i=(helpTabs.findIndex(b=>b.textContent===helpTab)+d+n)%n; helpTabs[i].focus(); showTab(helpTabs[i].textContent); };
 { const b=document.createElement('button'); b.textContent='Learn'; b.className='glass'; b.onclick=()=>{ wake(); help(true); }; $('grades').append(b); }
 { const b=document.createElement('button'); b.dataset.style=''; b.className='glass'; b.onclick=()=>{ wake(); b.blur(); flipStyle(); }; $('grades').append(b); }
-menu.forEach(b=>b.onclick=()=>{ wake(); if(b.dataset.do==='learn') return help(true); if(b.dataset.do==='hints') return setHints(!hints); if(b.dataset.do==='style') return flipStyle(); pause(false); if(b.dataset.do==='retry') cut(retry); if(b.dataset.do==='watch') cut(watch); if(b.dataset.do==='quit') cut(toTitle); });
+menu.forEach(b=>b.onclick=()=>{ wake(); if(b.dataset.do==='learn') return help(true); if(b.dataset.do==='hints') return setHints(!hints); if(b.dataset.do==='style') return flipStyle(); pause(false); if(b.dataset.do==='retry') cut(retry); if(b.dataset.do==='watch') cut(watch); if(b.dataset.do==='quit') goHome(); });
 const menuMove=d=>menu[(menu.indexOf(document.activeElement)+d+menu.length)%menu.length].focus();
 const ARROWS={arrowup:'w',arrowleft:'a',arrowdown:'s',arrowright:'d'};
 addEventListener('keydown',e=>{
@@ -737,7 +751,7 @@ addEventListener('keydown',e=>{
   if(m.length===1&&'wasd'.includes(m)){ keys[m]=true; if(mode==='play') usedKeys=true; if(k!==m) e.preventDefault(); }
   if(e.repeat) return;
   if(k==='r'&&mode==='play') cut(retry); if(k==='m') muted=!muted;
-  if((k==='enter'||k===' ')&&mode!=='play'&&document.activeElement.tagName!=='BUTTON') mode==='title'?start(grade):mode==='won'?skipParty():cut(toTitle);
+  if((k==='enter'||k===' ')&&mode!=='play'&&document.activeElement.tagName!=='BUTTON') mode==='title'?start(grade):mode==='won'?skipParty():goHome();
   if(mode==='title'&&(m==='w'||m==='s')){ e.preventDefault(); return setDrawer(m==='w'); }
   if(mode==='title'&&CLUB.grades[k-1]) start(k-1);
 });
@@ -746,19 +760,39 @@ addEventListener('blur',()=>{ for(const k in keys) keys[k]=false; });
 
 const pt=e=>{ const d=cv.width/innerWidth; return unproject((e.clientX*d-ox)/scale,(e.clientY*d-oy)/scale); };
 let mouse={x:-999,y:0},pid=null;
-function pick(p){ let b=-1,bd=44; sim.limbs.forEach(l=>{ const d=Math.hypot(l.x-p.x,l.y-p.y); if(d<bd){bd=d;b=l.i;} }); return b; }
+function pick(p,bd=44){ let b=-1; sim.limbs.forEach(l=>{ const d=Math.hypot(l.x-p.x,l.y-p.y); if(d<bd){bd=d;b=l.i;} }); return b; }
+/* Dragging the hips: they follow the pointer with the same effort as W A S D. One mouse cannot hold the hips
+   and move a hand, so after letting go they keep that lean until the next hand or foot lands.
+   With touch, one finger can hold the hips while another moves a limb. */
+let hip=null, touch=matchMedia('(pointer:coarse)').matches;      // hip: where they should go, and the pointer (id) holding them
+const reach=n=>touch?Math.max(n,30*(cv.width/innerWidth)/scale):n;            // a fingertip needs about the same room on any screen
+const offBody=p=>{ const [h,c]=doll.P,X=c.x-h.x,Y=c.y-h.y,t=clamp(((p.x-h.x)*X+(p.y-h.y)*Y)/(X*X+Y*Y||1),0,.8); return Math.hypot(p.x-h.x-X*t,p.y-h.y-Y*t); };
+function aim(p){ // what a press here takes hold of: a limb, the hips, or -1
+  const i=pick(p,reach(44)),d=i<0?1e9:Math.hypot(sim.limbs[i].x-p.x,sim.limbs[i].y-p.y),q=offBody(p); return i>=0&&(d<22||d<q+8)?i:q<reach(26)?'hips':i;
+}
+function holdHips(e,p){ const b=sim.b; hip={id:e.pointerId,ox:p.x-b.x,oy:p.y-b.y,x:b.x,y:b.y}; cv.setPointerCapture(e.pointerId); cv.classList.add('drag'); if(pid===null) mouse={x:-999,y:0}; }
+function hipInput(){
+  const b=sim.b; if(hip.id===null&&!hip.set&&Math.hypot(b.vx,b.vy)<12){ const o=sim.out; hip={id:null,set:true,x:b.x-(o-clamp(o,-14,14)),y:b.y}; }      // let go: stay here, but not so far out that you swing off
+  return [clamp((hip.x-b.x)*.06-b.vx*.01,-1,1),clamp((hip.y-b.y)*.06-b.vy*.01,-1,1)];
+}
+const letGo=()=>{ if(hip&&hip.id===null) hip=null; };
 cv.addEventListener('pointerdown',e=>{
+  touch=e.pointerType==='touch';
+  if(mode==='play'&&!paused&&!watching&&sim.state==='climb'&&padLimb<0&&(pid!==null||hip&&hip.id!==null)){       // a second finger takes whatever the first one has not
+    const p=pt(e); if(!touch) return; if(pid!==null){ if(!hip||hip.id===null) holdHips(e,p); return; }
+    const i=pick(p,reach(44)); if(i>=0){ mouse=p; pid=e.pointerId; cv.setPointerCapture(pid); sim.startDrag(i,p); } return;
+  }
   wake(); mouse=pt(e);
   if(mode==='title') return start(grade);
-  if(mode==='end') return after>1.5&&cut(toTitle);
+  if(mode==='end') return after>1.5&&goHome();
   if(mode==='won') return skipParty();
   if(paused||mode!=='play'||pid!==null||padLimb>=0) return;
   if(watching) return stopWatch();
   if(sim.state==='fall'){ if(after>.6) cut(retry); return; }
-  const i=pick(mouse); if(i<0) return; pid=e.pointerId; cv.setPointerCapture(pid); cv.classList.add('drag'); sim.startDrag(i,mouse);
+  const i=aim(mouse); if(i==='hips'||(i<0&&touch)) return holdHips(e,mouse); if(i<0) return; pid=e.pointerId; cv.setPointerCapture(pid); cv.classList.add('drag'); sim.startDrag(i,mouse);
 });
-cv.addEventListener('pointermove',e=>{ idle=0; if(pid!==null&&e.pointerId!==pid) return; mouse=pt(e); if(pid!==null) sim.moveDrag(mouse); });
-const up=e=>{ if(e.pointerId!==pid) return; pid=null; cv.classList.remove('drag'); if(sim.drag>=0) sim.endDrag(); };
+cv.addEventListener('pointermove',e=>{ idle=0; if(hip&&e.pointerId===hip.id){ const p=pt(e); hip.x=p.x-hip.ox; hip.y=p.y-hip.oy; if(Math.hypot(hip.x-sim.b.x,hip.y-sim.b.y)>10) usedKeys=true; return; } if(pid!==null&&e.pointerId!==pid) return; mouse=pt(e); if(pid!==null) sim.moveDrag(mouse); });
+const up=e=>{ if(hip&&e.pointerId===hip.id){ hip.id=null; if(pid===null) cv.classList.remove('drag'); return; } if(e.pointerId!==pid) return; pid=null; if(!hip||hip.id===null) cv.classList.remove('drag'); if(sim.drag>=0) sim.endDrag(); };
 cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
 
 /* ---- controller: left stick moves the hips, right stick moves the held limb ----
@@ -787,7 +821,7 @@ function pollPad(){
   } else if(mode==='title'){
     const d=(hit('right')?1:0)-(hit('left')?1:0); if(d&&!fadeFn){ grade=clamp(grade+d,0,CLUB.grades.length-1); mark(); setDrawer(true); } if(hit('up')||hit('down')) setDrawer(hit('up'));
     if(hit('x')) help(true); else if(hit('a')||hit('start')) start(grade);
-  } else if(mode==='end'){ if(hit('a')&&after>1.5) cut(toTitle); }
+  } else if(mode==='end'){ if(hit('a')&&after>1.5) goHome(); }
   else if(mode==='won'){ if(hit('a')) skipParty(); }
   else if(mode==='play'){
     if(hit('start')) pause(true); else if(watching){ if(hit('a')||hit('b')||hit('x')||hit('y')) stopWatch(); } else if(hit('x')) cut(watch); else if(hit('y')||(hit('a')&&sim.state==='fall'&&after>.6)) cut(retry);
@@ -807,7 +841,7 @@ let tag={h:null,a:0};
 function drawTag(){
   let h=null; if(hints&&mode==='play'&&sim.state==='climb'){ const l=sim.limbs[sim.drag];
     if(l&&l.mode==='drag'){ const k=sim.nearHold(l); h=k===null?null:sim.holds[k]; }
-    else if(sim.drag<0&&pick(mouse)<0) h=sim.holds.find(q=>Math.hypot(q.x-mouse.x,q.y-mouse.y)<SIZE[q.t][0]+4)||null; }
+    else if(sim.drag<0&&aim(mouse)===-1) h=sim.holds.find(q=>Math.hypot(q.x-mouse.x,q.y-mouse.y)<SIZE[q.t][0]+4)||null; }
   if(h) tag.h=h; tag.a+=((h?1:0)-tag.a)*.2; if(tag.a<.03||!tag.h||!sim.holds.includes(tag.h)) return;
   const [name,tip]=HOLDS[tag.h.t],F='px Chunky,"Arial Black",Arial,sans-serif',B='bold 15px "Helvetica Neue",Helvetica,Arial,sans-serif',q=project(tag.h.x,tag.h.y+SIZE[tag.h.t][1]); g.save(); g.globalAlpha=tag.a; g.textBaseline='middle'; g.textAlign='left';
   g.font='15'+F; const a=g.measureText(name).width; g.font=B; const w=a+g.measureText(tip).width+34,x=clamp(q.x-w/2,8,W-w-8),y=q.y+(tag.h===sim.holds[sim.lv.top]||tag.h===sim.holds[sim.lv.start[0]]?46:24);
@@ -934,28 +968,29 @@ function oldMark(c,[x,y,seed]){ const rnd=rng(seed+1); smudge(c,x,y,20,15,.15,rn
 function chalk(x,y,n,v){ for(let i=0;i<n;i++){ const a=Math.random()*7,s=v*Math.random(); parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,r:3+Math.random()*9,life:1}); } }
 function events(){
   for(const [e,a,l,k,verdict] of sim.events.splice(0)){
+    if(e==='grab'||e==='miss'||e==='slip') letGo();
     if(e==='grab'){ chalk(a.x,a.y,isHand(l.i)?9:3,26); noise(900,.09,.5); if(isHand(l.i)) leaveChalk(a,l,k); if(verdict){ pop(verdict,a); tally[verdict]=(tally[verdict]||0)+1; }
       if(verdict&&verdict!=='blunder') stall=0; if(verdict==='buff'&&mode==='play'&&Math.random()<.4) shout('buff'); }
     if(e==='slip'&&sim.on().length>1){ pop('blunder',l); tally.blunder=(tally.blunder||0)+1; }
     if(e==='no'||e==='miss') noise(2600,.07,.12,'bandpass');
     if(e==='slip'){ chalk(l.x,l.y,9,40); noise(1800,.22,.35,'bandpass'); }
-    if(e==='fall'){ after=0; if(mode==='play') shout('fall',2); pid=null; cv.classList.remove('drag'); }
+    if(e==='fall'){ after=0; if(mode==='play') shout('fall',2); pid=null; hip=null; cv.classList.remove('drag'); }
     if(e==='win'){ after=0; if(watching) shout('win',2); else if(mode==='play'){ mode='won'; startParty(); shout('win',4); claps(); } }
   }
 }
 function tick(dt){
-  let ix=(keys.d?1:0)-(keys.a?1:0), iy=(keys.s?1:0)-(keys.w?1:0); ix+=pad.lx; iy+=pad.ly; if(mode!=='play') ix=iy=0; else if(pad.lx||pad.ly) usedKeys=true;
+  let ix=(keys.d?1:0)-(keys.a?1:0), iy=(keys.s?1:0)-(keys.w?1:0); ix+=pad.lx; iy+=pad.ly; if(mode!=='play') ix=iy=0; else { if(pad.lx||pad.ly) usedKeys=true; if(ix||iy) letGo(); if(hip){ const [a,b]=hipInput(); ix+=a; iy+=b; } }
   padTick(dt);
   toast=Math.max(0,toast-dt); if(watching) watchTick(); if(mode==='title'||watching) [ix,iy]=bot.input(dt);
   if(mode==='play'&&clock<0&&sim.moved) clock=sim.t;
   sim.step(dt,ix,iy); events(); if(!party||!partyTick(dt)) doll.step(dt,sim); crowdTick(dt); after+=dt;
   if(doll.hit>3&&!thudded){ thudded=true; noise(170,.45,1.6); chalk(doll.P[0].x,FLOOR+10,16,70); }
   if(sim.state!=='climb'){
-    if(mode==='title'&&after>2) cut(toTitle);
+    if(mode==='title'&&after>2) goHome();
     if(mode==='play'&&sim.state==='fall'&&after>1.9) cut(retry);
     if(watching&&sim.state==='win'&&after>1.8) stopWatch();
     if(mode==='won'&&party.t>party.end){ if(lvl+1<CLUB.walls) cut(()=>begin(lvl+1),grade+'.'+(lvl+1)); else ending(); }
-    if(mode==='end'&&after>12) cut(toTitle);
+    if(mode==='end'&&after>12) goHome();
   }
   parts=parts.filter(p=>(p.life-=dt*1.1)>0); parts.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.985;p.vy=p.vy*.985+.15;p.r+=dt*8;});
   pops=pops.filter(p=>(p.t+=dt)<1.35);
@@ -963,7 +998,7 @@ function tick(dt){
   danger+=((sim.state==='climb'&&mode==='play'&&sim.on().length<=2?1:0)-danger)*dt*5;
   keyHint+=((mode==='play'&&lvl===0&&!usedKeys&&!watching&&hints?1:0)-keyHint)*dt*3;
   fade=clamp(fade+fadeDir*dt*3.4,0,1); if(fadeFn&&fade===1&&!(need&&asked[need])){ need=null; const f=fadeFn; fadeFn=null; fadeDir=-1; f(); }
-  if(mode==='play'){ idle+=dt; if(Object.values(keys).some(Boolean)||pid!==null) idle=0; if(idle>CLUB.idleSeconds){ idle=0; cut(toTitle); } }
+  if(mode==='play'){ idle+=dt; if(Object.values(keys).some(Boolean)||pid!==null||hip&&hip.id!==null) idle=0; if(idle>CLUB.idleSeconds){ idle=0; goHome(); } }
 }
 
 /* ============ THE CROWD ============
@@ -1395,7 +1430,7 @@ function draw(){
   if(l&&l.mode==='drag'&&mode==='play'){ // reachable holds lift out of the wall; brighter means a better grip from here
     const r=root(sim.b,l.i),n=sim.nearHold(l); sim.holds.forEach((h,k)=>{ if(Math.hypot(h.x-r.x,h.y-r.y)>len(l.i)||(isHand(l.i)&&h.t==='f')||!legOK(sim.b,l.i,h.x,h.y)) return; const q=isHand(l.i)?quality(h.t,h.x,h.y,r,h.a):1; holdPath(g,h); g.lineWidth=k===n?4.5:2.5; g.strokeStyle=`rgba(255,255,255,${k===n?1:.2+q*.6})`; g.stroke(); });
   } else if(mode==='play'&&sim.state==='climb'){
-    const i=pick(mouse); sim.limbs.forEach(m=>{ const intro=!sim.moved&&lvl===0&&isHand(m.i)?.35+.35*Math.sin(sim.t*3.5):0,a=m.i===i||m.i===sim.drag?.9:intro; if(a>0){ g.beginPath(); g.arc(m.x,m.y,16,0,7); g.lineWidth=2; g.strokeStyle=`rgba(255,255,255,${a})`; g.stroke(); } });
+    const i=aim(mouse); sim.limbs.forEach(m=>{ const intro=!sim.moved&&lvl===0&&isHand(m.i)?.35+.35*Math.sin(sim.t*3.5):0,a=m.i===i||m.i===sim.drag?.9:intro; if(a>0){ g.beginPath(); g.arc(m.x,m.y,16,0,7); g.lineWidth=2; g.strokeStyle=`rgba(255,255,255,${a})`; g.stroke(); } });
   }
   const falling=sim.state==='fall', down=falling||!!(party&&party.air);
   if(spot&&sim.state==='climb'){ holdPath(g,spot.h); g.lineWidth=4; g.strokeStyle=`rgba(255,255,255,${Math.sin(Math.min(1,spot.t/2.2)*Math.PI)*.9})`; g.stroke(); }
@@ -1403,6 +1438,10 @@ function draw(){
   if(!down){
   { const s=sim.lv.steep,dx=12+s*18,dy=19+s*30; softShadow(()=>withDepth(dx,dy,()=>drawDoll(true)),dx*.3,dy*.3,.42-s*.06); }
   drawDoll(false);
+  if(mode==='play'&&!watching&&sim.state==='climb'){ // the hips can be dragged too
+    const held=hip&&hip.id!==null,a=held?.95:sim.drag<0&&aim(mouse)==='hips'?.8:keyHint*(.4+.35*Math.sin(sim.t*3.5)),q=doll.P[0]; if(a>.02){ g.lineWidth=2.5; g.strokeStyle=`rgba(255,255,255,${a})`; g.beginPath(); g.arc(q.x,q.y,25,0,7); g.stroke(); }
+    if(held&&Math.hypot(hip.x-sim.b.x,hip.y-sim.b.y)>18){ g.strokeStyle='rgba(255,255,255,.4)'; g.beginPath(); g.arc(hip.x,hip.y,12,0,7); g.stroke(); }                    // asking for more than the arms and legs allow
+  }
   }
   if(!down) drawParts();
   g=g0; g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,cv.width,cv.height); g.setTransform(scale,0,0,scale,ox,oy); drawMat();
@@ -1414,14 +1453,15 @@ pool(h.x+6,HINGE+14,clamp(120-(HINGE-h.y)*.12,44,120),13,.5);
   }
   if(party&&party.air) drawParty();
   drawCrowd(); pops.forEach(drawPop); drawTag(); drawPadHelp(); drawWatch();
-  if(keyHint>.02){ const kx=wall.holds[2][1]<640?1040:240; g.globalAlpha=keyHint*.75; g.font='400 17px Chunky,"Arial Black",Arial,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; for(const [k,x,y] of [['W',0,0],['A',-38,38],['S',0,38],['D',38,38]]){ g.strokeStyle=g.fillStyle='#2a2623'; g.lineWidth=1.6; if(pad.using){ g.beginPath(); g.arc(kx,619,30,0,7); g.moveTo(kx+17,619); g.arc(kx,619,17,0,7); g.stroke(); g.fillText('L',kx,620); break; } g.beginPath(); g.rect(kx+x-16,600+y-16,32,32); g.stroke(); g.fillText(k,kx+x,601+y); } g.globalAlpha=1; }
+  if(keyHint>.02&&touch){ g.globalAlpha=keyHint; pill('Drag the hips to shift your weight',640,44,26,'rgba(24,20,17,.78)','#f3e9dc'); g.globalAlpha=1; }
+  else if(keyHint>.02){ const kx=wall.holds[2][1]<640?1040:240; g.globalAlpha=keyHint*.75; g.font='400 17px Chunky,"Arial Black",Arial,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; for(const [k,x,y] of [['W',0,0],['A',-38,38],['S',0,38],['D',38,38]]){ g.strokeStyle=g.fillStyle='#2a2623'; g.lineWidth=1.6; if(pad.using){ g.beginPath(); g.arc(kx,619,30,0,7); g.moveTo(kx+17,619); g.arc(kx,619,17,0,7); g.stroke(); g.fillText('L',kx,620); break; } g.beginPath(); g.rect(kx+x-16,600+y-16,32,32); g.stroke(); g.fillText(k,kx+x,601+y); } g.globalAlpha=1; }
   g.setTransform(1,0,0,1,0,0);
   if(danger>.02){ const q=g.createRadialGradient(cv.width/2,cv.height/2,cv.height*.35,cv.width/2,cv.height/2,cv.width*.62); q.addColorStop(0,'rgba(0,0,0,0)'); q.addColorStop(1,`rgba(10,5,5,${danger*.6})`); g.fillStyle=q; g.fillRect(0,0,cv.width,cv.height); }
   if(fade>0){ g.fillStyle=`rgba(18,17,16,${fade})`; g.fillRect(0,0,cv.width,cv.height); }
   if(fade===1&&fadeFn){ const t=performance.now()/260; for(let i=0;i<3;i++){ g.fillStyle=`rgba(246,242,232,${.25+.5*Math.max(0,Math.sin(t-i))})`; g.beginPath(); g.arc(cv.width/2+(i-1)*26*scale,cv.height/2,5*scale,0,7); g.fill(); } }   // still finding a wall
 }
 let last=0,acc=0;
-function frame(t){ pollPad(); acc+=Math.min(.1,(t-last)/1000||0); last=t; if(helpOn){ idle=0; helpIdle+=Math.min(.1,acc); if(helpIdle>180) help(false); } if(paused){ idle+=acc; acc=0; if(idle>CLUB.idleSeconds){ pause(false); cut(toTitle); } } while(acc>=1/120){ tick(1/120); acc-=1/120; } draw(); requestAnimationFrame(frame); }
+function frame(t){ pollPad(); acc+=Math.min(.1,(t-last)/1000||0); last=t; if(helpOn){ idle=0; helpIdle+=Math.min(.1,acc); if(helpIdle>180) help(false); } if(paused){ idle+=acc; acc=0; if(idle>CLUB.idleSeconds){ pause(false); goHome(); } } while(acc>=1/120){ tick(1/120); acc-=1/120; } draw(); requestAnimationFrame(frame); }
 $('grit').style.background=`url(${GRIT.toDataURL()})`; setHints(hints); setStyle(style); resize(); toTitle(); requestAnimationFrame(frame); document.fonts?.load('20px Chunky');
 </script>
 </body>
