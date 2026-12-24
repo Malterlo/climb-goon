@@ -26,7 +26,7 @@ const CLUB = {
   endTitle: 'Now try a real one.',
   endText: 'Come and talk to us.',
   walls: 8,                  // walls per run, easiest first; every one is newly generated
-  easiest: .3, hardest: .75, // difficulty of the first and last wall, 0 to 1
+  easiest: .3, hardest: .7, // difficulty of the first and last wall, 0 to 1
   idleSeconds: 45,           // return to the title screen when nobody is playing
 };
 
@@ -92,11 +92,12 @@ class Sim {
     const s=this.lv.start, H=this.holds;
     const fx=(H[s[2]].x+H[s[3]].x)/2, fy=Math.min(H[s[2]].y,H[s[3]].y);
     this.b={x:(fx+H[s[0]].x)/2,y:fy-55,vx:0,vy:0,th:0};
-    this.limbs=s.map((h,i)=>({i,hold:h,mode:'on',x:H[h].x,y:H[h].y,st:1,load:0,stress:0}));
+    this.limbs=s.map((h,i)=>({i,hold:h,mode:'on',x:H[h].x,y:H[h].y,st:1,max:1,chalk:1,load:0,stress:0}));
     this.drag=-1; this.cur={x:0,y:0}; this.t=0; this.barn=0; this.noHands=0; this.topT=0;
     this.out=0; this.state='climb'; this.reason=''; this.events=[]; this.moved=false;
     this.place(1);
   }
+  stance(){ return this.limbs.map(l=>l.mode==='on'?l.hold:null); }
   on(){ return this.limbs.filter(l=>l.mode==='on'); }
   anchor(l){
     const h=this.holds[l.hold], o=this.limbs.some(m=>m!==l&&m.mode==='on'&&m.hold===l.hold);
@@ -106,9 +107,12 @@ class Sim {
   startDrag(i,p){ if(this.state!=='climb') return; this.drag=i; this.cur={...p}; this.grab={...p}; }
   moveDrag(p){
     this.cur={...p}; const l=this.limbs[this.drag]; if(!l) return;
-    if(l.mode!=='drag'&&Math.hypot(p.x-this.grab.x,p.y-this.grab.y)>14){ this.release(l,'drag'); this.moved=true; this.b.vy+=45; }
+    if(l.mode!=='drag'&&Math.hypot(p.x-this.grab.x,p.y-this.grab.y)>14){ this.before=this.stance(); this.from={x:l.x,y:l.y}; this.release(l,'drag'); this.moved=true; this.b.vy+=45; }
   }
+  bag(){ const b=this.b; return {x:b.x+Math.sin(b.th)*9,y:b.y-Math.cos(b.th)*9}; }
+  atBag(l){ const p=this.bag(); return isHand(l.i)&&l.chalk<.92&&l.mode==='drag'&&Math.hypot(this.cur.x-p.x,this.cur.y-p.y)<30; }
   nearHold(l){
+    if(this.atBag(l)) return null;
     const r=root(this.b,l.i); let best=null,bd=36;
     this.holds.forEach((h,k)=>{
       const d=Math.hypot(h.x-this.cur.x,h.y-this.cur.y);
@@ -123,7 +127,11 @@ class Sim {
       const h=this.holds[k];
       if(isHand(l.i)&&h.t==='f') this.events.push(['no','Feet only!']);
       else if(this.on().filter(m=>m.hold===k).length>1) this.events.push(['no','Hold is full!']);
-      else { l.mode='on'; l.hold=k; this.events.push(['grab',h]); return; }
+      else {
+        const rest=this.on(); l.mode='on'; l.hold=k;
+        this.events.push(['grab',h,l,k,rate(this.lv,this.before,this.stance(),{hand:isHand(l.i),type:h.t,span:Math.hypot(h.x-this.from.x,h.y-this.from.y),
+          held:rest.length,grip:Math.min(...rest.filter(m=>isHand(m.i)).map(m=>m.st),1),swing:this.barn})]); return;
+      }
     } else this.events.push(['miss',{x:this.cur.x,y:this.cur.y}]);
     this.release(l,isHand(l.i)?'free':'flag');
   }
@@ -198,12 +206,21 @@ class Sim {
     for(const l of this.limbs) if(isHand(l.i)){
       if(l.mode==='on'){
         const h=this.holds[l.hold],r=root(b,l.i),bend=1-Math.min(1,Math.hypot(h.x-r.x,h.y-r.y)/ARM);
-        l.q=quality(h.t,h.x,h.y,r);
-        l.stress=l.load*(1+.5*this.lv.steep)*(1+.5*bend)/(CAP[h.t]*l.q)+Math.abs(this.out)*.004;
-        l.st+=(l.stress>.45?-(l.stress-.45)*.4:(.45-l.stress)*.25)*dt;     // threshold: above it you pump out, below you recover
+        /* Three layers, as in real climbing:
+           st     how much the forearm has left right now; drains above a threshold, recovers below it
+           max    ceiling on st; every hard effort lowers it, and only a proper rest brings it back
+           chalk  sweat slowly wears it off, and a slick hand needs more squeeze */
+        l.q=quality(h.t,h.x,h.y,r)*(.72+.28*l.chalk);
+        l.stress=l.load*(1+.5*this.lv.steep)*(1+.75*bend)/(CAP[h.t]*l.q)+Math.abs(this.out)*.004+Math.hypot(ix,iy)*.04;
+        if(l.stress>.45){ const d=(l.stress-.45)*.4*dt; l.st-=d; l.max=Math.max(.4,l.max-d*.35); }
+        else l.st+=(.45-l.stress)*(h.t==='j'?.42:.22)*dt;                 // jugs are rests
+        l.chalk=Math.max(0,l.chalk-(.012+.02*l.stress)*dt);
         if(l.st<=0){ l.st=.25; this.release(l); this.events.push(['slip','Pumped out!',l]); }
-      } else l.st+=.3*dt;                                              // shaking out
-      l.st=Math.min(1,l.st);
+      } else {
+        l.st+=.3*dt; l.max=Math.min(1,l.max+.03*dt);                       // arm down, shaking out
+        if(this.atBag(l)){ if(!l.dip){ l.dip=true; this.events.push(['chalk',this.bag()]); } l.chalk=Math.min(1,l.chalk+2.4*dt); } else l.dip=false;
+      }
+      l.st=Math.min(l.max,l.st);
     }
     this.place(dt);
     if(this.on().length<2) return this.fall(this.on().length+' point of contact. You need 2!');
@@ -235,10 +252,11 @@ function planHips(lv,at,mv,target){
 }
 /* Plays a level's beta using the same inputs a person has. */
 class Bot {
-  constructor(sim){ this.s=sim; this.n=0; this.t=0; this.phase='plan'; }
+  constructor(sim,pause=0){ this.pause=pause; this.s=sim; this.n=0; this.t=0; this.phase='plan'; }
   input(dt){
     const s=this.s,mv=s.lv.beta&&s.lv.beta[this.n]; if(!mv||s.state!=='climb') return [0,-.06];
     const [i,k]=mv,l=s.limbs[i],h=s.holds[k]; this.t+=dt;
+    if(this.phase==='wait'){ if(this.t>this.pause) this.phase='plan'; else { const b=s.b; return [clamp((this.goal.x-b.x)*.03-b.vx*.004,-1,1),clamp((this.goal.y-b.y)*.03-b.vy*.004-.08,-1,1)]; } }
     if(this.phase==='plan'){
       this.goal=planHips(s.lv,s.limbs.map(m=>m.mode==='on'?m.hold:null),i,k)||{x:s.b.x,y:s.b.y};
       this.phase='shift'; this.t=0;
@@ -249,7 +267,7 @@ class Bot {
     if(this.phase==='reach'){
       const u=Math.min(1,this.t/.55),e=u*u*(3-2*u);
       s.moveDrag({x:this.from.x+(h.x-this.from.x)*e,y:this.from.y+(h.y-this.from.y)*e-Math.sin(u*Math.PI)*12});
-      if((u===1&&s.nearHold(l)===k&&Math.hypot(l.x-h.x,l.y-h.y)<12)||this.t>3){ s.endDrag(); this.phase='plan'; if(l.hold===k) this.n++; }
+      if((u===1&&s.nearHold(l)===k&&Math.hypot(l.x-h.x,l.y-h.y)<12)||this.t>3){ s.endDrag(); this.phase=this.pause?'wait':'plan'; this.t=0; if(l.hold===k) this.n++; }
     }
     const b=s.b; return [clamp((this.goal.x-b.x)*.03-b.vx*.004,-1,1),clamp((this.goal.y-b.y)*.03-b.vy*.004-.08,-1,1)];
   }
@@ -295,14 +313,58 @@ function buildWall(d,seed){
   return null;
 }
 /* lazy = the same climb with no weight shifting; a good wall should defeat it */
-function climbable(lv,lazy=false){
-  const s=new Sim(lv),bot=new Bot(s); let low=1;
-  for(let t=0;t<45&&s.state==='climb';t+=1/120){ const [x,y]=bot.input(1/120); s.step(1/120,lazy?0:x,lazy?0:y); low=Math.min(low,s.limbs[0].st,s.limbs[1].st); if(!lazy&&s.events.some(e=>e[0]==='slip')) return false; s.events.length=0; }
-  return s.state==='win'&&(lazy||low>.3);
+function climbable(lv,lazy=false,pause=0){
+  const s=new Sim(lv),bot=new Bot(s,pause); let low=1;
+  for(let t=0;t<(pause?75:45)&&s.state==='climb';t+=1/120){ const [x,y]=bot.input(1/120); s.step(1/120,lazy?0:x,lazy?0:y); low=Math.min(low,s.limbs[0].st,s.limbs[1].st); if(!lazy&&s.events.some(e=>e[0]==='slip')) return false; s.events.length=0; }
+  return s.state==='win'&&(lazy||low>(pause?.08:.25));
 }
 function makeWall(d,seed=Math.random()*2147483000|0){
-  for(let n=0;n<200;n++){ const lv=buildWall(d,(seed+n*7919)%2147483000); if(lv&&lv.holds.length<=13&&climbable(lv)&&!climbable(lv,true)){ lv.tries=n+1; return lv; } }
+  for(let n=0;n<600;n++){ const lv=buildWall(d,(seed+n*7919)%2147483000); if(lv&&lv.holds.length<=13&&climbable(lv)&&!climbable(lv,true)&&climbable(lv,false,1.2)){ lv.tries=n+1; return chart(lv); } }
   return LEVELS[Math.min(3,d*4|0)];     // hand-made spare, in case luck runs out
+}
+
+/* ============ MOVE RATINGS ============
+   Like a chess endgame table: works backward from the top hold to find how many moves every
+   possible stance is from finishing. A move is then judged against the best one available. */
+function chart(lv){
+  const H=lv.holds,n=H.length,D=new Int8Array(n**4).fill(-1),T=[0,1,2,3].map(()=>new Int8Array(n**3).fill(-1)),seen=[{},{},{},{}];
+  const ok=(i,k,at)=>!(isHand(i)&&H[k][0]==='f')&&at.filter((h,j)=>j!==i&&h===k).length<2&&(H[k][1]-H[at[i^1]][1])*side(i)>-70;
+  const id=a=>((a[0]*n+a[1])*n+a[2])*n+a[3], tid=(a,i)=>a.reduce((s,h,j)=>j===i?s:s*n+h,0);
+  const reach=(at,i)=>{                                   // which holds limb i can get to while the other three stay on
+    const key=tid(at,i); if(seen[i][key]) return seen[i][key];
+    const out=seen[i][key]=new Uint8Array(n),R=[0,1,2,3].filter(j=>j!==i),ax=j=>H[at[j]][1],ay=j=>H[at[j]][2],hs=R.filter(isHand),hx=hs.reduce((s,j)=>s+ax(j),0)/hs.length;
+    const xs=R.map(ax),lo=Math.min(...xs),hi=Math.max(...xs),y1=Math.min(...R.map(j=>ay(j)+(isHand(j)?ARM+TORSO+20:LEG))),y0=Math.max(...R.map(j=>ay(j)-(isHand(j)?ARM-TORSO+20:LEG)));
+    for(let x=lo-50;x<=hi+50;x+=14) for(let y=y0;y<=y1;y+=14){
+      const b={x,y,th:leanFor(hx,x)}; if(!R.every(j=>{ const r=root(b,j); return Math.hypot(ax(j)-r.x,ay(j)-r.y)<=len(j)*.96; })) continue;
+      const cx=x+Math.sin(b.th)*30; if(cx<lo-14||cx>hi+14) continue;
+      const cs=R.map(j=>({j,x:ax(j),w:isHand(j)?1+lv.steep:3*(1-.6*lv.steep)})); shareLoad(cs,cx); let c=0;
+      for(const q of cs) if(isHand(q.j)){ const h=H[at[q.j]]; c+=q.load*(1+.5*lv.steep)/(CAP[h[0]]*quality(h[0],h[1],h[2],root(b,q.j))); }
+      if(c>2.4) continue; const r=root(b,i); for(let k=0;k<n;k++) if(!out[k]&&Math.hypot(H[k][1]-r.x,H[k][2]-r.y)<=len(i)*.96) out[k]=1;
+    }
+    return out;
+  };
+  const q=[],t=lv.top; for(let a=0;a<n;a++) for(let b=0;b<n;b++) if(H[a][1]<=H[b][1]+70){ const s=[t,t,a,b]; D[id(s)]=0; q.push(s); }
+  for(let p=0;p<q.length;p++){ const s=q[p],d=D[id(s)]; if(d>40) break;
+    for(let i=0;i<4;i++){ const key=tid(s,i); if(T[i][key]>=0||!reach(s,i)[s[i]]) continue; T[i][key]=d+1;
+      for(let k=0;k<n;k++) if(ok(i,k,s)){ const u=s.slice(); u[i]=k; const v=id(u); if(D[v]<0){ D[v]=d+1; q.push(u); } } } }
+  lv.D=D; lv.T=T; return lv;
+}
+function movesLeft(lv,at){
+  const n=lv.holds.length,gone=at.filter(h=>h===null).length; if(!lv.D||gone>1) return null;
+  if(!gone) return lv.D[at.reduce((s,h)=>s*n+h,0)];
+  const i=at.indexOf(null); return lv.T[i][at.reduce((s,h,j)=>j===i?s:s*n+h,0)];
+}
+const RATING={
+  buff:{t:'Buff move',m:'!!',c:'#159a93'}, good:{t:'Good beta',m:'!',c:'#4c8f3c'}, solid:{t:'Solid',m:'\u2713',c:'#7d7468'},
+  risky:{t:'Risky',m:'?!',c:'#e0861a'}, blunder:{t:'Blunder',m:'??',c:'#cb3226'},
+};
+function rate(lv,before,after,m){
+  if(before.every((h,i)=>h===after[i])) return null;        // put it back where it was
+  const a=movesLeft(lv,before),b=movesLeft(lv,after),lost=a===null||b===null||a<0?0:b<0?9:b+1-a;
+  if(lost>=2) return 'blunder';
+  if(m.held<=2||m.grip<.25||m.swing>.35) return 'risky';
+  if(lost>=1) return 'solid';
+  return m.hand&&(m.span>135||(m.type!=='j'&&m.span>95))?'buff':'good';
 }
 
 /* ============ RAGDOLL ============
@@ -352,7 +414,7 @@ class Ragdoll {
 /* ============ GAME ============ */
 const $=id=>document.getElementById(id), cv=$('c'), g0=cv.getContext('2d');
 let g=g0; const W=1280,H=800, wallCv=document.createElement('canvas'), shCv=document.createElement('canvas');
-let scale=1,ox=0,oy=0,lvl=0,wall,sim,doll,bot=null,mode='title',after=0,parts=[],decoys=[],idle=0,muted=false,attempts=1,thudded=false;
+let scale=1,ox=0,oy=0,lvl=0,wall,sim,doll,bot=null,mode='title',after=0,parts=[],pops=[],breath=0,decoys=[],idle=0,muted=false,attempts=1,thudded=false;
 let fade=1,fadeDir=-1,fadeFn=null,danger=0,usedKeys=false,keyHint=0;
 const keys={};
 const words=(a,b)=>{ $('big').textContent=a; $('small').textContent=b; $('words').style.opacity=a?1:0; };
@@ -372,7 +434,7 @@ let ac,nbuf; function noise(f,t,v,type='lowpass'){
 }
 function wake(){ idle=0; if(!ac&&window.AudioContext){ ac=new AudioContext(); nbuf=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate); const d=nbuf.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; } if(ac&&ac.state==='suspended') ac.resume(); }
 
-function load(lv){ wall=lv; sim=new Sim(lv); doll=new Ragdoll(sim); for(let i=0;i<60;i++) doll.step(1/120,sim); after=0; thudded=false; parts=[]; pid=null; makeDecoys(); paintWall(); }
+function load(lv){ if(!lv.D) chart(lv); lv.used=lv.used||{}; wall=lv; pops=[]; sim=new Sim(lv); doll=new Ragdoll(sim); for(let i=0;i<60;i++) doll.step(1/120,sim); after=0; thudded=false; parts=[]; pid=null; makeDecoys(); paintWall(); }
 function cut(fn){ if(fadeFn) return; fadeFn=fn; fadeDir=1; }          // fade to black, change scene, fade in
 /* Walls are found in a background thread so play never stutters. */
 const ready={},asked={},level=n=>CLUB.easiest+(CLUB.hardest-CLUB.easiest)*n/Math.max(1,CLUB.walls-1);
@@ -414,10 +476,23 @@ cv.addEventListener('pointermove',e=>{ idle=0; if(pid!==null&&e.pointerId!==pid)
 const up=e=>{ if(e.pointerId!==pid) return; pid=null; cv.classList.remove('drag'); if(sim.drag>=0) sim.endDrag(); };
 cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
 
+function pop(v,p){ pops=pops.filter(q=>q.t>.9); pops.push({v,x:p.x,y:p.y,t:0}); if(v==='blunder') noise(140,.3,.7); }
+/* Chalk stays where hands have been: on each hold until the wall is topped, and faintly on the
+   wood for the rest of the day (saved in the browser; the oldest marks drop off). */
+let marks=[]; try{ marks=JSON.parse(localStorage.getItem('chalk')||'[]').slice(-140); }catch{}
+const LAYERS=7;
+function leaveChalk(h,l,k){
+  const n=wall.used[k]=(wall.used[k]||0)+1, c=wallCv.getContext('2d'); if(n<=LAYERS) layer(c,h,n);
+  if(mode==='play'){ const m=[Math.round(l.x+(Math.random()-.5)*46),Math.round(l.y+(Math.random()-.5)*40),Math.random()*9999|0]; marks.push(m); if(marks.length>140) marks.shift(); oldMark(c,m); try{ localStorage.setItem('chalk',JSON.stringify(marks)); }catch{} }
+}
+function layer(c,h,n){ chalkHold(c,h,.26,n*31); const rnd=rng(Math.abs(h.x*3+h.y|0)+n*77),[A,B]=SIZE[h.t]; smudge(c,h.x+(rnd()-.5)*A*1.6,h.y-B*(.9+rnd()*.5),A*.9,B*.7,.2,rnd); }
+function oldMark(c,[x,y,seed]){ const rnd=rng(seed+1); smudge(c,x,y,20,15,.15,rnd); if(seed%3===0) streaks(c,x-9,y,.2,rnd); }
 function chalk(x,y,n,v){ for(let i=0;i<n;i++){ const a=Math.random()*7,s=v*Math.random(); parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,r:3+Math.random()*9,life:1}); } }
 function events(){
-  for(const [e,a,l] of sim.events.splice(0)){
-    if(e==='grab'){ chalk(a.x,a.y,7,26); noise(900,.09,.5); }
+  for(const [e,a,l,k,verdict] of sim.events.splice(0)){
+    if(e==='grab'){ chalk(a.x,a.y,isHand(l.i)?3+l.chalk*7:3,26); noise(900,.09,.5); if(isHand(l.i)) leaveChalk(a,l,k); if(verdict) pop(verdict,a); }
+    if(e==='chalk'){ chalk(a.x,a.y,12,34); noise(3200,.2,.16,'bandpass'); }
+    if(e==='slip'&&sim.on().length>1) pop('blunder',l);
     if(e==='no'||e==='miss') noise(2600,.07,.12,'bandpass');
     if(e==='slip'){ chalk(l.x,l.y,9,40); noise(1800,.22,.35,'bandpass'); }
     if(e==='fall'){ after=0; pid=null; cv.classList.remove('drag'); }
@@ -436,6 +511,8 @@ function tick(dt){
     if(mode==='end'&&after>12) cut(toTitle);
   }
   parts=parts.filter(p=>(p.life-=dt*1.1)>0); parts.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.985;p.vy=p.vy*.985+.15;p.r+=dt*8;});
+  pops=pops.filter(p=>(p.t+=dt)<1.35);
+  const tired=1-Math.min(sim.limbs[0].st,sim.limbs[1].st); breath-=dt; if(tired>.45&&sim.state==='climb'&&breath<0){ breath=1.7-tired; noise(620,.4,.1+tired*.16,'bandpass'); }
   danger+=((sim.state==='climb'&&mode==='play'&&sim.on().length<=2?1:0)-danger)*dt*5;
   keyHint+=((mode==='play'&&lvl===0&&!usedKeys?1:0)-keyHint)*dt*3;
   fade=clamp(fade+fadeDir*dt*3.4,0,1); if(fadeFn&&fade===1){ const f=fadeFn; fadeFn=null; fadeDir=-1; f(); }
@@ -473,7 +550,7 @@ function smudge(c,x,y,w,h,a,rnd){ // chalk: soft overlapping dabs, dusty specks 
   for(let i=0;i<w*1.6;i++){ const t=rnd()*7,d=Math.sqrt(rnd()); c.fillStyle=`rgba(255,253,248,${a*(.3+rnd()*.6)})`; const z=.6+rnd()*1.5; c.fillRect(x+Math.cos(t)*d*w*.75,y+Math.sin(t)*d*h*.75,z,z); }
 }
 function streaks(c,x,y,a,rnd){ const t=(rnd()-.5)*.7,L=16+rnd()*24; c.lineCap='round'; for(let f=0;f<4;f++){ c.strokeStyle=`rgba(255,253,248,${a*(.5+rnd()*.5)})`; c.lineWidth=2.5+rnd()*2; const X=x+f*6.5,Y=y+Math.abs(f-1.4)*3; c.beginPath(); c.moveTo(X,Y); c.quadraticCurveTo(X+Math.sin(t)*L*.4,Y+L*.5,X+Math.sin(t)*L,Y+L*(.7+rnd()*.4)); c.stroke(); } }
-function chalkHold(c,h,a){ const rnd=rng(Math.abs(h.x*13+h.y*7|0)+11),[A,B]=SIZE[h.t]; if(h.t==='f') a*=.35; c.save(); holdPath(c,h); c.clip(); smudge(c,h.x+(rnd()-.5)*A*.5,h.y-B*.35,A*1.3,B*.9,a,rnd); c.restore(); }
+function chalkHold(c,h,a,more=0){ const rnd=rng(Math.abs(h.x*13+h.y*7|0)+11+more),[A,B]=SIZE[h.t]; if(h.t==='f') a*=.35; c.save(); holdPath(c,h); c.clip(); smudge(c,h.x+(rnd()-.5)*A*.5,h.y-B*.35,A*1.3,B*.9,a,rnd); c.restore(); }
 function paintWall(){
   const c=wallCv.getContext('2d'),s=sim.lv.steep,rnd=rng(42+(wall.seed||0)%9973); c.setTransform(1,0,0,1,0,0); c.fillStyle='#c79a64'; c.fillRect(0,0,wallCv.width,wallCv.height); c.setTransform(scale,0,0,scale,ox,oy);
   const x0=-ox/scale,x1=x0+cv.width/scale,y0=-oy/scale;
@@ -491,7 +568,9 @@ function paintWall(){
   c.lineWidth=1.6; for(const [o,col] of [[0,'rgba(30,24,18,.34)'],[1.6,'rgba(255,255,255,.25)']]){ c.strokeStyle=col; c.beginPath(); for(let x=640-300*Math.ceil((640-x0)/300);x<x1;x+=300){c.moveTo(x+o,y0);c.lineTo(x+o,745);} for(let y=445;y>y0;y-=300){c.moveTo(x0,y+o);c.lineTo(x1,y+o);} c.stroke(); }
   for(const h of [...decoys,...sim.holds]) if(h.t!=='f'){ const [A,B]=SIZE[h.t]; smudge(c,h.x+(rnd()-.5)*14,h.y-B*.5,A*1.9,B*1.7,.34,rnd); if(rnd()<.45) streaks(c,h.x-10+(rnd()-.5)*A,h.y+B+4,.3,rnd); }
   for(let i=0;i<16;i++){ const x=x0+rnd()*(x1-x0),y=130+rnd()*530; smudge(c,x,y,24+rnd()*36,18+rnd()*26,.26,rnd); if(i%2) streaks(c,x-8,y,.32,rnd); }      // old slaps and slips
-  decoys.forEach(h=>{ paintHold(c,h,h.c,false); chalkHold(c,h,.3); }); sim.holds.forEach(h=>{ paintHold(c,h,sim.lv.color,true); chalkHold(c,h,.42); }); tape(c,sim.holds[sim.lv.start[0]],2); tape(c,sim.holds[sim.lv.top],1);
+  marks.forEach(m=>oldMark(c,m));
+  decoys.forEach(h=>{ paintHold(c,h,h.c,false); chalkHold(c,h,.3); }); sim.holds.forEach(h=>{ paintHold(c,h,sim.lv.color,true); chalkHold(c,h,.16); });
+  sim.holds.forEach((h,k)=>{ for(let n=1;n<=Math.min(LAYERS,wall.used[k]||0);n++) layer(c,h,n); }); tape(c,sim.holds[sim.lv.start[0]],2); tape(c,sim.holds[sim.lv.top],1);
   let q=c.createLinearGradient(0,y0,0,745); q.addColorStop(0,`rgba(15,12,10,${.1+s*.42})`); q.addColorStop(.75,'rgba(15,12,10,0)'); c.fillStyle=q; c.fillRect(x0,y0,x1-x0,H-y0);
   q=c.createRadialGradient(640,360,260,640,360,Math.max(760,(x1-x0)*.62)); q.addColorStop(0,'rgba(255,244,224,.14)'); q.addColorStop(.4,'rgba(0,0,0,0)'); q.addColorStop(1,'rgba(10,8,8,.62)'); c.fillStyle=q; c.fillRect(x0,y0,x1-x0,H-y0);
   q=c.createLinearGradient(0,690,0,745); q.addColorStop(0,'rgba(0,0,0,0)'); q.addColorStop(1,'rgba(0,0,0,.35)'); c.fillStyle=q; c.fillRect(x0,690,x1-x0,55);
@@ -509,7 +588,7 @@ function drawDoll(shadow){ // seen from behind: hands, then arms, legs, torso, a
   flat=shadow; const C=c=>shadow?'#000':c, P=doll.P,{ux,uy}=doll.frame(),at=(p,u,v)=>({x:p.x+ux*u-uy*v,y:p.y+uy*u+ux*v}),h=P[0],c=P[1],hd=P[2], toward=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
   for(const i of [0,1]){ // arms
     const r=doll.root(i),j=P[3+i*2],e=P[4+i*2],pump=1-sim.limbs[i].st,skin=C('rgb(190,136,104)'),fore=C(mix([190,136,104],[188,74,58],pump));
-    const a=Math.atan2(e.y-j.y,e.x-j.x),w=toward(j,e,.86); g.save(); g.translate(e.x,e.y); g.rotate(a); g.fillStyle=C(mix([214,176,150],[205,120,100],pump)); g.beginPath(); g.ellipse(-2,0,8,6.4,0,0,7); g.fill();
+    const a=Math.atan2(e.y-j.y,e.x-j.x),w=toward(j,e,.86); g.save(); g.translate(e.x,e.y); g.rotate(a); g.fillStyle=C(mix([186,120,92],[250,247,240],sim.limbs[i].chalk)); g.beginPath(); g.ellipse(-2,0,8,6.4,0,0,7); g.fill();
     g.lineCap='round'; g.lineWidth=3.2; g.strokeStyle=g.fillStyle; const grip=!doll.limp&&sim.limbs[i].mode==='on'; for(let f=0;f<4;f++){ g.beginPath(); g.moveTo(3,-4.8+f*3.2); g.lineTo(grip?8:11-Math.abs(f-1.5),-5.4+f*3.6); g.stroke(); } g.restore();
     seg(j,w,7.8,4.6,fore); seg(r,j,9.6,7,skin);
   }
@@ -536,6 +615,12 @@ function drawDoll(shadow){ // seen from behind: hands, then arms, legs, torso, a
   g.fillStyle=C('rgb(182,128,98)'); for(const s of [-1,1]){ g.beginPath(); g.ellipse(s*13.4,3,2.8,4.6,0,0,7); g.fill(); } g.beginPath(); g.ellipse(0,3,12.6,14.5,0,0,7); g.fill();
   const q=shadow?'#000':g.createRadialGradient(-5,-10,2,0,-2,20); if(!shadow){ q.addColorStop(0,'#54443a'); q.addColorStop(1,'#241c18'); } g.fillStyle=q; g.beginPath(); g.moveTo(-13.6,3); g.bezierCurveTo(-16,-23,16,-23,13.6,3); g.bezierCurveTo(11,13,6,14,0,14); g.bezierCurveTo(-6,14,-11,13,-13.6,3); g.fill(); g.restore();
 }
+function drawPop(p){ // chess style verdict: badge springs in beside the hold, then lifts away
+  const R=RATING[p.v],u=Math.min(1,p.t/.2),z=u<1?u*(1+.9*(1-u)):1,a=clamp((1.35-p.t)/.35,0,1); g.save(); g.globalAlpha=a; g.font='700 19px "Helvetica Neue",Helvetica,Arial,sans-serif';
+  const w=g.measureText(R.t).width+52; g.translate(clamp(p.x+34,330,W-w-20),p.y-40-(1-a)*14); g.scale(z,z);
+  g.shadowColor='rgba(0,0,0,.35)'; g.shadowBlur=10*scale; g.shadowOffsetY=3*scale; g.fillStyle='#fbf8f1'; g.beginPath(); g.roundRect(0,-17,w,34,17); g.fill(); g.shadowColor='transparent';
+  g.fillStyle=R.c; g.beginPath(); g.arc(17,0,17,0,7); g.fill(); g.textBaseline='middle'; g.textAlign='center'; g.fillStyle='#fff'; g.fillText(R.m,17,1); g.textAlign='left'; g.fillStyle='#26211c'; g.fillText(R.t,41,1); g.restore();
+}
 function draw(){
   g=g0; g.setTransform(1,0,0,1,0,0); g.drawImage(wallCv,0,0); g.setTransform(scale,0,0,scale,ox,oy);
   const l=sim.drag>=0?sim.limbs[sim.drag]:null;
@@ -549,6 +634,8 @@ function draw(){
   const s=sim.lv.steep; g.setTransform(1,0,0,1,0,0); g.globalAlpha=.3-s*.08; g.drawImage(shCv,(9+s*16)*scale,(14+s*26)*scale,shCv.width*4,shCv.height*4); g.globalAlpha=1; g.setTransform(scale,0,0,scale,ox,oy);
   drawDoll(false);
   parts.forEach(p=>{ g.fillStyle=`rgba(246,243,238,${p.life*.2})`; g.beginPath(); g.arc(p.x,p.y,p.r,0,7); g.fill(); });
+  if(mode==='play'&&sim.state==='climb'&&Math.min(sim.limbs[0].chalk,sim.limbs[1].chalk)<.4){ const p=sim.bag(); g.beginPath(); g.arc(p.x,p.y,17+Math.sin(sim.t*5)*2,0,7); g.lineWidth=2.5; g.strokeStyle='rgba(255,255,255,.85)'; g.stroke(); }
+  pops.forEach(drawPop);
   if(keyHint>.02){ g.globalAlpha=keyHint*.75; g.font='600 17px "Helvetica Neue",Arial,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; for(const [k,x,y] of [['W',0,0],['A',-38,38],['S',0,38],['D',38,38]]){ g.strokeStyle=g.fillStyle='#2a2623'; g.lineWidth=1.6; g.beginPath(); g.roundRect(880+x-16,600+y-16,32,32,6); g.stroke(); g.fillText(k,880+x,601+y); } g.globalAlpha=1; }
   g.setTransform(1,0,0,1,0,0);
   if(danger>.02){ const q=g.createRadialGradient(cv.width/2,cv.height/2,cv.height*.35,cv.width/2,cv.height/2,cv.width*.62); q.addColorStop(0,'rgba(0,0,0,0)'); q.addColorStop(1,`rgba(10,5,5,${danger*.6})`); g.fillStyle=q; g.fillRect(0,0,cv.width,cv.height); }
