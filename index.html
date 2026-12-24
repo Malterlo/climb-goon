@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>High As F*ck!</title>
+<title>Chalk Up!</title>
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -16,7 +16,7 @@
   #wall { transform-origin:0 0; will-change:transform; }
   #c { touch-action:none; cursor:grab; }
   canvas.drag { cursor:grabbing; }
-  #words { position:fixed; left:5vw; bottom:16vh; max-width:90vw; color:#1f1d1b; pointer-events:none;
+  #words { position:fixed; left:5vw; bottom:16vh; max-width:90vw; color:#fff; text-shadow:0 2px 14px rgba(30,16,6,.5); pointer-events:none;
     font-family:"Helvetica Neue",Helvetica,Arial,sans-serif; transition:opacity .5s; }
   #words b { display:block; font-size:clamp(38px,6.2vw,88px); font-family:Chunky,"Arial Black",Arial,sans-serif; font-weight:400; letter-spacing:-.03em; line-height:.95; }
   /* smoked glass, shared by every menu */
@@ -68,7 +68,7 @@
 'use strict';
 /* ============ EDIT ME: the only words in the game ============ */
 const CLUB = {
-  title: 'High As F*ck!',
+  title: 'Chalk Up!',
   endTitle: 'Now try a real one.',
   endText: 'Come and talk to us.',
   grades: [                  // the difficulty selector: first and last wall of a run, 0 to 1
