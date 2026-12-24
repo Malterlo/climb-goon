@@ -1,4 +1,4 @@
-# Climb Goon
+# High As F\*ck!
 
 A small bouldering demo with a ragdoll climber. Every wall is generated on the spot, so no two runs are the same.
 
