@@ -11,7 +11,7 @@ A small bouldering demo with a ragdoll climber. Every wall is generated on the s
 - Put both hands on the taped top hold to finish
 - Pick a grade on the title screen: **V0, V2, V4 or V6** (keys 1 to 4)
 - Stuck? The crowd shouts what to do next
-- **R** retry, **M** mute, **Esc** title screen
+- **R** retry, **M** mute, **Tab** pause
 
 Each move is rated against the best one available: Buff move, Good beta, Solid, Risky or Blunder.
 
