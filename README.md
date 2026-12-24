@@ -11,8 +11,10 @@ A small bouldering demo with a ragdoll climber. Every wall is generated on the s
 - Put both hands on the taped top hold to finish, then enjoy the celebration and your send card (click, **Enter** or **A** skips ahead)
 - Top a wall on your first try for a **flash**: the whole crowd rushes in
 - Pick a grade on the title screen: **V0, V2, V4 or V6** (keys 1 to 4)
+- **Menu** slides the title buttons away for a clear view of the wall, or brings them back (**up / down** on the keyboard or a controller)
 - Stuck? The crowd shouts what to do next
 - **R** retry, **M** mute, **Tab** pause
+- **G** (or **Style** on the title screen and in the pause menu) switches between the cloth doll look and a realistic one
 - **T** (or **Hints** in the pause menu) turns hints on or off: hold names, prompts and advice from the crowd
 - **V** (**X** on a controller, or **Show me how** in the pause menu) shows the wall being climbed, with a caption for every move, then gives it back to you. Watching first still counts as a flash
 - **H** on the title or pause screen (or **X** on a controller) opens **Learn**: hold types, wall angles, route styles and technique for the game and the gym
