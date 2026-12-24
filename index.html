@@ -574,7 +574,7 @@ const crowd=[[75,'#4a5568',0],[178,'#7a4b3a',1],[300,'#2f4a43',2],[985,'#5b4a6b'
 let stall=0,nextShout=0,calls=0;
 function shout(kind,n=1){
   const L=SHOUTS[kind], who=crowd.filter(p=>!p.say).sort(()=>Math.random()-.5).slice(0,n);
-  who.forEach((p,j)=>{ p.say=L[Math.random()*L.length|0]; p.t=-j*.22; p.voiced=false; });
+  who.forEach((p,j)=>{ p.say=L[Math.random()*L.length|0]; p.t=-j*.22; });
 }
 /* Real beta: the same analysis that rates your moves finds the best next one, and someone shouts it. */
 let spot=null;                                        // the hold being shouted about glows briefly
@@ -595,23 +595,19 @@ function hint(){
   if(k===sim.lv.top) return at[1-i]===k&&isHand(i)?'Match it!':isHand(i)?'Go for the top!':name(i)+' way up!';
   const dx=h.x-from.x,dy=h.y-from.y; return name(i)+' '+(Math.abs(dx)>Math.abs(dy)*1.3?(dx<0?'left':'right'):dy<0?'up':'down')+'!';
 }
-function voice(p){ // the browser's own speech, a different pitch for each person
-  p.voiced=true; if(muted||mode==='title'||!window.speechSynthesis) return;
-  try{ const u=new SpeechSynthesisUtterance(p.say.toLowerCase()),v=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)); if(v.length) u.voice=v[p.i%v.length]; u.pitch=.65+p.i*.17; u.rate=1.15; u.volume=.75; if(speechSynthesis.pending) speechSynthesis.cancel(); speechSynthesis.speak(u); }catch{}
-}
 function claps(){ for(let i=0;i<34;i++) setTimeout(()=>noise(1300+Math.random()*900,.045,.12+Math.random()*.16,'bandpass'),i*55+Math.random()*60); }
 function crowdTick(dt){
   const b=doll.P[0]; if(spot&&(spot.t+=dt)>2.2) spot=null;
   if(mode==='play'&&sim.state==='climb'&&sim.moved){
     stall+=dt; nextShout-=dt; const low=Math.min(sim.limbs[0].st,sim.limbs[1].st),need=stall>6?'stuck':low<.3&&stall>1.5?'tired':null;
     if(need&&nextShout<0){ const cut=sim.limbs.slice(2).every(l=>l.mode!=='on'); const tip=!cut&&(++calls%2===0||need==='tired')&&hint();     // encouragement and beta take turns
-      if(tip){ const p=crowd.filter(p=>!p.say).sort((a,c)=>Math.abs(a.x-b.x)-Math.abs(c.x-b.x))[0]; if(p){ p.say=tip; p.t=0; p.voiced=false; } if(stall>13) shout('stuck'); }
+      if(tip){ const p=crowd.filter(p=>!p.say).sort((a,c)=>Math.abs(a.x-b.x)-Math.abs(c.x-b.x))[0]; if(p){ p.say=tip; p.t=0; } if(stall>13) shout('stuck'); }
       else shout(cut?'feet':need,stall>13?3:stall>9?2:1);
       nextShout=stall>13?2.4:3.2; }
   } else { stall=0; nextShout=0; }
   crowd.forEach(p=>{
     const near=b.y>430||sim.state==='fall',d=p.home-b.x,want=near&&Math.abs(d)<165?b.x+(d<0?-165:165):p.home; p.x+=(clamp(want,30,1250)-p.x)*Math.min(1,dt*(sim.state==='fall'?7:2.5));
-    if(p.say){ p.t+=dt; if(p.t>0&&!p.voiced) voice(p); if(p.t>1.7) p.say=null; }
+    if(p.say){ p.t+=dt; if(p.t>1.7) p.say=null; }
     const hype=(p.say&&p.t>0&&/!/.test(p.say)&&p.i%2===0)||mode==='won'?1:0; p.up+=(hype-p.up)*Math.min(1,dt*7);
   });
 }
