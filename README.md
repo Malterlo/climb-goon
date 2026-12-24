@@ -6,7 +6,6 @@ A small bouldering demo with a ragdoll climber. Every wall is generated on the s
 
 - **Drag** hands and feet onto holds of the same colour as the start hold
 - **W A S D** shifts body weight
-- Hands sweat: drag one to the **chalk bag** on your waist when it glows
 - Let an arm hang to shake it out. Straight arms and big holds tire you less
 - Keep at least **two points of contact** or you fall
 - Put both hands on the taped top hold to finish

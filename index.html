@@ -100,7 +100,7 @@ class Sim {
     const s=this.lv.start, H=this.holds;
     const fx=(H[s[2]].x+H[s[3]].x)/2, fy=Math.min(H[s[2]].y,H[s[3]].y);
     this.b={x:(fx+H[s[0]].x)/2,y:fy-55,vx:0,vy:0,th:0};
-    this.limbs=s.map((h,i)=>({i,hold:h,mode:'on',x:H[h].x,y:H[h].y,st:1,max:1,chalk:1,load:0,stress:0}));
+    this.limbs=s.map((h,i)=>({i,hold:h,mode:'on',x:H[h].x,y:H[h].y,st:1,max:1,load:0,stress:0}));
     this.drag=-1; this.cur={x:0,y:0}; this.t=0; this.barn=0; this.noHands=0; this.topT=0;
     this.out=0; this.state='climb'; this.reason=''; this.events=[]; this.moved=false;
     this.place(1);
@@ -117,10 +117,7 @@ class Sim {
     this.cur={...p}; const l=this.limbs[this.drag]; if(!l) return;
     if(l.mode!=='drag'&&Math.hypot(p.x-this.grab.x,p.y-this.grab.y)>14){ this.before=this.stance(); this.from={x:l.x,y:l.y}; this.release(l,'drag'); this.moved=true; this.b.vy+=45; }
   }
-  bag(){ const b=this.b; return {x:b.x+Math.sin(b.th)*9,y:b.y-Math.cos(b.th)*9}; }
-  atBag(l){ const p=this.bag(); return isHand(l.i)&&l.chalk<.92&&l.mode==='drag'&&Math.hypot(this.cur.x-p.x,this.cur.y-p.y)<30; }
   nearHold(l){
-    if(this.atBag(l)) return null;
     const r=root(this.b,l.i); let best=null,bd=36;
     this.holds.forEach((h,k)=>{
       const d=Math.hypot(h.x-this.cur.x,h.y-this.cur.y);
@@ -214,19 +211,16 @@ class Sim {
     for(const l of this.limbs) if(isHand(l.i)){
       if(l.mode==='on'){
         const h=this.holds[l.hold],r=root(b,l.i),bend=1-Math.min(1,Math.hypot(h.x-r.x,h.y-r.y)/ARM);
-        /* Three layers, as in real climbing:
+        /* Two layers, as in real climbing:
            st     how much the forearm has left right now; drains above a threshold, recovers below it
-           max    ceiling on st; every hard effort lowers it, and only a proper rest brings it back
-           chalk  sweat slowly wears it off, and a slick hand needs more squeeze */
-        l.q=quality(h.t,h.x,h.y,r)*(.72+.28*l.chalk);
+           max    ceiling on st; every hard effort lowers it, and only a proper rest brings it back */
+        l.q=quality(h.t,h.x,h.y,r);
         l.stress=l.load*(1+.5*this.lv.steep)*(1+.75*bend)/(CAP[h.t]*l.q)+Math.abs(this.out)*.004+Math.hypot(ix,iy)*.04;
         if(l.stress>.45){ const d=(l.stress-.45)*.2*dt; l.st-=d; l.max=Math.max(.4,l.max-d*.35); }
         else l.st+=(.45-l.stress)*(h.t==='j'?.42:.22)*dt;                 // jugs are rests
-        l.chalk=Math.max(0,l.chalk-(.012+.02*l.stress)*dt);
         if(l.st<=0){ l.st=.25; this.release(l); this.events.push(['slip','Pumped out!',l]); }
       } else {
         l.st+=.3*dt; l.max=Math.min(1,l.max+.03*dt);                       // arm down, shaking out
-        if(this.atBag(l)){ if(!l.dip){ l.dip=true; this.events.push(['chalk',this.bag()]); } l.chalk=Math.min(1,l.chalk+2.4*dt); } else l.dip=false;
       }
       l.st=Math.min(l.max,l.st);
     }
@@ -532,9 +526,8 @@ function oldMark(c,[x,y,seed]){ const rnd=rng(seed+1); smudge(c,x,y,20,15,.15,rn
 function chalk(x,y,n,v){ for(let i=0;i<n;i++){ const a=Math.random()*7,s=v*Math.random(); parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,r:3+Math.random()*9,life:1}); } }
 function events(){
   for(const [e,a,l,k,verdict] of sim.events.splice(0)){
-    if(e==='grab'){ chalk(a.x,a.y,isHand(l.i)?3+l.chalk*7:3,26); noise(900,.09,.5); if(isHand(l.i)) leaveChalk(a,l,k); if(verdict) pop(verdict,a);
+    if(e==='grab'){ chalk(a.x,a.y,isHand(l.i)?9:3,26); noise(900,.09,.5); if(isHand(l.i)) leaveChalk(a,l,k); if(verdict) pop(verdict,a);
       if(verdict&&verdict!=='blunder') stall=0; if(verdict==='buff'&&mode==='play'&&Math.random()<.4) shout('buff'); }
-    if(e==='chalk'){ chalk(a.x,a.y,12,34); noise(3200,.2,.16,'bandpass'); }
     if(e==='slip'&&sim.on().length>1) pop('blunder',l);
     if(e==='no'||e==='miss') noise(2600,.07,.12,'bandpass');
     if(e==='slip'){ chalk(l.x,l.y,9,40); noise(1800,.22,.35,'bandpass'); }
@@ -581,7 +574,6 @@ let spot=null;                                        // the hold being shouted 
 function hint(){
   const at=sim.stance(),L=sim.limbs,b=sim.b,free=at.indexOf(null),name=i=>(i%2?'Right ':'Left ')+(isHand(i)?'hand':'foot');
   if(Math.abs(sim.out)>12) return sim.out>0?'Lean left!':'Lean right!';
-  for(const i of [0,1]) if(L[i].mode==='on'&&L[i].chalk<.25) return 'Chalk up!';
   for(const i of [0,1]) if(L[i].mode==='on'&&L[i].st<.25&&L[1-i].mode==='on'&&L[1-i].st>.4) return 'Shake out that '+(i?'right':'left')+'!';
   let best=null; const d=movesLeft(sim.lv,at); if(d===null||d<1) return null;
   for(const i of free<0?[0,1,2,3]:[free]) sim.holds.forEach((h,k)=>{
@@ -699,7 +691,7 @@ function drawDoll(shadow){ // seen from behind: hands, then arms, legs, torso, a
   flat=shadow; const C=c=>shadow?'#000':c, P=doll.P,{ux,uy}=doll.frame(),at=(p,u,v)=>({x:p.x+ux*u-uy*v,y:p.y+uy*u+ux*v}),h=P[0],c=P[1],hd=P[2], toward=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
   for(const i of [0,1]){ // arms
     const r=doll.root(i),j=P[3+i*2],e=P[4+i*2],pump=1-sim.limbs[i].st,skin=C('rgb(190,136,104)'),fore=C(mix([190,136,104],[188,74,58],pump));
-    const a=Math.atan2(e.y-j.y,e.x-j.x),w=toward(j,e,.86); g.save(); g.translate(e.x,e.y); g.rotate(a); g.fillStyle=C(mix([186,120,92],[250,247,240],sim.limbs[i].chalk)); g.beginPath(); g.ellipse(-2,0,8,6.4,0,0,7); g.fill();
+    const a=Math.atan2(e.y-j.y,e.x-j.x),w=toward(j,e,.86); g.save(); g.translate(e.x,e.y); g.rotate(a); g.fillStyle=C(mix([240,232,220],[226,150,130],pump)); g.beginPath(); g.ellipse(-2,0,8,6.4,0,0,7); g.fill();
     g.lineCap='round'; g.lineWidth=3.2; g.strokeStyle=g.fillStyle; const grip=!doll.limp&&sim.limbs[i].mode==='on'; for(let f=0;f<4;f++){ g.beginPath(); g.moveTo(3,-4.8+f*3.2); g.lineTo(grip?8:11-Math.abs(f-1.5),-5.4+f*3.6); g.stroke(); } g.restore();
     seg(j,w,7.8,4.6,fore); seg(r,j,9.6,7,skin);
   }
@@ -745,7 +737,6 @@ function draw(){
   const s=sim.lv.steep; g.setTransform(1,0,0,1,0,0); g.globalAlpha=.3-s*.08; g.drawImage(shCv,(9+s*16)*scale,(14+s*26)*scale,shCv.width*4,shCv.height*4); g.globalAlpha=1; g.setTransform(scale,0,0,scale,ox,oy);
   drawDoll(false);
   parts.forEach(p=>{ g.fillStyle=`rgba(246,243,238,${p.life*.2})`; g.beginPath(); g.arc(p.x,p.y,p.r,0,7); g.fill(); });
-  if(mode==='play'&&sim.state==='climb'&&Math.min(sim.limbs[0].chalk,sim.limbs[1].chalk)<.4){ const p=sim.bag(); g.beginPath(); g.arc(p.x,p.y,17+Math.sin(sim.t*5)*2,0,7); g.lineWidth=2.5; g.strokeStyle='rgba(255,255,255,.85)'; g.stroke(); }
   drawCrowd(); pops.forEach(drawPop);
   if(keyHint>.02){ const kx=wall.holds[2][1]<640?1040:240; g.globalAlpha=keyHint*.75; g.font='600 17px "Helvetica Neue",Arial,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; for(const [k,x,y] of [['W',0,0],['A',-38,38],['S',0,38],['D',38,38]]){ g.strokeStyle=g.fillStyle='#2a2623'; g.lineWidth=1.6; g.beginPath(); g.roundRect(kx+x-16,600+y-16,32,32,6); g.stroke(); g.fillText(k,kx+x,601+y); } g.globalAlpha=1; }
   g.setTransform(1,0,0,1,0,0);
