@@ -26,6 +26,7 @@ const CLUB = {
   endTitle: 'Now try a real one.',
   endText: 'Come and talk to us.',
   walls: 8,                  // walls per run, easiest first; every one is newly generated
+  easiest: .3, hardest: .75, // difficulty of the first and last wall, 0 to 1
   idleSeconds: 45,           // return to the title screen when nobody is playing
 };
 
@@ -199,7 +200,7 @@ class Sim {
         const h=this.holds[l.hold],r=root(b,l.i),bend=1-Math.min(1,Math.hypot(h.x-r.x,h.y-r.y)/ARM);
         l.q=quality(h.t,h.x,h.y,r);
         l.stress=l.load*(1+.5*this.lv.steep)*(1+.5*bend)/(CAP[h.t]*l.q)+Math.abs(this.out)*.004;
-        l.st+=(l.stress>.5?-(l.stress-.5)*.3:(.5-l.stress)*.3)*dt;     // threshold: above it you pump out, below you recover
+        l.st+=(l.stress>.45?-(l.stress-.45)*.4:(.45-l.stress)*.25)*dt;     // threshold: above it you pump out, below you recover
         if(l.st<=0){ l.st=.25; this.release(l); this.events.push(['slip','Pumped out!',l]); }
       } else l.st+=.3*dt;                                              // shaking out
       l.st=Math.min(1,l.st);
@@ -264,18 +265,18 @@ function buildWall(d,seed){
   const rnd=rng(seed%2147483646+1); for(let i=0;i<5;i++) rnd();
   const R=(a,b)=>a+rnd()*(b-a), x0=R(450,830);
   let goal=x0<560?R(700,850):x0>720?R(430,580):rnd()<.5?R(430,520):R(760,850);      // the route wanders toward this, then turns back
-  const lv={seed,color:COLORS[rnd()*COLORS.length|0],steep:R(d*.35,d)*.85,start:[2,2,0,1],top:-1,beta:[],
+  const lv={seed,color:COLORS[rnd()*COLORS.length|0],steep:R(d*.4,d)*.9,start:[2,2,0,1],top:-1,beta:[],
     holds:[['f',x0-R(40,65),R(655,680)],['f',x0+R(40,65),R(655,680)],['j',x0+R(-25,25),R(440,465)]]};
-  const H=lv.holds, at=[2,2,0,1], X=i=>H[at[i]][1], Y=i=>H[at[i]][2], limit=1.15+d*.9;
+  const H=lv.holds, at=[2,2,0,1], X=i=>H[at[i]][1], Y=i=>H[at[i]][2], limit=1.4+d*.9;
   const clear=(x,y)=>x>390&&x<890&&H.every(h=>Math.hypot(h[1]-x,h[2]-y)>66);
   const free=(i,k)=>at.filter((h,j)=>j!==i&&h===k).length<2;
   const go=(i,k)=>{ const p=planHips(lv,at,i,k); if(!p||p.cost>limit) return false; lv.beta.push([i,k]); at[i]=k; return true; };
   const add=(i,h)=>{ if(!clear(h[1],h[2])) return false; H.push(h); if(go(i,H.length-1)) return true; H.pop(); return false; };
-  const type=(x,mid)=>{ const w={j:1.1-d*.85,c:.15+d*.8,s:d*.6,q:.12+d*.6}; let t=rnd()*(w.j+w.c+w.s+w.q); for(const k in w) if((t-=w[k])<0) return k!=='q'?k:x<mid?'r':'l'; return 'j'; };
+  const type=(x,mid)=>{ const w={j:.75-d*.6,c:.3+d*.6,s:.15+d*.55,q:.3+d*.5}; let t=rnd()*(w.j+w.c+w.s+w.q); for(const k in w) if((t-=w[k])<0) return k!=='q'?k:x<mid?'r':'l'; return 'j'; };
   const foot=()=>{
     const i=Y(2)>Y(3)?2:3, o=5-i, hy=Math.min(Y(0),Y(1)), mid=(X(0)+X(1))/2;
     if(rnd()<.55) for(let k=0;k<H.length;k++) if(k!==at[i]&&free(i,k)&&H[k][2]<Y(i)-40&&H[k][2]>hy+125&&(H[k][1]-X(o))*side(i)>-15&&go(i,k)) return true;
-    for(let n=0;n<30;n++){ const y=Math.max(hy+R(150,235),Y(i)-R(90,170)); if(y<Y(i)-30&&add(i,['f',mid+side(i)*R(5,85),y])) return true; }
+    for(let n=0;n<30;n++){ const y=Math.max(hy+R(150,235),Y(i)-R(90,170)); if(y<Y(i)-30&&add(i,['f',mid+side(i)*R(5,105),y])) return true; }
     return false;
   };
   const hand=()=>{
@@ -283,23 +284,24 @@ function buildWall(d,seed){
     if(hy<265){ for(let n=0;n<25;n++) if(add(i,['j',clamp(X(o)+side(i)*R(-30,90),420,860),R(115,150)])){ lv.top=H.length-1; return true; } }
     const mx=(X(0)+X(1))/2; if(Math.abs(goal-mx)<55) goal=mx>640?R(430,560):R(720,850);
     const dir=Math.sign(goal-mx);
-    for(let n=0;n<40;n++){ const lead=side(i)===dir, x=X(o)+dir*(lead?R(50,120+d*20):R(-60,15)), y=hy-(lead?R(5,75+d*20):R(25,85+d*20)); if(y>185&&add(i,[type(x,X(o)),x,y])) return true; }
+    for(let n=0;n<40;n++){ const lead=side(i)===dir, x=X(o)+dir*(lead?R(75,150+d*20):R(-75,20)), y=hy-(lead?R(15,95+d*25):R(50,115+d*25)); if(y>185&&add(i,[type(x,X(o)),x,y])) return true; }
     return false;
   };
   for(let n=0;n<34;n++){
     if(lv.top>=0){ const i=at[0]===lv.top?1:0; if(go(i,lv.top)) return lv; if(!foot()) return null; continue; }
     const low=Math.max(Y(2),Y(3))-Math.min(Y(0),Y(1));
-    if(!(low>235?foot()||hand():hand()||foot())) return null;
+    if(!(low>255?foot()||hand():hand()||foot())) return null;
   }
   return null;
 }
-function climbable(lv){
+/* lazy = the same climb with no weight shifting; a good wall should defeat it */
+function climbable(lv,lazy=false){
   const s=new Sim(lv),bot=new Bot(s); let low=1;
-  for(let t=0;t<45&&s.state==='climb';t+=1/120){ const [x,y]=bot.input(1/120); s.step(1/120,x,y); low=Math.min(low,s.limbs[0].st,s.limbs[1].st); if(s.events.some(e=>e[0]==='slip')) return false; s.events.length=0; }
-  return s.state==='win'&&low>.3;
+  for(let t=0;t<45&&s.state==='climb';t+=1/120){ const [x,y]=bot.input(1/120); s.step(1/120,lazy?0:x,lazy?0:y); low=Math.min(low,s.limbs[0].st,s.limbs[1].st); if(!lazy&&s.events.some(e=>e[0]==='slip')) return false; s.events.length=0; }
+  return s.state==='win'&&(lazy||low>.3);
 }
 function makeWall(d,seed=Math.random()*2147483000|0){
-  for(let n=0;n<120;n++){ const lv=buildWall(d,(seed+n*7919)%2147483000); if(lv&&climbable(lv)){ lv.tries=n+1; return lv; } }
+  for(let n=0;n<200;n++){ const lv=buildWall(d,(seed+n*7919)%2147483000); if(lv&&lv.holds.length<=13&&climbable(lv)&&!climbable(lv,true)){ lv.tries=n+1; return lv; } }
   return LEVELS[Math.min(3,d*4|0)];     // hand-made spare, in case luck runs out
 }
 
@@ -372,8 +374,17 @@ function wake(){ idle=0; if(!ac&&window.AudioContext){ ac=new AudioContext(); nb
 
 function load(lv){ wall=lv; sim=new Sim(lv); doll=new Ragdoll(sim); for(let i=0;i<60;i++) doll.step(1/120,sim); after=0; thudded=false; parts=[]; pid=null; makeDecoys(); paintWall(); }
 function cut(fn){ if(fadeFn) return; fadeFn=fn; fadeDir=1; }          // fade to black, change scene, fade in
-function toTitle(){ mode='title'; words(CLUB.title,CLUB.start); lvl=0; load(makeWall(Math.random()*.8)); bot=new Bot(sim); }
-function begin(n){ mode='play'; bot=null; attempts=1; if(n===0) usedKeys=false; words('',''); lvl=n; load(makeWall(CLUB.walls>1?n/(CLUB.walls-1):0)); }
+/* Walls are found in a background thread so play never stutters. */
+const ready={},asked={},level=n=>CLUB.easiest+(CLUB.hardest-CLUB.easiest)*n/Math.max(1,CLUB.walls-1);
+let finder=null; try{
+  const t=document.scripts[0].textContent, code=t.slice(t.indexOf('/* ============ SPARE'),t.indexOf('/* ============ RAGDOLL'));
+  finder=new Worker(URL.createObjectURL(new Blob([code+';onmessage=e=>postMessage([e.data[0],makeWall(e.data[1])])'])));
+  finder.onmessage=e=>{ ready[e.data[0]]=e.data[1]; asked[e.data[0]]=false; }; finder.onerror=()=>finder=null;
+}catch{ finder=null; }
+function prepare(n){ if(finder&&!ready[n]&&!asked[n]){ asked[n]=true; finder.postMessage([n,level(n)]); } }
+function takeWall(n){ const w=ready[n]; delete ready[n]; return w||makeWall(level(n)); }
+function toTitle(){ mode='title'; words(CLUB.title,CLUB.start); lvl=0; load(takeWall(0)); prepare(0); bot=new Bot(sim); }
+function begin(n){ mode='play'; bot=null; attempts=1; if(n===0) usedKeys=false; words('',''); lvl=n; load(takeWall(n)); if(n+1<CLUB.walls) prepare(n+1); prepare(0); }
 function retry(){ if(mode==='play'){ if(sim.moved) attempts++; load(wall); } }
 function ending(){ mode='end'; after=0; words(CLUB.endTitle,CLUB.endText); }
 
