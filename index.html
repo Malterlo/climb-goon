@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Climb Goon</title>
+<style>
+  html,body { margin:0; height:100%; overflow:hidden; background:#1b1a19; }
+  canvas { position:fixed; inset:0; width:100%; height:100%; touch-action:none; cursor:grab; }
+  canvas.drag { cursor:grabbing; }
+  #words { position:fixed; left:5vw; bottom:12vh; max-width:min(420px,80vw); color:#1f1d1b; pointer-events:none;
+    font-family:"Helvetica Neue",Helvetica,Arial,sans-serif; transition:opacity .5s; }
+  #words b { display:block; font-size:clamp(34px,4.4vw,60px); font-weight:700; letter-spacing:-.035em; line-height:1; }
+  #words span { display:block; margin-top:12px; font-size:18px; line-height:1.4; }
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="A climbing wall. Drag the climber's hands and feet onto holds of one colour. W A S D shifts body weight."></canvas>
+<div id="words"><b id="big"></b><span id="small"></span></div>
+<script>
+'use strict';
+/* ============ EDIT ME: the only words in the game ============ */
+const CLUB = {
+  title: 'Climb Goon',
+  start: 'Click to climb',
+  endTitle: 'Now try a real one.',
+  endText: 'Come and talk to us.',
+  walls: 8,                  // walls per run, easiest first; every one is newly generated
+  idleSeconds: 45,           // return to the title screen when nobody is playing
+};
+
+/* ============ SPARE LEVELS (only used if the generator fails) ============
+   hold: [type, x, y]. Wall spans x 340-940, y 40-735.
+   j jug | c crimp | s sloper | r/l sidepull (body should be right/left of it) | f foot chip
+   start: hold index for [left hand, right hand, left foot, right foot]
+   beta: solution used by the title screen demo, as [limb, hold]            */
+const LEVELS = [
+  { name:'Warm Up', grade:'VB', color:'#3f8557', steep:0, start:[2,2,0,1], top:9,
+    beta:[[2,5],[3,8],[1,4],[2,8],[0,7],[1,9],[2,7],[0,9]],
+    holds:[['f',585,668],['f',695,668],['j',640,455],['j',560,365],['j',705,300],['f',650,560],['f',575,520],['j',610,215],['f',690,410],['j',660,125]] },
+  { name:'Shift Happens', grade:'V1', color:'#d6982a', steep:.15, start:[2,2,0,1], top:10,
+    beta:[[2,5],[3,8],[2,8],[0,7],[1,7],[3,4],[2,4],[1,10],[0,10]],
+    holds:[['f',560,670],['f',680,675],['c',620,450],['r',510,390],['l',745,330],['f',540,550],['f',725,540],['c',620,270],['f',650,420],['r',535,205],['j',680,130]] },
+  { name:'Sloper Opera', grade:'V3', color:'#b5405a', steep:.1, start:[2,2,0,1], top:10,
+    beta:[[3,4],[2,9],[3,3],[0,3],[1,8],[0,10],[1,10]],
+    holds:[['f',660,670],['f',760,660],['j',720,455],['s',630,375],['f',650,560],['s',550,290],['f',560,500],['f',645,440],['c',655,225],['f',560,395],['j',570,130]] },
+  { name:'The Roofinator', grade:'V4', color:'#2c6796', steep:.8, start:[2,2,0,1], top:10,
+    beta:[[2,4],[3,6],[1,3],[0,3],[2,5],[3,5],[1,7],[0,10],[1,10]],
+    holds:[['f',500,670],['f',595,675],['j',545,460],['j',640,375],['f',600,560],['c',735,310],['f',700,510],['j',790,215],['f',765,400],['c',690,190],['j',640,120]] },
+];
+
+/* ============ SIMULATION (no DOM) ============ */
+const ARM=104, LEG=122, TORSO=72, FLOOR=738;
+const NAMES=['Left hand','Right hand','Left foot','Right foot'];
+const isHand=i=>i<2, side=i=>i%2?1:-1, len=i=>isHand(i)?ARM:LEG;
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const CAP={j:1.15,c:.8,s:.8,r:.85,l:.85,f:.3};
+const PULL={j:[0,1],c:[0,1],s:[0,1],r:[.94,.34],l:[-.94,.34],f:[0,1]};
+
+function root(b,i){
+  const s=Math.sin(b.th), c=Math.cos(b.th);
+  return isHand(i) ? {x:b.x+s*TORSO+c*side(i)*20, y:b.y-c*TORSO+s*side(i)*20} : {x:b.x+side(i)*12, y:b.y};
+}
+function quality(type,hx,hy,r){
+  const dx=r.x-hx, dy=r.y-hy, d=Math.hypot(dx,dy)||1, p=PULL[type], dot=(dx*p[0]+dy*p[1])/d;
+  if(type==='j') return clamp(.6+.4*dot,.5,1);
+  if(type==='s') return clamp((dot-.45)/.45,.15,1);
+  return clamp(.25+.85*dot,.25,1);
+}
+/* Share body weight between contacts: forces must add up to body weight and cancel
+   torque about the centre of mass. Contacts that would have to push down are dropped. */
+function shareLoad(cs,cx){
+  let act=cs.slice(); cs.forEach(c=>c.load=0);
+  while(act.length){
+    let a=0,b=0,q=0;
+    for(const c of act){ const d=c.x-cx; a+=c.w; b+=c.w*d; q+=c.w*d*d; }
+    const det=a*q-b*b;
+    if(act.length===1||det<1e-6){ act.forEach(c=>c.load=c.w/a); return; }
+    const A=q/det,B=-b/det;
+    act.forEach(c=>c.load=c.w*(A+B*(c.x-cx)));
+    const bad=act.filter(c=>c.load<0);
+    if(!bad.length) return;
+    bad.forEach(c=>c.load=0); act=act.filter(c=>c.load>0);
+  }
+}
+const leanFor=(hx,x)=>clamp((hx-x)/260,-.5,.5);
+
+class Sim {
+  constructor(level){ this.lv=level; this.holds=level.holds.map(([t,x,y])=>({t,x,y})); this.reset(); }
+  reset(){
+    const s=this.lv.start, H=this.holds;
+    const fx=(H[s[2]].x+H[s[3]].x)/2, fy=Math.min(H[s[2]].y,H[s[3]].y);
+    this.b={x:(fx+H[s[0]].x)/2,y:fy-55,vx:0,vy:0,th:0};
+    this.limbs=s.map((h,i)=>({i,hold:h,mode:'on',x:H[h].x,y:H[h].y,st:1,load:0,stress:0}));
+    this.drag=-1; this.cur={x:0,y:0}; this.t=0; this.barn=0; this.noHands=0; this.topT=0;
+    this.out=0; this.state='climb'; this.reason=''; this.events=[]; this.moved=false;
+    this.place(1);
+  }
+  on(){ return this.limbs.filter(l=>l.mode==='on'); }
+  anchor(l){
+    const h=this.holds[l.hold], o=this.limbs.some(m=>m!==l&&m.mode==='on'&&m.hold===l.hold);
+    return {x:h.x+(o?side(l.i)*11:0),y:h.y};
+  }
+  release(l,mode='free'){ l.mode=mode; l.hold=null; }
+  startDrag(i,p){ if(this.state!=='climb') return; this.drag=i; this.cur={...p}; this.grab={...p}; }
+  moveDrag(p){
+    this.cur={...p}; const l=this.limbs[this.drag]; if(!l) return;
+    if(l.mode!=='drag'&&Math.hypot(p.x-this.grab.x,p.y-this.grab.y)>14){ this.release(l,'drag'); this.moved=true; this.b.vy+=45; }
+  }
+  nearHold(l){
+    const r=root(this.b,l.i); let best=null,bd=36;
+    this.holds.forEach((h,k)=>{
+      const d=Math.hypot(h.x-this.cur.x,h.y-this.cur.y);
+      if(d<bd&&Math.hypot(h.x-r.x,h.y-r.y)<=len(l.i)+3){ bd=d; best=k; }
+    });
+    return best;
+  }
+  endDrag(){
+    const l=this.limbs[this.drag]; this.drag=-1; if(!l||l.mode!=='drag') return;
+    const k=this.nearHold(l);
+    if(k!==null){
+      const h=this.holds[k];
+      if(isHand(l.i)&&h.t==='f') this.events.push(['no','Feet only!']);
+      else if(this.on().filter(m=>m.hold===k).length>1) this.events.push(['no','Hold is full!']);
+      else { l.mode='on'; l.hold=k; this.events.push(['grab',h]); return; }
+    } else this.events.push(['miss',{x:this.cur.x,y:this.cur.y}]);
+    this.release(l,isHand(l.i)?'free':'flag');
+  }
+  com(){
+    const b=this.b; let x=b.x+Math.sin(b.th)*30;
+    for(const l of this.limbs) if(!isHand(l.i)&&l.mode!=='on') x+=(l.x-b.x)*.12;   // free leg is a counterweight
+    return x;
+  }
+  weights(on){ const A=this.lv.steep; return on.map(l=>({l,x:this.anchor(l).x,w:isHand(l.i)?1+A:3*(1-.6*A)})); }
+  fall(why){ if(this.state!=='climb') return; this.state='fall'; this.reason=why; this.drag=-1; this.events.push(['fall',why]); }
+  place(dt){
+    for(const l of this.limbs){
+      const r=root(this.b,l.i),L=len(l.i); let tx,ty,k=14;
+      if(l.mode==='on'){ const a=this.anchor(l); tx=a.x;ty=a.y;k=30; }
+      else if(l.mode==='drag'){ const n=this.nearHold(l),h=n!==null?this.holds[n]:this.cur; tx=h.x;ty=h.y;k=24; }
+      else if(l.mode==='flag'){ tx=l.x;ty=l.y; }
+      else { const w=Math.sin(this.t*9+l.i)*9; tx=r.x+side(l.i)*16+w; ty=r.y+L*.86; }
+      const d=Math.hypot(tx-r.x,ty-r.y);
+      if(d>L&&l.mode!=='on'){ tx=r.x+(tx-r.x)*L/d; ty=r.y+(ty-r.y)*L/d; }
+      const f=Math.min(1,k*dt); l.x+=(tx-l.x)*f; l.y+=(ty-l.y)*f;
+    }
+  }
+  step(dt,ix,iy){
+    this.t+=dt; if(this.state!=='climb') return;
+    const b=this.b; let on=this.on();
+    if(on.length<2) return this.fall(on.length+' point'+(on.length===1?'':'s')+' of contact. You need 2!');
+    const hands=on.filter(l=>isHand(l.i)), feet=on.filter(l=>!isHand(l.i));
+    const m=Math.hypot(ix,iy); if(m>1){ ix/=m; iy/=m; }
+
+    // forces on the hips: player effort, gravity, swing
+    let ax=ix*1500, ay=iy*1500*(feet.length?1:.6)+(feet.length?110+90*this.lv.steep:480);
+    if(this.drag>=0&&this.limbs[this.drag].mode==='drag'){           // reaching pulls the body a little
+      const r=root(b,this.drag),dx=this.cur.x-r.x,dy=this.cur.y-r.y,d=Math.hypot(dx,dy);
+      if(d>len(this.drag)){ ax+=dx/d*280; ay+=dy/d*280; }
+    }
+    // balance: is the centre of mass over the contacts?
+    const xs=on.map(l=>this.anchor(l).x); let lo=Math.min(...xs)-14, hi=Math.max(...xs)+14;
+    for(const l of this.limbs) if(l.mode==='flag'){ lo=Math.min(lo,lo+(l.x-lo)*.6); hi=Math.max(hi,hi+(l.x-hi)*.6); }
+    const cx=this.com(); this.base=[lo,hi]; this.cx=cx;
+    this.out=cx<lo?cx-lo:cx>hi?cx-hi:0;
+    if(feet.length){
+      ax+=clamp(this.out,-80,80)*8;
+      this.barn=Math.abs(this.out)>24?this.barn+dt*Math.abs(this.out)/45:Math.max(0,this.barn-dt*2);
+      if(this.barn>1){
+        const f=feet.sort((p,q)=>Math.abs(q.x-cx)-Math.abs(p.x-cx))[0];
+        this.release(f); this.barn=0; b.vx+=Math.sign(this.out)*160; this.events.push(['slip','Barn door!',f]);
+      }
+    } else { ax-=(b.x-hands.reduce((s,l)=>s+l.x,0)/hands.length)*9; this.barn=0; }
+    if(!hands.length){ this.noHands+=dt; if(this.noHands>1.2) return this.fall('No hands? Bold. Gravity won.'); } else this.noHands=0;
+
+    const damp=Math.exp(-(feet.length?4:1.6)*dt);
+    b.vx=(b.vx+ax*dt)*damp; b.vy=(b.vy+ay*dt)*damp;
+    const px=b.x,py=b.y; b.x+=b.vx*dt; b.y+=b.vy*dt;
+    const hx=hands.length?hands.reduce((s,l)=>s+this.anchor(l).x,0)/hands.length:b.x;
+    b.th+=(leanFor(hx,b.x)+ix*.1-b.th)*Math.min(1,6*dt);
+
+    // limbs only stretch so far
+    on=this.on();
+    for(let n=0;n<12;n++) for(const l of on){
+      const a=this.anchor(l),r=root(b,l.i),dx=a.x-r.x,dy=a.y-r.y,d=Math.hypot(dx,dy),e=d-len(l.i);
+      if(e>0){ b.x+=dx/d*e; b.y+=dy/d*e; }
+    }
+    b.y=Math.min(b.y,FLOOR-30);
+    b.vx=clamp((b.x-px)/dt,-600,600); b.vy=clamp((b.y-py)/dt,-600,600);
+    let worst=null,we=10;
+    for(const l of on){ const a=this.anchor(l),r=root(b,l.i),e=Math.hypot(a.x-r.x,a.y-r.y)-len(l.i); if(e>we){we=e;worst=l;} }
+    if(worst){ this.release(worst); this.events.push(['slip','Overstretched!',worst]); }
+
+    // grip and pump
+    on=this.on(); const ws=this.weights(on); shareLoad(ws,cx);
+    this.limbs.forEach(l=>{l.load=0;l.stress=0;}); ws.forEach(c=>c.l.load=c.load);
+    for(const l of this.limbs) if(isHand(l.i)){
+      if(l.mode==='on'){
+        const h=this.holds[l.hold],r=root(b,l.i),bend=1-Math.min(1,Math.hypot(h.x-r.x,h.y-r.y)/ARM);
+        l.q=quality(h.t,h.x,h.y,r);
+        l.stress=l.load*(1+.5*this.lv.steep)*(1+.5*bend)/(CAP[h.t]*l.q)+Math.abs(this.out)*.004;
+        l.st+=(l.stress>.5?-(l.stress-.5)*.3:(.5-l.stress)*.3)*dt;     // threshold: above it you pump out, below you recover
+        if(l.st<=0){ l.st=.25; this.release(l); this.events.push(['slip','Pumped out!',l]); }
+      } else l.st+=.3*dt;                                              // shaking out
+      l.st=Math.min(1,l.st);
+    }
+    this.place(dt);
+    if(this.on().length<2) return this.fall(this.on().length+' point of contact. You need 2!');
+    const T=this.lv.top;
+    if(this.limbs[0].hold===T&&this.limbs[1].hold===T){ this.topT+=dt; if(this.topT>1){ this.state='win'; this.events.push(['win']); } }
+    else this.topT=0;
+  }
+}
+
+/* Best hip position for reaching `target` with limb `mv`, given holds for the other limbs. */
+function planHips(lv,at,mv,target){
+  const H=lv.holds,R=[0,1,2,3].filter(i=>i!==mv&&at[i]!=null);
+  const ax=i=>H[at[i]][1]+(R.some(j=>j!==i&&at[j]===at[i])?side(i)*11:0);
+  const hs=R.filter(isHand); if(!hs.length) return null;
+  const hx=hs.reduce((s,i)=>s+ax(i),0)/hs.length, xs=R.map(ax), lo=Math.min(...xs),hi=Math.max(...xs);
+  const t=H[target]; let best=null;
+  for(let x=Math.min(lo,t[1])-50;x<=Math.max(hi,t[1])+50;x+=12) for(let y=Math.max(150,t[2]-110);y<=660;y+=12){
+    const b={x,y,th:leanFor(hx,x)}; let ok=true;
+    for(const i of R){ const r=root(b,i); if(Math.hypot(ax(i)-r.x,H[at[i]][2]-r.y)>len(i)*.96){ok=false;break;} }
+    if(!ok) continue;
+    const r=root(b,mv),d=Math.hypot(t[1]-r.x,t[2]-r.y); if(d>len(mv)*.95) continue;
+    const cx=x+Math.sin(b.th)*30,out=Math.max(0,lo-cx,cx-hi); if(out>14) continue;
+    const cs=R.map(i=>({i,x:ax(i),w:isHand(i)?1+lv.steep:3*(1-.6*lv.steep)})); shareLoad(cs,cx);
+    let cost=out*.03;
+    for(const c of cs) if(isHand(c.i)){ const h=H[at[c.i]]; cost+=c.load*(1+.5*lv.steep)/(CAP[h[0]]*quality(h[0],h[1],h[2],root(b,c.i))); }
+    if(!best||cost<best.cost) best={x,y,cost};
+  }
+  return best;
+}
+/* Plays a level's beta using the same inputs a person has. */
+class Bot {
+  constructor(sim){ this.s=sim; this.n=0; this.t=0; this.phase='plan'; }
+  input(dt){
+    const s=this.s,mv=s.lv.beta&&s.lv.beta[this.n]; if(!mv||s.state!=='climb') return [0,-.06];
+    const [i,k]=mv,l=s.limbs[i],h=s.holds[k]; this.t+=dt;
+    if(this.phase==='plan'){
+      this.goal=planHips(s.lv,s.limbs.map(m=>m.mode==='on'?m.hold:null),i,k)||{x:s.b.x,y:s.b.y};
+      this.phase='shift'; this.t=0;
+    }
+    if(this.phase==='shift'&&(Math.hypot(this.goal.x-s.b.x,this.goal.y-s.b.y)<12||this.t>.9)){
+      this.phase='reach'; this.t=0; this.from={x:l.x,y:l.y}; s.startDrag(i,this.from);
+    }
+    if(this.phase==='reach'){
+      const u=Math.min(1,this.t/.55),e=u*u*(3-2*u);
+      s.moveDrag({x:this.from.x+(h.x-this.from.x)*e,y:this.from.y+(h.y-this.from.y)*e-Math.sin(u*Math.PI)*12});
+      if((u===1&&s.nearHold(l)===k&&Math.hypot(l.x-h.x,l.y-h.y)<12)||this.t>3){ s.endDrag(); this.phase='plan'; if(l.hold===k) this.n++; }
+    }
+    const b=s.b; return [clamp((this.goal.x-b.x)*.03-b.vx*.004,-1,1),clamp((this.goal.y-b.y)*.03-b.vy*.004-.08,-1,1)];
+  }
+}
+
+/* ============ WALL GENERATOR ============
+   Builds a route one move at a time. Every new hold is only kept if the body can balance
+   and reach it from the current stance, then a bot climbs the finished wall in the real
+   physics. Only walls the bot tops are used. difficulty runs from 0 to 1. */
+const COLORS=['#3f8557','#d6982a','#b5405a','#2c6796','#6d5196'];
+const rng=s=>()=>(s=(s*16807)%2147483647)/2147483647;
+function buildWall(d,seed){
+  const rnd=rng(seed%2147483646+1); for(let i=0;i<5;i++) rnd();
+  const R=(a,b)=>a+rnd()*(b-a), x0=R(450,830);
+  let goal=x0<560?R(700,850):x0>720?R(430,580):rnd()<.5?R(430,520):R(760,850);      // the route wanders toward this, then turns back
+  const lv={seed,color:COLORS[rnd()*COLORS.length|0],steep:R(d*.35,d)*.85,start:[2,2,0,1],top:-1,beta:[],
+    holds:[['f',x0-R(40,65),R(655,680)],['f',x0+R(40,65),R(655,680)],['j',x0+R(-25,25),R(440,465)]]};
+  const H=lv.holds, at=[2,2,0,1], X=i=>H[at[i]][1], Y=i=>H[at[i]][2], limit=1.15+d*.9;
+  const clear=(x,y)=>x>390&&x<890&&H.every(h=>Math.hypot(h[1]-x,h[2]-y)>66);
+  const free=(i,k)=>at.filter((h,j)=>j!==i&&h===k).length<2;
+  const go=(i,k)=>{ const p=planHips(lv,at,i,k); if(!p||p.cost>limit) return false; lv.beta.push([i,k]); at[i]=k; return true; };
+  const add=(i,h)=>{ if(!clear(h[1],h[2])) return false; H.push(h); if(go(i,H.length-1)) return true; H.pop(); return false; };
+  const type=(x,mid)=>{ const w={j:1.1-d*.85,c:.15+d*.8,s:d*.6,q:.12+d*.6}; let t=rnd()*(w.j+w.c+w.s+w.q); for(const k in w) if((t-=w[k])<0) return k!=='q'?k:x<mid?'r':'l'; return 'j'; };
+  const foot=()=>{
+    const i=Y(2)>Y(3)?2:3, o=5-i, hy=Math.min(Y(0),Y(1)), mid=(X(0)+X(1))/2;
+    if(rnd()<.55) for(let k=0;k<H.length;k++) if(k!==at[i]&&free(i,k)&&H[k][2]<Y(i)-40&&H[k][2]>hy+125&&(H[k][1]-X(o))*side(i)>-15&&go(i,k)) return true;
+    for(let n=0;n<30;n++){ const y=Math.max(hy+R(150,235),Y(i)-R(90,170)); if(y<Y(i)-30&&add(i,['f',mid+side(i)*R(5,85),y])) return true; }
+    return false;
+  };
+  const hand=()=>{
+    const i=Y(0)===Y(1)?(rnd()<.5?0:1):Y(0)>Y(1)?0:1, o=1-i, hy=Y(o);
+    if(hy<265){ for(let n=0;n<25;n++) if(add(i,['j',clamp(X(o)+side(i)*R(-30,90),420,860),R(115,150)])){ lv.top=H.length-1; return true; } }
+    const mx=(X(0)+X(1))/2; if(Math.abs(goal-mx)<55) goal=mx>640?R(430,560):R(720,850);
+    const dir=Math.sign(goal-mx);
+    for(let n=0;n<40;n++){ const lead=side(i)===dir, x=X(o)+dir*(lead?R(50,120+d*20):R(-60,15)), y=hy-(lead?R(5,75+d*20):R(25,85+d*20)); if(y>185&&add(i,[type(x,X(o)),x,y])) return true; }
+    return false;
+  };
+  for(let n=0;n<34;n++){
+    if(lv.top>=0){ const i=at[0]===lv.top?1:0; if(go(i,lv.top)) return lv; if(!foot()) return null; continue; }
+    const low=Math.max(Y(2),Y(3))-Math.min(Y(0),Y(1));
+    if(!(low>235?foot()||hand():hand()||foot())) return null;
+  }
+  return null;
+}
+function climbable(lv){
+  const s=new Sim(lv),bot=new Bot(s); let low=1;
+  for(let t=0;t<45&&s.state==='climb';t+=1/120){ const [x,y]=bot.input(1/120); s.step(1/120,x,y); low=Math.min(low,s.limbs[0].st,s.limbs[1].st); if(s.events.some(e=>e[0]==='slip')) return false; s.events.length=0; }
+  return s.state==='win'&&low>.3;
+}
+function makeWall(d,seed=Math.random()*2147483000|0){
+  for(let n=0;n<120;n++){ const lv=buildWall(d,(seed+n*7919)%2147483000); if(lv&&climbable(lv)){ lv.tries=n+1; return lv; } }
+  return LEVELS[Math.min(3,d*4|0)];     // hand-made spare, in case luck runs out
+}
+
+/* ============ RAGDOLL ============
+   Points: 0 hips, 1 chest, 2 head, then joint+end for each limb. While climbing, the
+   simulation drives hips and chest and gripping ends are pinned; the rest swings freely.
+   On a fall every pin lets go and the same body drops. */
+class Ragdoll {
+  constructor(sim){
+    this.P=[]; this.limp=false; this.hit=0; const b=sim.b,add=(x,y)=>this.P.push({x,y,px:x,py:y});
+    const s=Math.sin(b.th),c=Math.cos(b.th); add(b.x,b.y); add(b.x+s*TORSO,b.y-c*TORSO); add(b.x+s*(TORSO+31),b.y-c*(TORSO+31));
+    sim.limbs.forEach(l=>{ const r=root(b,l.i); add((r.x+l.x)/2+side(l.i)*24,(r.y+l.y)/2); add(l.x,l.y); });
+  }
+  frame(){ const [h,c]=this.P,d=Math.hypot(c.x-h.x,c.y-h.y)||1; return {ux:(c.x-h.x)/d,uy:(c.y-h.y)/d}; }
+  root(i){ const {ux,uy}=this.frame(),p=this.P[isHand(i)?1:0],w=side(i)*(isHand(i)?20:12); return {x:p.x-uy*w,y:p.y+ux*w}; }
+  step(dt,sim){
+    const P=this.P,b=sim.b; if(sim.state==='fall') this.limp=true;
+    P.forEach((p,n)=>{
+      let ax=0,ay=1500; const i=n>2?(n-3)>>1:-1, on=i>=0&&!this.limp&&['on','drag','flag'].includes(sim.limbs[i].mode);
+      if(n>2&&(n-3)%2===0&&on){                                  // muscle tone: elbows out and down, knees out and up
+        ax=side(i)*(isHand(i)?700:1500); ay=isHand(i)?900:-500;
+        const st=sim.limbs[i].st; if(isHand(i)&&st<.45){ const q=(.45-st)*26000; ax+=(Math.random()-.5)*q; ay+=(Math.random()-.5)*q; }
+      }
+      const k=this.limp?.998:on?.94:.992, vx=(p.x-p.px)*k, vy=(p.y-p.py)*k; p.px=p.x; p.py=p.y; p.x+=vx+ax*dt*dt; p.y+=vy+ay*dt*dt;
+    });
+    if(!this.limp){
+      const s=Math.sin(b.th),c=Math.cos(b.th),set=(p,x,y)=>{p.x=x;p.y=y;}; set(P[0],b.x,b.y); set(P[1],b.x+s*TORSO,b.y-c*TORSO);
+      const hx=P[1].x+s*31,hy=P[1].y-c*31; P[2].x+=(hx-P[2].x)*.12; P[2].y+=(hy-P[2].y)*.3;
+    }
+    const link=(p,q,L,wp,wq,min)=>{ const dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy)||1; if(min&&d>L) return; const e=(d-L)/d; p.x+=dx*e*wp;p.y+=dy*e*wp;q.x-=dx*e*wq;q.y-=dy*e*wq; };
+    for(let n=0;n<14;n++){
+      if(this.limp){ link(P[0],P[1],TORSO,.5,.5); link(P[1],P[2],31,.3,.7); link(P[0],P[2],TORSO+22,.4,.6,true); }
+      else link(P[1],P[2],31,0,1);
+      for(let i=0;i<4;i++){
+        const j=P[3+i*2],e=P[4+i*2],r=this.root(i),B=P[isHand(i)?1:0],L=len(i)/2,l=sim.limbs[i],rx=r.x,ry=r.y;
+        if(!this.limp&&l.mode!=='free'){ e.x=l.x; e.y=l.y; }
+        link(r,j,L,this.limp?.3:0,this.limp?.7:1); if(this.limp){ B.x+=r.x-rx; B.y+=r.y-ry; }
+        const pin=!this.limp&&l.mode!=='free'; link(j,e,L,pin?1:.5,pin?0:.5);
+        if(this.limp){ const r2=this.root(i); link(r2,e,L*.7,0,1,true); }
+      }
+      P.forEach((p,n)=>{ const f=FLOOR+16-(n===2?15:n<2?13:5); if(p.y>f){
+        const v=p.y-p.py; if(this.limp&&v>this.hit&&v>2) this.hit=v; p.y=f; p.py=f+v*.12; p.px+=(p.x-p.px)*.12; } });
+    }
+    if(!this.limp) sim.limbs.forEach(l=>{ if(l.mode==='free'){ l.x=P[4+l.i*2].x; l.y=P[4+l.i*2].y; } });
+  }
+}
+
+/* ============ GAME ============ */
+const $=id=>document.getElementById(id), cv=$('c'), g0=cv.getContext('2d');
+let g=g0; const W=1280,H=800, wallCv=document.createElement('canvas'), shCv=document.createElement('canvas');
+let scale=1,ox=0,oy=0,lvl=0,wall,sim,doll,bot=null,mode='title',after=0,parts=[],decoys=[],idle=0,muted=false,attempts=1,thudded=false;
+let fade=1,fadeDir=-1,fadeFn=null,danger=0,usedKeys=false,keyHint=0;
+const keys={};
+const words=(a,b)=>{ $('big').textContent=a; $('small').textContent=b; $('words').style.opacity=a?1:0; };
+document.title=CLUB.title;
+
+function resize(){
+  const d=Math.min(devicePixelRatio||1,2); cv.width=wallCv.width=innerWidth*d; cv.height=wallCv.height=innerHeight*d;
+  shCv.width=cv.width>>2; shCv.height=cv.height>>2;
+  scale=Math.min(cv.width/W,cv.height/H); ox=(cv.width-W*scale)/2; oy=cv.height-H*scale; if(sim) paintWall();
+}
+addEventListener('resize',resize);
+
+/* soft, physical sounds made from filtered noise */
+let ac,nbuf; function noise(f,t,v,type='lowpass'){
+  if(muted||!ac||mode==='title') return; const n=ac.currentTime,s=ac.createBufferSource(),q=ac.createBiquadFilter(),a=ac.createGain();
+  s.buffer=nbuf; q.type=type; q.frequency.value=f; a.gain.setValueAtTime(v,n); a.gain.exponentialRampToValueAtTime(.001,n+t); s.connect(q).connect(a).connect(ac.destination); s.start(n,Math.random()*.5,t);
+}
+function wake(){ idle=0; if(!ac&&window.AudioContext){ ac=new AudioContext(); nbuf=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate); const d=nbuf.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; } if(ac&&ac.state==='suspended') ac.resume(); }
+
+function load(lv){ wall=lv; sim=new Sim(lv); doll=new Ragdoll(sim); for(let i=0;i<60;i++) doll.step(1/120,sim); after=0; thudded=false; parts=[]; pid=null; makeDecoys(); paintWall(); }
+function cut(fn){ if(fadeFn) return; fadeFn=fn; fadeDir=1; }          // fade to black, change scene, fade in
+function toTitle(){ mode='title'; words(CLUB.title,CLUB.start); lvl=0; load(makeWall(Math.random()*.8)); bot=new Bot(sim); }
+function begin(n){ mode='play'; bot=null; attempts=1; if(n===0) usedKeys=false; words('',''); lvl=n; load(makeWall(CLUB.walls>1?n/(CLUB.walls-1):0)); }
+function retry(){ if(mode==='play'){ if(sim.moved) attempts++; load(wall); } }
+function ending(){ mode='end'; after=0; words(CLUB.endTitle,CLUB.endText); }
+
+const ARROWS={arrowup:'w',arrowleft:'a',arrowdown:'s',arrowright:'d'};
+addEventListener('keydown',e=>{
+  wake(); const k=e.key.toLowerCase(),m=ARROWS[k]||k;
+  if(m.length===1&&'wasd'.includes(m)){ keys[m]=true; if(mode==='play') usedKeys=true; if(k!==m) e.preventDefault(); }
+  if(e.repeat) return;
+  if(k==='r'&&mode==='play') cut(retry); if(k==='m') muted=!muted; if(k==='escape') cut(toTitle);
+  if((k==='enter'||k===' ')&&mode!=='play') cut(()=>mode==='title'?begin(0):toTitle());
+});
+addEventListener('keyup',e=>{ const k=e.key.toLowerCase(); keys[ARROWS[k]||k]=false; });
+addEventListener('blur',()=>{ for(const k in keys) keys[k]=false; });
+
+const pt=e=>{ const d=cv.width/innerWidth; return {x:(e.clientX*d-ox)/scale,y:(e.clientY*d-oy)/scale}; };
+let mouse={x:-999,y:0},pid=null;
+function pick(p){ let b=-1,bd=44; sim.limbs.forEach(l=>{ const d=Math.hypot(l.x-p.x,l.y-p.y); if(d<bd){bd=d;b=l.i;} }); return b; }
+cv.addEventListener('pointerdown',e=>{
+  wake(); mouse=pt(e);
+  if(mode==='title') return cut(()=>begin(0));
+  if(mode==='end') return after>1.5&&cut(toTitle);
+  if(mode!=='play'||pid!==null) return;
+  if(sim.state==='fall'){ if(after>.6) cut(retry); return; }
+  const i=pick(mouse); if(i<0) return; pid=e.pointerId; cv.setPointerCapture(pid); cv.classList.add('drag'); sim.startDrag(i,mouse);
+});
+cv.addEventListener('pointermove',e=>{ idle=0; if(pid!==null&&e.pointerId!==pid) return; mouse=pt(e); if(pid!==null) sim.moveDrag(mouse); });
+const up=e=>{ if(e.pointerId!==pid) return; pid=null; cv.classList.remove('drag'); if(sim.drag>=0) sim.endDrag(); };
+cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
+
+function chalk(x,y,n,v){ for(let i=0;i<n;i++){ const a=Math.random()*7,s=v*Math.random(); parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,r:3+Math.random()*9,life:1}); } }
+function events(){
+  for(const [e,a,l] of sim.events.splice(0)){
+    if(e==='grab'){ chalk(a.x,a.y,7,26); noise(900,.09,.5); }
+    if(e==='no'||e==='miss') noise(2600,.07,.12,'bandpass');
+    if(e==='slip'){ chalk(l.x,l.y,9,40); noise(1800,.22,.35,'bandpass'); }
+    if(e==='fall'){ after=0; pid=null; cv.classList.remove('drag'); }
+    if(e==='win'){ after=0; if(mode==='play') mode='won'; }
+  }
+}
+function tick(dt){
+  let ix=(keys.d?1:0)-(keys.a?1:0), iy=(keys.s?1:0)-(keys.w?1:0); if(mode!=='play') ix=iy=0;
+  if(mode==='title') [ix,iy]=bot.input(dt);
+  sim.step(dt,ix,iy); events(); doll.step(dt,sim); after+=dt;
+  if(doll.hit>3&&!thudded){ thudded=true; noise(170,.45,1.6); chalk(doll.P[0].x,FLOOR+10,16,70); }
+  if(sim.state!=='climb'){
+    if(mode==='title'&&after>2) cut(toTitle);
+    if(mode==='play'&&sim.state==='fall'&&after>1.9) cut(retry);
+    if(mode==='won'&&after>1.3){ if(lvl+1<CLUB.walls) cut(()=>begin(lvl+1)); else ending(); }
+    if(mode==='end'&&after>12) cut(toTitle);
+  }
+  parts=parts.filter(p=>(p.life-=dt*1.1)>0); parts.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.985;p.vy=p.vy*.985+.15;p.r+=dt*8;});
+  danger+=((sim.state==='climb'&&mode==='play'&&sim.on().length<=2?1:0)-danger)*dt*5;
+  keyHint+=((mode==='play'&&lvl===0&&!usedKeys?1:0)-keyHint)*dt*3;
+  fade=clamp(fade+fadeDir*dt*3.4,0,1); if(fadeFn&&fade===1){ const f=fadeFn; fadeFn=null; fadeDir=-1; f(); }
+  if(mode==='play'){ idle+=dt; if(Object.values(keys).some(Boolean)||pid!==null) idle=0; if(idle>CLUB.idleSeconds){ idle=0; cut(toTitle); } }
+}
+
+/* ============ DRAWING ============ */
+const SIZE={j:[30,19],c:[27,9],s:[38,27],f:[13,10],r:[13,29],l:[13,29]};
+function makeDecoys(){
+  const rnd=rng((wall.seed||7)%99991+13),cols=COLORS.filter(c=>c!==wall.color); decoys=[];
+  for(let k=0;k<900&&decoys.length<30;k++){ const x=-260+rnd()*1800,y=60+rnd()*600; if([...sim.holds,...decoys].every(h=>Math.hypot(h.x-x,h.y-y)>88)) decoys.push({x,y,t:'jcsfrf'[rnd()*6|0],c:cols[rnd()*cols.length|0]}); }
+}
+function holdPath(c,h){
+  const [a,b]=SIZE[h.t],rnd=rng((h.x*31+h.y*17|0)+5),N=h.t==='f'?7:10,p=[],sq=h.t==='c'?.45:h.t==='s'?1:.72;
+  for(let i=0;i<N;i++){ const t=i/N*Math.PI*2,q=.92+rnd()*.16,X=Math.cos(t),Y=Math.sin(t); p.push([h.x+Math.sign(X)*Math.abs(X)**sq*a*q,h.y+Math.sign(Y)*Math.abs(Y)**sq*b*q]); }
+  c.beginPath(); for(let i=0;i<N;i++){ const A=p[i],B=p[(i+1)%N]; i?0:c.moveTo((p[N-1][0]+A[0])/2,(p[N-1][1]+A[1])/2); c.quadraticCurveTo(A[0],A[1],(A[0]+B[0])/2,(A[1]+B[1])/2); } c.closePath();
+}
+function paintHold(c,h,col,on){
+  const [a,b]=SIZE[h.t]; c.save(); if(!on) c.globalAlpha=.62;
+  c.shadowColor='rgba(20,16,12,.5)'; c.shadowBlur=12*scale; c.shadowOffsetX=4*scale; c.shadowOffsetY=9*scale; holdPath(c,h); c.fillStyle=col; c.fill(); c.shadowColor='transparent';
+  c.clip(); let q=c.createLinearGradient(0,h.y-b,0,h.y+b); q.addColorStop(0,'rgba(255,255,255,.38)'); q.addColorStop(.35,'rgba(255,255,255,.06)'); q.addColorStop(1,'rgba(0,0,0,.36)'); c.fillStyle=q; c.fillRect(h.x-50,h.y-50,100,100);
+  if(h.t==='j'){ c.fillStyle='rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(h.x,h.y-b*.62,a*.72,b*.22,0,0,7); c.fill(); }
+  if(h.t==='r'||h.t==='l'){ const s=h.t==='r'?-1:1; q=c.createLinearGradient(h.x-a*s*-1,0,h.x+a*s*-1,0); q.addColorStop(0,'rgba(0,0,0,.35)'); q.addColorStop(.6,'rgba(0,0,0,0)'); c.fillStyle=q; c.fillRect(h.x-50,h.y-50,100,100); }
+  const rnd=rng(h.x|0+3); for(let i=0;i<40;i++){ c.fillStyle=i%2?'rgba(255,255,255,.12)':'rgba(0,0,0,.12)'; c.fillRect(h.x+(rnd()-.5)*2*a,h.y+(rnd()-.5)*2*b,1.6,1.6); }
+  if(h.t!=='c'){ c.fillStyle='rgba(10,8,6,.55)'; c.beginPath(); c.arc(h.x,h.y+(h.t==='j'?5:0),h.t==='f'?2:3.4,0,7); c.fill(); }
+  c.restore();
+}
+function tape(c,h,n){ // gym style tape: two strips at the start, a full bar under the top
+  const col='#f4f1ea',y=h.y+SIZE[h.t][1]+13; c.fillStyle=col; c.save(); c.shadowColor='rgba(0,0,0,.25)'; c.shadowBlur=3*scale; c.shadowOffsetY=scale;
+  if(n===2) for(const s of [-1,1]){ c.save(); c.translate(h.x+s*13,y); c.rotate(-s*.5); c.fillRect(-10,-3.5,20,7); c.restore(); }
+  else { c.fillRect(h.x-30,y-4,60,8); c.fillRect(h.x-30,y+8,60,8); } c.restore();
+}
+function paintWall(){
+  const c=wallCv.getContext('2d'),s=sim.lv.steep,rnd=rng(42+(wall.seed||0)%9973); c.setTransform(1,0,0,1,0,0); c.fillStyle='#bdb7ad'; c.fillRect(0,0,wallCv.width,wallCv.height); c.setTransform(scale,0,0,scale,ox,oy);
+  const x0=-ox/scale,x1=x0+cv.width/scale,y0=-oy/scale;
+  for(let i=0;i<9000;i++){ const l=rnd(); c.fillStyle=l>.5?'rgba(255,255,255,.10)':'rgba(40,30,20,.08)'; const r=.6+rnd()*1.6; c.fillRect(x0+rnd()*(x1-x0),y0+rnd()*(H-y0),r,r); }
+  for(let i=0;i<26;i++){ const x=x0+rnd()*(x1-x0),y=80+rnd()*600,r=30+rnd()*70,q=c.createRadialGradient(x,y,0,x,y,r); q.addColorStop(0,'rgba(255,255,255,.10)'); q.addColorStop(1,'rgba(255,255,255,0)'); c.fillStyle=q; c.fillRect(x-r,y-r,r*2,r*2); }
+  c.fillStyle='rgba(30,24,18,.42)'; for(let x=640-50*Math.ceil((640-x0)/50);x<x1;x+=50) for(let y=745-50*Math.ceil((745-y0)/50);y<730;y+=50){ c.beginPath(); c.arc(x+25,y+20,1.9,0,7); c.fill(); }
+  c.lineWidth=1.6; for(const [o,col] of [[0,'rgba(30,24,18,.34)'],[1.6,'rgba(255,255,255,.25)']]){ c.strokeStyle=col; c.beginPath(); for(let x=640-300*Math.ceil((640-x0)/300);x<x1;x+=300){c.moveTo(x+o,y0);c.lineTo(x+o,745);} for(let y=445;y>y0;y-=300){c.moveTo(x0,y+o);c.lineTo(x1,y+o);} c.stroke(); }
+  decoys.forEach(h=>paintHold(c,h,h.c,false)); sim.holds.forEach(h=>paintHold(c,h,sim.lv.color,true)); tape(c,sim.holds[sim.lv.start[0]],2); tape(c,sim.holds[sim.lv.top],1);
+  let q=c.createLinearGradient(0,y0,0,745); q.addColorStop(0,`rgba(15,12,10,${.1+s*.42})`); q.addColorStop(.75,'rgba(15,12,10,0)'); c.fillStyle=q; c.fillRect(x0,y0,x1-x0,H-y0);
+  q=c.createRadialGradient(640,360,260,640,360,Math.max(760,(x1-x0)*.62)); q.addColorStop(0,'rgba(255,244,224,.14)'); q.addColorStop(.4,'rgba(0,0,0,0)'); q.addColorStop(1,'rgba(10,8,8,.62)'); c.fillStyle=q; c.fillRect(x0,y0,x1-x0,H-y0);
+  q=c.createLinearGradient(0,690,0,745); q.addColorStop(0,'rgba(0,0,0,0)'); q.addColorStop(1,'rgba(0,0,0,.35)'); c.fillStyle=q; c.fillRect(x0,690,x1-x0,55);
+  c.fillStyle='#33353a'; c.fillRect(x0,745,x1-x0,60); c.fillStyle='#43464c'; c.fillRect(x0,745,x1-x0,4); c.fillStyle='#26282c'; for(let x=640-320*Math.ceil((640-x0)/320);x<x1;x+=320) c.fillRect(x,749,2,60);
+}
+
+function seg(a,b,ra,rb,col){ // tapered, softly shaded limb segment
+  const t=Math.atan2(b.y-a.y,b.x-a.x),n=t+Math.PI/2; g.beginPath(); g.arc(a.x,a.y,ra,n,n+Math.PI); g.arc(b.x,b.y,rb,n+Math.PI,n+Math.PI*2); g.closePath(); g.fillStyle=col; g.fill();
+  if(flat) return; const m={x:(a.x+b.x)/2,y:(a.y+b.y)/2},r=Math.max(ra,rb); let nx=Math.cos(n),ny=Math.sin(n); if(nx+ny<0){nx=-nx;ny=-ny;}
+  const q=g.createLinearGradient(m.x-nx*r,m.y-ny*r,m.x+nx*r,m.y+ny*r); q.addColorStop(0,'rgba(255,240,220,.20)'); q.addColorStop(.45,'rgba(0,0,0,0)'); q.addColorStop(1,'rgba(0,0,0,.34)'); g.fillStyle=q; g.fill();
+}
+let flat=false;
+const mix=(a,b,t)=>{ const f=(a,b)=>a.map((v,i)=>v+(b[i]-v)*t|0); return `rgb(${f(a,b)})`; };
+function drawDoll(shadow){ // seen from behind: hands, then arms, legs, torso, and the back of the head on top
+  flat=shadow; const C=c=>shadow?'#000':c, P=doll.P,{ux,uy}=doll.frame(),at=(p,u,v)=>({x:p.x+ux*u-uy*v,y:p.y+uy*u+ux*v}),h=P[0],c=P[1],hd=P[2], toward=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
+  for(const i of [0,1]){ // arms
+    const r=doll.root(i),j=P[3+i*2],e=P[4+i*2],pump=1-sim.limbs[i].st,skin=C('rgb(190,136,104)'),fore=C(mix([190,136,104],[188,74,58],pump));
+    const a=Math.atan2(e.y-j.y,e.x-j.x),w=toward(j,e,.86); g.save(); g.translate(e.x,e.y); g.rotate(a); g.fillStyle=C(mix([214,176,150],[205,120,100],pump)); g.beginPath(); g.ellipse(-2,0,8,6.4,0,0,7); g.fill();
+    g.lineCap='round'; g.lineWidth=3.2; g.strokeStyle=g.fillStyle; const grip=!doll.limp&&sim.limbs[i].mode==='on'; for(let f=0;f<4;f++){ g.beginPath(); g.moveTo(3,-4.8+f*3.2); g.lineTo(grip?8:11-Math.abs(f-1.5),-5.4+f*3.6); g.stroke(); } g.restore();
+    seg(j,w,7.8,4.6,fore); seg(r,j,9.6,7,skin);
+  }
+  for(const i of [2,3]){ // legs
+    const r=doll.root(i),j=P[3+i*2],e=P[4+i*2],an=toward(j,e,.9),cu=toward(j,e,.8),a=Math.atan2(e.y-j.y,e.x-j.x);
+    g.save(); g.translate(e.x,e.y); g.rotate(a-side(i)*.5); g.fillStyle=C('#191a1d'); g.beginPath(); g.ellipse(0,0,11,6.6,0,0,7); g.fill(); if(!shadow){ g.fillStyle=sim.lv.color; g.fillRect(-9,-2,5,4); } g.restore();
+    seg(cu,an,5.4,4.8,C('rgb(176,124,95)')); seg(j,cu,9.4,6.6,C('#34383f')); seg(r,j,14,9.6,C('#3a3f47'));
+  }
+  const pt2=(p,u,v)=>{ const q=at(p,u,v); return [q.x,q.y]; };
+  const torso=()=>{ g.beginPath(); g.moveTo(...pt2(c,11,-9)); g.quadraticCurveTo(...pt2(c,8,-23),...pt2(c,-2,-27)); g.quadraticCurveTo(...pt2(c,-26,-25),...pt2(h,24,-17)); g.quadraticCurveTo(...pt2(h,8,-17),...pt2(h,-4,-20)); g.quadraticCurveTo(...pt2(h,-15,0),...pt2(h,-4,20)); g.quadraticCurveTo(...pt2(h,8,17),...pt2(h,24,17)); g.quadraticCurveTo(...pt2(c,-26,25),...pt2(c,-2,27)); g.quadraticCurveTo(...pt2(c,8,23),...pt2(c,11,9)); g.closePath(); };
+  torso(); g.fillStyle=C('rgb(190,136,104)'); g.fill();
+  if(!shadow){
+    g.save(); torso(); g.clip();
+    const top=(u,v,U,V)=>{ g.moveTo(...pt2(c,u,v)); g.lineTo(...pt2(c,U,V)); };
+    g.fillStyle='#e4dfd5'; g.beginPath(); g.moveTo(...pt2(c,14,-16)); g.quadraticCurveTo(...pt2(c,-14,-13),...pt2(c,-26,-32)); g.lineTo(...pt2(h,10,-34)); g.lineTo(...pt2(h,10,34)); g.lineTo(...pt2(c,-26,32)); g.quadraticCurveTo(...pt2(c,-14,13),...pt2(c,14,16)); g.lineTo(...pt2(c,14,9)); g.quadraticCurveTo(...pt2(c,-6,0),...pt2(c,14,-9)); g.closePath(); g.fill();   // racerback vest
+    g.fillStyle='#3a3f47'; g.beginPath(); g.moveTo(...pt2(h,12,-34)); g.lineTo(...pt2(h,12,34)); g.lineTo(...pt2(h,-30,34)); g.lineTo(...pt2(h,-30,-34)); g.fill();
+    const L=at(c,-30,-27),R=at(c,-30,27),q=g.createLinearGradient(L.x,L.y,R.x,R.y); q.addColorStop(0,'rgba(255,240,220,.12)'); q.addColorStop(.3,'rgba(0,0,0,0)'); q.addColorStop(1,'rgba(0,0,0,.4)'); g.fillStyle=q; g.fillRect(h.x-140,h.y-140,280,280);
+    g.lineCap='round'; g.strokeStyle='rgba(40,20,10,.16)'; g.lineWidth=4; g.beginPath(); top(-8,0,-52,0); g.stroke(); g.lineWidth=3; for(const s of [-1,1]){ g.beginPath(); g.moveTo(...pt2(c,-6,s*9)); g.quadraticCurveTo(...pt2(c,-20,s*8),...pt2(c,-25,s*17)); g.stroke(); }
+    g.restore();
+    const b=at(h,9,0); g.save(); g.translate(b.x,b.y); g.rotate(Math.atan2(uy,ux)+Math.PI/2); g.fillStyle=sim.lv.color; g.beginPath(); g.roundRect(-7,-2,14,17,4); g.fill(); g.fillStyle='rgba(0,0,0,.28)'; g.fillRect(1,0,6,14); g.fillStyle='#ece8e0'; g.beginPath(); g.ellipse(0,-2,7,2.6,0,0,7); g.fill(); g.restore();   // chalk bag
+  }
+  seg(at(c,4,0),toward(c,hd,.62),8,7,C('rgb(180,127,97)'));
+  const a=Math.atan2(hd.y-c.y,hd.x-c.x)+Math.PI/2; g.save(); g.translate(hd.x,hd.y); g.rotate(a);
+  g.fillStyle=C('rgb(182,128,98)'); for(const s of [-1,1]){ g.beginPath(); g.ellipse(s*13.4,3,2.8,4.6,0,0,7); g.fill(); } g.beginPath(); g.ellipse(0,3,12.6,14.5,0,0,7); g.fill();
+  const q=shadow?'#000':g.createRadialGradient(-5,-10,2,0,-2,20); if(!shadow){ q.addColorStop(0,'#54443a'); q.addColorStop(1,'#241c18'); } g.fillStyle=q; g.beginPath(); g.moveTo(-13.6,3); g.bezierCurveTo(-16,-23,16,-23,13.6,3); g.bezierCurveTo(11,13,6,14,0,14); g.bezierCurveTo(-6,14,-11,13,-13.6,3); g.fill(); g.restore();
+}
+function draw(){
+  g=g0; g.setTransform(1,0,0,1,0,0); g.drawImage(wallCv,0,0); g.setTransform(scale,0,0,scale,ox,oy);
+  const l=sim.drag>=0?sim.limbs[sim.drag]:null;
+  if(l&&l.mode==='drag'&&mode==='play'){ // reachable holds lift out of the wall; brighter means a better grip from here
+    const r=root(sim.b,l.i),n=sim.nearHold(l); sim.holds.forEach((h,k)=>{ if(Math.hypot(h.x-r.x,h.y-r.y)>len(l.i)||(isHand(l.i)&&h.t==='f')) return; const q=isHand(l.i)?quality(h.t,h.x,h.y,r):1; holdPath(g,h); g.lineWidth=k===n?4.5:2.5; g.strokeStyle=`rgba(255,255,255,${k===n?1:.2+q*.6})`; g.stroke(); });
+  } else if(mode==='play'&&sim.state==='climb'){
+    const i=pick(mouse); sim.limbs.forEach(m=>{ const intro=!sim.moved&&lvl===0&&isHand(m.i)?.35+.35*Math.sin(sim.t*3.5):0,a=m.i===i?.9:intro; if(a>0){ g.beginPath(); g.arc(m.x,m.y,16,0,7); g.lineWidth=2; g.strokeStyle=`rgba(255,255,255,${a})`; g.stroke(); } });
+  }
+  // cast shadow: drawn small then enlarged, which softens it. Steeper wall, further shadow.
+  g=shCv.getContext('2d'); g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,shCv.width,shCv.height); g.setTransform(scale/4,0,0,scale/4,ox/4,oy/4); drawDoll(true); g=g0;
+  const s=sim.lv.steep; g.setTransform(1,0,0,1,0,0); g.globalAlpha=.3-s*.08; g.drawImage(shCv,(9+s*16)*scale,(14+s*26)*scale,shCv.width*4,shCv.height*4); g.globalAlpha=1; g.setTransform(scale,0,0,scale,ox,oy);
+  drawDoll(false);
+  parts.forEach(p=>{ g.fillStyle=`rgba(246,243,238,${p.life*.2})`; g.beginPath(); g.arc(p.x,p.y,p.r,0,7); g.fill(); });
+  if(keyHint>.02){ g.globalAlpha=keyHint*.75; g.font='600 17px "Helvetica Neue",Arial,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; for(const [k,x,y] of [['W',0,0],['A',-38,38],['S',0,38],['D',38,38]]){ g.strokeStyle=g.fillStyle='#2a2623'; g.lineWidth=1.6; g.beginPath(); g.roundRect(880+x-16,600+y-16,32,32,6); g.stroke(); g.fillText(k,880+x,601+y); } g.globalAlpha=1; }
+  g.setTransform(1,0,0,1,0,0);
+  if(danger>.02){ const q=g.createRadialGradient(cv.width/2,cv.height/2,cv.height*.35,cv.width/2,cv.height/2,cv.width*.62); q.addColorStop(0,'rgba(0,0,0,0)'); q.addColorStop(1,`rgba(10,5,5,${danger*.6})`); g.fillStyle=q; g.fillRect(0,0,cv.width,cv.height); }
+  if(fade>0){ g.fillStyle=`rgba(18,17,16,${fade})`; g.fillRect(0,0,cv.width,cv.height); }
+}
+let last=0,acc=0;
+function frame(t){ acc+=Math.min(.1,(t-last)/1000||0); last=t; while(acc>=1/120){ tick(1/120); acc-=1/120; } draw(); requestAnimationFrame(frame); }
+resize(); toTitle(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>
