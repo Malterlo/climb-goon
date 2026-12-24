@@ -5,8 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>High As F*ck!</title>
 <style>
-  html,body { margin:0; height:100%; overflow:hidden; background:#1b1a19; }
-  canvas { position:fixed; inset:0; width:100%; height:100%; touch-action:none; cursor:grab; }
+  html,body { margin:0; height:100%; overflow:hidden; background:linear-gradient(#0d0c0b,#2b2622 60%); }
+  canvas { position:fixed; inset:0; width:100%; height:100%; }
+  #wall { transform-origin:0 0; will-change:transform; }
+  #c { touch-action:none; cursor:grab; }
   canvas.drag { cursor:grabbing; }
   #words { position:fixed; left:5vw; bottom:16vh; max-width:min(420px,80vw); color:#1f1d1b; pointer-events:none;
     font-family:"Helvetica Neue",Helvetica,Arial,sans-serif; transition:opacity .5s; }
@@ -22,6 +24,7 @@
 </style>
 </head>
 <body>
+<canvas id="wall" aria-hidden="true"></canvas>
 <canvas id="c" aria-label="A climbing wall. Drag the climber's hands and feet onto holds of one colour. W A S D shifts body weight."></canvas>
 <div id="words"><b id="big"></b><span id="small"></span><div id="grades" role="group" aria-label="Difficulty"></div></div>
 <script>
@@ -464,7 +467,7 @@ class Ragdoll {
 }
 
 /* ============ GAME ============ */
-const $=id=>document.getElementById(id), cv=$('c'), g0=cv.getContext('2d');
+const $=id=>document.getElementById(id), cv=$('c'), g0=cv.getContext('2d'), plane=$('wall'), gw=plane.getContext('2d');   // plane leans with the wall; c is everything that does not
 let g=g0; const W=1280,H=800, wallCv=document.createElement('canvas'), shCv=document.createElement('canvas');
 let scale=1,ox=0,oy=0,lvl=0,wall,sim,doll,bot=null,mode='title',after=0,parts=[],pops=[],breath=0,decoys=[],idle=0,muted=false,attempts=1,thudded=false;
 let fade=1,fadeDir=-1,fadeFn=null,danger=0,usedKeys=false,keyHint=0;
@@ -473,9 +476,9 @@ const words=(a,b)=>{ $('big').textContent=a; $('small').textContent=b; $('words'
 document.title=CLUB.title;
 
 function resize(){
-  const d=Math.min(devicePixelRatio||1,2); cv.width=wallCv.width=innerWidth*d; cv.height=wallCv.height=innerHeight*d;
+  const d=Math.min(devicePixelRatio||1,1.5); cv.width=plane.width=wallCv.width=innerWidth*d; cv.height=plane.height=wallCv.height=innerHeight*d;
   shCv.width=cv.width>>2; shCv.height=cv.height>>2;
-  scale=Math.min(cv.width/W,cv.height/H); ox=(cv.width-W*scale)/2; oy=cv.height-H*scale; if(sim) paintWall();
+  scale=Math.min(cv.width/W,cv.height/H); ox=(cv.width-W*scale)/2; oy=cv.height-H*scale; if(sim){ paintWall(); setLean(wall); }
 }
 addEventListener('resize',resize);
 
@@ -486,7 +489,17 @@ let ac,nbuf; function noise(f,t,v,type='lowpass'){
 }
 function wake(){ idle=0; if(!ac&&window.AudioContext){ ac=new AudioContext(); nbuf=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate); const d=nbuf.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; } if(ac&&ac.state==='suspended') ac.resume(); }
 
-function load(lv){ if(!lv.D) chart(lv); lv.used=lv.used||{}; wall=lv; pops=[]; sim=new Sim(lv); doll=new Ragdoll(sim); for(let i=0;i<60;i++) doll.step(1/120,sim); after=0; thudded=false; parts=[]; pid=null; makeDecoys(); paintWall(); }
+/* ---- wall angle: the wall is a plane hinged at the mat, leaning toward the viewer ---- */
+const HINGE=745, EYE=1900, EYE_Y=360, MAX_LEAN=50*Math.PI/180;      // steep 1 would be 50 degrees past vertical
+let lean={s:0,c:1,cx:640};
+function setLean(lv){
+  const a=lv.steep*MAX_LEAN, top=lv.holds[lv.top]; lean={s:Math.sin(a),c:Math.cos(a),cx:(640+top[1])/2};
+  const d=cv.width/innerWidth,k=scale/d,X=(lean.cx*scale+ox)/d,Y=(EYE_Y*scale+oy)/d,B=(HINGE*scale+oy)/d,q=lean.s/(EYE*k),m=lean.c+Y*q-0;
+  plane.style.transform=`matrix3d(1,0,0,0,${X*q},${m},0,${q},0,0,1,0,${-X*q*B},${B*(1-m)},0,${1-q*B})`;
+}
+function project(x,y){ const h=HINGE-y,s=EYE/(EYE-h*lean.s); return {x:lean.cx+(x-lean.cx)*s,y:EYE_Y+(HINGE-h*lean.c-EYE_Y)*s,s}; }
+function unproject(X,Y){ const h=(HINGE-Y)/(lean.c-(Y-EYE_Y)/EYE*lean.s),s=EYE/(EYE-h*lean.s); return {x:lean.cx+(X-lean.cx)/s,y:HINGE-h}; }
+function load(lv){ if(!lv.D) chart(lv); lv.used=lv.used||{}; wall=lv; pops=[]; sim=new Sim(lv); doll=new Ragdoll(sim); for(let i=0;i<60;i++) doll.step(1/120,sim); after=0; thudded=false; parts=[]; pid=null; makeDecoys(); paintWall(); setLean(lv); }
 let need=null; function cut(fn,key=null){ if(fadeFn) return; fadeFn=fn; need=key; fadeDir=1; }          // fade to black, change scene, fade in
 /* Walls are found by background threads so play never stutters. Keys are "grade.wall". */
 let grade=CLUB.pick; const ready={},asked={},finders=[];
@@ -520,7 +533,7 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{ const k=e.key.toLowerCase(); keys[ARROWS[k]||k]=false; });
 addEventListener('blur',()=>{ for(const k in keys) keys[k]=false; });
 
-const pt=e=>{ const d=cv.width/innerWidth; return {x:(e.clientX*d-ox)/scale,y:(e.clientY*d-oy)/scale}; };
+const pt=e=>{ const d=cv.width/innerWidth; return unproject((e.clientX*d-ox)/scale,(e.clientY*d-oy)/scale); };
 let mouse={x:-999,y:0},pid=null;
 function pick(p){ let b=-1,bd=44; sim.limbs.forEach(l=>{ const d=Math.hypot(l.x-p.x,l.y-p.y); if(d<bd){bd=d;b=l.i;} }); return b; }
 cv.addEventListener('pointerdown',e=>{
@@ -627,8 +640,7 @@ function crowdTick(dt){
   });
 }
 function drawCrowd(){
-  if(spot&&sim.state==='climb'){ holdPath(g,spot.h); g.lineWidth=4; g.strokeStyle=`rgba(255,255,255,${Math.sin(Math.min(1,spot.t/2.2)*Math.PI)*.9})`; g.stroke(); }
-  const T=performance.now()/1000,b=doll.P[2];
+  const T=performance.now()/1000,b=project(doll.P[2].x,doll.P[2].y);
   crowd.forEach(p=>{
     const s=p.size,bob=Math.sin(T*1.1+p.i*1.9)*1.6-(p.up>.1?Math.abs(Math.sin(T*8+p.i))*5*p.up:0),x=p.x,y=722+(1-s)*30+bob,look=clamp((b.x-x)/420,-1,1);
     g.save(); g.translate(x,y); g.scale(s,s); g.lineCap='round';
@@ -700,7 +712,7 @@ function paintWall(){
   let q=c.createLinearGradient(0,y0,0,745); q.addColorStop(0,`rgba(15,12,10,${.1+s*.42})`); q.addColorStop(.75,'rgba(15,12,10,0)'); c.fillStyle=q; c.fillRect(x0,y0,x1-x0,H-y0);
   q=c.createRadialGradient(640,360,260,640,360,Math.max(760,(x1-x0)*.62)); q.addColorStop(0,'rgba(255,244,224,.14)'); q.addColorStop(.4,'rgba(0,0,0,0)'); q.addColorStop(1,'rgba(10,8,8,.62)'); c.fillStyle=q; c.fillRect(x0,y0,x1-x0,H-y0);
   q=c.createLinearGradient(0,690,0,745); q.addColorStop(0,'rgba(0,0,0,0)'); q.addColorStop(1,'rgba(0,0,0,.35)'); c.fillStyle=q; c.fillRect(x0,690,x1-x0,55);
-  c.fillStyle='#33353a'; c.fillRect(x0,745,x1-x0,60); c.fillStyle='#43464c'; c.fillRect(x0,745,x1-x0,4); c.fillStyle='#26282c'; for(let x=640-320*Math.ceil((640-x0)/320);x<x1;x+=320) c.fillRect(x,749,2,60);
+q=c.createLinearGradient(0,y0,0,y0+16); q.addColorStop(0,'rgba(255,236,200,.85)'); q.addColorStop(.3,'rgba(120,78,40,.7)'); q.addColorStop(1,'rgba(0,0,0,0)'); if(s>.02){ c.fillStyle=q; c.fillRect(x0,y0,x1-x0,16); }      // top lip of the wall
 }
 
 function seg(a,b,ra,rb,col){ // tapered, softly shaded limb segment
@@ -742,24 +754,39 @@ function drawDoll(shadow){ // seen from behind: hands, then arms, legs, torso, a
   const q=shadow?'#000':g.createRadialGradient(-5,-10,2,0,-2,20); if(!shadow){ q.addColorStop(0,'#54443a'); q.addColorStop(1,'#241c18'); } g.fillStyle=q; g.beginPath(); g.moveTo(-13.6,3); g.bezierCurveTo(-16,-23,16,-23,13.6,3); g.bezierCurveTo(11,13,6,14,0,14); g.bezierCurveTo(-6,14,-11,13,-13.6,3); g.fill(); g.restore();
 }
 function drawPop(p){ // chess style verdict: badge springs in beside the hold, then lifts away
-  const R=RATING[p.v],u=Math.min(1,p.t/.2),z=u<1?u*(1+.9*(1-u)):1,a=clamp((1.35-p.t)/.35,0,1); g.save(); g.globalAlpha=a; g.font='700 19px "Helvetica Neue",Helvetica,Arial,sans-serif';
-  const w=g.measureText(R.t).width+52; g.translate(clamp(p.x+34,330,W-w-20),p.y-40-(1-a)*14); g.scale(z,z);
+  const at=project(p.x,p.y),R=RATING[p.v],u=Math.min(1,p.t/.2),z=u<1?u*(1+.9*(1-u)):1,a=clamp((1.35-p.t)/.35,0,1); g.save(); g.globalAlpha=a; g.font='700 19px "Helvetica Neue",Helvetica,Arial,sans-serif';
+  const w=g.measureText(R.t).width+52; g.translate(clamp(at.x+34,20,W-w-20),Math.max(26,at.y-40)-(1-a)*14); g.scale(z,z);
   g.shadowColor='rgba(0,0,0,.35)'; g.shadowBlur=10*scale; g.shadowOffsetY=3*scale; g.fillStyle='#fbf8f1'; g.beginPath(); g.roundRect(0,-17,w,34,17); g.fill(); g.shadowColor='transparent';
   g.fillStyle=R.c; g.beginPath(); g.arc(17,0,17,0,7); g.fill(); g.textBaseline='middle'; g.textAlign='center'; g.fillStyle='#fff'; g.fillText(R.m,17,1); g.textAlign='left'; g.fillStyle='#26211c'; g.fillText(R.t,41,1); g.restore();
 }
+function drawParts(){ parts.forEach(p=>{ g.fillStyle=`rgba(246,243,238,${p.life*.2})`; g.beginPath(); g.arc(p.x,p.y,p.r,0,7); g.fill(); }); }
+function drawMat(){
+  const x0=-ox/scale,x1=x0+cv.width/scale; g.fillStyle='#33353a'; g.fillRect(x0,HINGE,x1-x0,60); g.fillStyle='#43464c'; g.fillRect(x0,HINGE,x1-x0,4); g.fillStyle='#26282c'; for(let x=640-320*Math.ceil((640-x0)/320);x<x1;x+=320) g.fillRect(x,HINGE+4,2,60);
+  if(lean.s>.05){ const q=g.createLinearGradient(0,HINGE,0,HINGE+55); q.addColorStop(0,`rgba(0,0,0,${.15+lean.s*.6})`); q.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=q; g.fillRect(x0,HINGE,x1-x0,55); }   // the overhang shades the mat
+}
 function draw(){
-  g=g0; g.setTransform(1,0,0,1,0,0); g.drawImage(wallCv,0,0); g.setTransform(scale,0,0,scale,ox,oy);
+  g=gw; g.setTransform(1,0,0,1,0,0); g.drawImage(wallCv,0,0); g.setTransform(scale,0,0,scale,ox,oy);
   const l=sim.drag>=0?sim.limbs[sim.drag]:null;
   if(l&&l.mode==='drag'&&mode==='play'){ // reachable holds lift out of the wall; brighter means a better grip from here
     const r=root(sim.b,l.i),n=sim.nearHold(l); sim.holds.forEach((h,k)=>{ if(Math.hypot(h.x-r.x,h.y-r.y)>len(l.i)||(isHand(l.i)&&h.t==='f')) return; const q=isHand(l.i)?quality(h.t,h.x,h.y,r,h.a):1; holdPath(g,h); g.lineWidth=k===n?4.5:2.5; g.strokeStyle=`rgba(255,255,255,${k===n?1:.2+q*.6})`; g.stroke(); });
   } else if(mode==='play'&&sim.state==='climb'){
     const i=pick(mouse); sim.limbs.forEach(m=>{ const intro=!sim.moved&&lvl===0&&isHand(m.i)?.35+.35*Math.sin(sim.t*3.5):0,a=m.i===i?.9:intro; if(a>0){ g.beginPath(); g.arc(m.x,m.y,16,0,7); g.lineWidth=2; g.strokeStyle=`rgba(255,255,255,${a})`; g.stroke(); } });
   }
+  const falling=sim.state==='fall';
+  if(spot&&sim.state==='climb'){ holdPath(g,spot.h); g.lineWidth=4; g.strokeStyle=`rgba(255,255,255,${Math.sin(Math.min(1,spot.t/2.2)*Math.PI)*.9})`; g.stroke(); }
   // cast shadow: drawn small then enlarged, which softens it. Steeper wall, further shadow.
-  g=shCv.getContext('2d'); g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,shCv.width,shCv.height); g.setTransform(scale/4,0,0,scale/4,ox/4,oy/4); drawDoll(true); g=g0;
+  if(!falling){
+  g=shCv.getContext('2d'); g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,shCv.width,shCv.height); g.setTransform(scale/4,0,0,scale/4,ox/4,oy/4); drawDoll(true); g=gw;
   const s=sim.lv.steep; g.setTransform(1,0,0,1,0,0); g.globalAlpha=.3-s*.08; g.drawImage(shCv,(9+s*16)*scale,(14+s*26)*scale,shCv.width*4,shCv.height*4); g.globalAlpha=1; g.setTransform(scale,0,0,scale,ox,oy);
   drawDoll(false);
-  parts.forEach(p=>{ g.fillStyle=`rgba(246,243,238,${p.life*.2})`; g.beginPath(); g.arc(p.x,p.y,p.r,0,7); g.fill(); });
+  }
+  if(!falling) drawParts();
+  g=g0; g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,cv.width,cv.height); g.setTransform(scale,0,0,scale,ox,oy); drawMat();
+  if(falling){ // off the wall: the body leaves the leaning plane and drops straight down onto the mat
+    const h=doll.P[0],p=project(h.x,h.y),q=project(h.x,h.y-10),u=clamp(1-after/.4,0,1),sx=1+(p.s-1)*u,sy=1+((p.y-q.y)/10-1)*u;
+    g.fillStyle='rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(h.x,HINGE+14,clamp(90-(HINGE-h.y)*.1,30,90),9,0,0,7); g.fill();
+    g.save(); g.translate(h.x+(p.x-h.x)*u,h.y+(p.y-h.y)*u); g.scale(sx,sy); g.translate(-h.x,-h.y); drawDoll(false); g.restore(); drawParts();
+  }
   drawCrowd(); pops.forEach(drawPop);
   if(keyHint>.02){ const kx=wall.holds[2][1]<640?1040:240; g.globalAlpha=keyHint*.75; g.font='600 17px "Helvetica Neue",Arial,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; for(const [k,x,y] of [['W',0,0],['A',-38,38],['S',0,38],['D',38,38]]){ g.strokeStyle=g.fillStyle='#2a2623'; g.lineWidth=1.6; g.beginPath(); g.roundRect(kx+x-16,600+y-16,32,32,6); g.stroke(); g.fillText(k,kx+x,601+y); } g.globalAlpha=1; }
   g.setTransform(1,0,0,1,0,0);
