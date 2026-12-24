@@ -582,9 +582,9 @@ function tick(dt){
    Everyone at the gym watching you. They track the climber, step back when you might land on
    them, and start shouting once you stall. */
 const SHOUTS={
-  stuck:['Come on!','Come on!','Come on!','COME ON!','You got this!','Allez!','Venga!'],
-  tired:['Breathe!','Shake it out!','Come on, hold it!','Stay on!'], feet:['Feet!','Trust your feet!'],
-  buff:['Yesss!','Strong!','Ooooh!'], fall:['Ohhh!','So close!','Next go!'], win:['YEAH!','Let\'s go!','Sent it!'],
+  stuck:['Come on!','Come on!','COME ON!','Allez!','Allez!','ALLEZ!','You got this!','Venga!'],
+  tired:['Breathe!','Shake it out!','Come on, hold it!','Stay on!','Allez, allez!'], feet:['Feet!','Trust your feet!'],
+  buff:['Allez!','Yesss!','Strong!','Ooooh!'], fall:['Ohhh!','So close!','Next go!'], win:['YEAH!','Let\'s go!','Sent it!'],
 };
 const crowd=[[75,'#4a5568',0],[178,'#7a4b3a',1],[300,'#2f4a43',2],[985,'#5b4a6b',1],[1098,'#8a7348',0],[1212,'#39424e',2]].map(([x,shirt,hair],i)=>({home:x,x,shirt,hair,i,up:0,say:null,t:0,size:[1,.93,1.04,.9,1.06,.97][i],skin:['#b98563','#8a5a3e','#d3a07c','#6e4630','#c89270','#a87450'][i]}));
 let stall=0,nextShout=0,calls=0;
