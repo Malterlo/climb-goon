@@ -39,23 +39,15 @@ const CLUB = {
 };
 
 /* ============ SPARE LEVELS (only used if the generator fails) ============
-   hold: [type, x, y]. Wall spans x 340-940, y 40-735.
+   hold: [type, x, y, turn].
    j jug | c crimp | s sloper | r/l sidepull (body should be right/left of it) | f foot chip
    start: hold index for [left hand, right hand, left foot, right foot]
    beta: solution used by the title screen demo, as [limb, hold]            */
 const LEVELS = [
-  { name:'Warm Up', grade:'VB', color:'#3f8557', steep:0, start:[2,2,0,1], top:9,
-    beta:[[2,5],[3,8],[1,4],[2,8],[0,7],[1,9],[2,7],[0,9]],
-    holds:[['f',585,668],['f',695,668],['j',640,455],['j',560,365],['j',705,300],['f',650,560],['f',575,520],['j',610,215],['f',690,410],['j',660,125]] },
-  { name:'Shift Happens', grade:'V1', color:'#f2cb1d', steep:.15, start:[2,2,0,1], top:10,
-    beta:[[2,5],[3,8],[2,8],[0,7],[1,7],[3,4],[2,4],[1,10],[0,10]],
-    holds:[['f',560,670],['f',680,675],['c',620,450],['r',510,390],['l',745,330],['f',540,550],['f',725,540],['c',620,270],['f',650,420],['r',535,205],['j',680,130]] },
-  { name:'Sloper Opera', grade:'V3', color:'#b5405a', steep:.1, start:[2,2,0,1], top:10,
-    beta:[[3,4],[2,9],[3,3],[0,3],[1,8],[0,10],[1,10]],
-    holds:[['f',660,670],['f',760,660],['j',720,455],['s',630,375],['f',650,560],['s',550,290],['f',560,500],['f',645,440],['c',655,225],['f',560,395],['j',570,130]] },
-  { name:'The Roofinator', grade:'V4', color:'#2c6796', steep:.8, start:[2,2,0,1], top:10,
-    beta:[[2,4],[3,6],[1,3],[0,3],[2,5],[3,5],[1,7],[0,10],[1,10]],
-    holds:[['f',500,670],['f',595,675],['j',545,460],['j',640,375],['f',600,560],['c',735,310],['f',700,510],['j',790,215],['f',765,400],['c',690,190],['j',640,120]] },
+  {seed:7996,shape:'zigzag',color:'#3f8557',steep:0.12,start:[0,0,7,8],top:6,beta:[[0,1],[1,1],[2,9],[3,9],[0,2],[1,3],[0,3],[3,0],[2,0],[1,4],[2,1],[3,10],[2,10],[0,5],[1,5],[2,11],[3,4],[0,6],[1,6]],holds:[['j',940,455,0],['s',837,442,0.07],['c',714,333,-0.52],['s',811,354,0.03],['j',918,226,0.47],['s',875,126,0.24],['j',754,135,-0.08],['f',892,656,0],['f',988,656,0],['f',764,556,0],['f',887,395,0],['f',773,247,0]]},
+  {seed:7996,shape:'diagonal',color:'#f2cb1d',steep:0.27,start:[0,0,6,7],top:5,beta:[[3,8],[2,8],[0,1],[2,9],[3,9],[0,2],[1,2],[2,10],[3,10],[0,3],[2,11],[3,11],[0,4],[1,4],[2,12],[3,12],[0,5],[1,5]],holds:[['j',1033,455,0],['c',976,369,0.15],['j',861,361,-0.08],['l',799,241,0.11],['j',679,224,-0.13],['j',579,137,-0.16],['f',975,667,0],['f',1075,666,0],['f',1050,576,0],['f',901,521,0],['f',819,476,0],['f',731,407,0],['f',584,343,0]]},
+  {seed:23834,shape:'sweep',color:'#b5405a',steep:0.2,start:[0,0,6,7],top:5,beta:[[2,7],[1,1],[3,8],[2,8],[1,2],[0,2],[3,9],[1,3],[2,9],[0,4],[3,10],[2,11],[1,5],[3,3],[0,5]],holds:[['j',282,455,0],['c',369,400,-0.06],['s',486,357,-0.12],['c',633,368,0.55],['j',579,246,-0.24],['j',615,161,-0.03],['f',237,677,0],['f',339,652,0],['f',427,535,0],['f',577,485,0],['f',663,445,0],['f',567,418,0]]},
+  {seed:182214,shape:'hook',color:'#2c6796',steep:0.52,start:[0,0,5,6],top:4,beta:[[2,7],[3,7],[0,1],[3,8],[2,8],[1,2],[0,2],[3,9],[2,9],[1,3],[0,3],[3,10],[1,4],[0,4]],holds:[['j',292,455,0],['c',257,330,-0.31],['s',320,249,-0.14],['s',416,211,-0.14],['j',558,248,0.2],['f',252,670,0],['f',332,663,0],['f',231,570,0],['f',367,505,0],['f',402,375,0],['f',515,343,0]]},
 ];
 
 /* ============ SIMULATION (no DOM) ============ */
@@ -70,8 +62,8 @@ function root(b,i){
   const s=Math.sin(b.th), c=Math.cos(b.th);
   return isHand(i) ? {x:b.x+s*TORSO+c*side(i)*20, y:b.y-c*TORSO+s*side(i)*20} : {x:b.x+side(i)*12, y:b.y};
 }
-function quality(type,hx,hy,r){
-  const dx=r.x-hx, dy=r.y-hy, d=Math.hypot(dx,dy)||1, p=PULL[type], dot=(dx*p[0]+dy*p[1])/d;
+function quality(type,hx,hy,r,turn=0){            // turn: how far the setter has rotated the hold
+  const dx=r.x-hx, dy=r.y-hy, d=Math.hypot(dx,dy)||1, p=PULL[type], c=Math.cos(turn), s=Math.sin(turn), dot=(dx*(p[0]*c-p[1]*s)+dy*(p[0]*s+p[1]*c))/d;
   if(type==='j') return clamp(.6+.4*dot,.5,1);
   if(type==='s') return clamp((dot-.45)/.45,.15,1);
   return clamp(.25+.85*dot,.25,1);
@@ -95,7 +87,7 @@ function shareLoad(cs,cx){
 const leanFor=(hx,x)=>clamp((hx-x)/260,-.5,.5);
 
 class Sim {
-  constructor(level){ this.lv=level; this.holds=level.holds.map(([t,x,y])=>({t,x,y})); this.reset(); }
+  constructor(level){ this.lv=level; this.holds=level.holds.map(([t,x,y,a=0])=>({t,x,y,a})); this.reset(); }
   reset(){
     const s=this.lv.start, H=this.holds;
     const fx=(H[s[2]].x+H[s[3]].x)/2, fy=Math.min(H[s[2]].y,H[s[3]].y);
@@ -214,7 +206,7 @@ class Sim {
         /* Two layers, as in real climbing:
            st     how much the forearm has left right now; drains above a threshold, recovers below it
            max    ceiling on st; every hard effort lowers it, and only a proper rest brings it back */
-        l.q=quality(h.t,h.x,h.y,r);
+        l.q=quality(h.t,h.x,h.y,r,h.a);
         l.stress=l.load*(1+.5*this.lv.steep)*(1+.75*bend)/(CAP[h.t]*l.q)+Math.abs(this.out)*.004+Math.hypot(ix,iy)*.04;
         if(l.stress>.45){ const d=(l.stress-.45)*.2*dt; l.st-=d; l.max=Math.max(.4,l.max-d*.35); }
         else l.st+=(.45-l.stress)*(h.t==='j'?.42:.22)*dt;                 // jugs are rests
@@ -247,7 +239,7 @@ function planHips(lv,at,mv,target){
     const cx=x+Math.sin(b.th)*30,out=Math.max(0,lo-cx,cx-hi); if(out>14) continue;
     const cs=R.map(i=>({i,x:ax(i),w:isHand(i)?1+lv.steep:3*(1-.6*lv.steep)})); shareLoad(cs,cx);
     let cost=out*.03;
-    for(const c of cs) if(isHand(c.i)){ const h=H[at[c.i]]; cost+=c.load*(1+.5*lv.steep)/(CAP[h[0]]*quality(h[0],h[1],h[2],root(b,c.i))); }
+    for(const c of cs) if(isHand(c.i)){ const h=H[at[c.i]]; cost+=c.load*(1+.5*lv.steep)/(CAP[h[0]]*quality(h[0],h[1],h[2],root(b,c.i),h[3])); }
     if(!best||cost<best.cost) best={x,y,cost};
   }
   return best;
@@ -292,63 +284,94 @@ const SHAPES={
   hook:R=>{ const x=R(240,460); return [[x,455],[x+R(-30,30),R(200,230)],[x+R(260,350),R(190,260)]]; },
   dip:R=>{ const x=R(220,360),w=R(300,390); return [[x,R(300,330)],[x+w*.55,425],[x+w,R(250,290)]]; },
 };
+/* Set the way a routesetter works:
+   1. pick a line across the wall and place a few well spaced handholds along it (4 to 8 in all)
+   2. vary the steps so it never climbs like a ladder, and turn each hold toward the body
+   3. put the hardest hold in the middle of the climb, never on the last move
+   4. climb it, adding a foothold only where the next hand move is impossible without one */
 function buildWall(d,seed,want){
   const rnd=rng(seed%2147483646+1); for(let i=0;i<5;i++) rnd();
   const R=(a,b)=>a+rnd()*(b-a), names=Object.keys(SHAPES), shape=want||names[seed%names.length], flip=rnd()<.5;
-  const path=SHAPES[shape](R).map(([x,y])=>[flip?1280-x:x,y]), [x0,y0]=path[0], end=path[path.length-1];
-  const lv={seed,shape,color:COLORS[rnd()*COLORS.length|0],steep:R(d*.4,d)*.9,start:[2,2,0,1],top:-1,beta:[],
-    holds:[['f',x0-R(40,60),y0+R(205,220)],['f',x0+R(40,60),y0+R(205,220)],['j',x0,y0]]};
-  const H=lv.holds, at=[2,2,0,1], X=i=>H[at[i]][1], Y=i=>H[at[i]][2], limit=1.1+d*.3;
-  const clear=(x,y)=>x>110&&x<1170&&y>100&&y<690&&H.every(h=>Math.hypot(h[1]-x,h[2]-y)>64);
-  const free=(i,k)=>at.filter((h,j)=>j!==i&&h===k).length<2;
-  const go=(i,k)=>{ const p=planHips(lv,at,i,k); if(!p||p.cost>limit) return false; lv.beta.push([i,k]); at[i]=k; return true; };
-  const add=(i,h)=>{ if(!clear(h[1],h[2])) return false; H.push(h); if(go(i,H.length-1)) return true; H.pop(); return false; };
-  const type=(x,mid)=>{ const w={j:.75-d*.6,c:.3+d*.6,s:.15+d*.55,q:.3+d*.5}; let t=rnd()*(w.j+w.c+w.s+w.q); for(const k in w) if((t-=w[k])<0) return k!=='q'?k:x<mid?'r':'l'; return 'j'; };
-  let leg=1,last=-1;
-  const foot=()=>{                                    // feet trail along under the hands
-    const mx=(X(0)+X(1))/2,hy=(Y(0)+Y(1))/2,want=i=>[mx+side(i)*45,Math.min(675,hy+125)],off=(i,x,y)=>Math.hypot(x-want(i)[0],y-want(i)[1]);
-    for(const i of off(2,X(2),Y(2))>off(3,X(3),Y(3))?[2,3]:[3,2]){
-      const now=off(i,X(i),Y(i)),fits=(x,y)=>off(i,x,y)<now-20&&(x-X(5-i))*side(i)>-20;
-      if(rnd()<.5) for(let k=0;k<H.length;k++) if(k!==at[i]&&free(i,k)&&fits(H[k][1],H[k][2])&&go(i,k)) return true;
-      for(let n=0;n<25;n++){ const x=want(i)[0]+R(-60,60),y=Math.min(680,want(i)[1]+R(-45,55)); if(fits(x,y)&&add(i,['f',x,y])) return true; }
+  const path=SHAPES[shape](R).map(([x,y])=>[flip?1280-x:x,y]), legs=path.slice(1).map((p,i)=>Math.hypot(p[0]-path[i][0],p[1]-path[i][1])), total=legs.reduce((a,b)=>a+b,0);
+  const N=clamp(Math.round(total/(R(98,116)+d*22)),3,7);                      // hand moves; one more hold than this in all
+  const along=s=>{ let i=0; while(i<legs.length-1&&s>legs[i]){ s-=legs[i]; i++; } const u=s/legs[i],a=path[i],b=path[i+1]; return {x:a[0]+(b[0]-a[0])*u,y:a[1]+(b[1]-a[1])*u,nx:-(b[1]-a[1])/legs[i],ny:(b[0]-a[0])/legs[i]}; };
+  // 1, 2: handholds
+  const place=()=>{
+    const pts=[]; let flipSide=rnd()<.5?1:-1;
+    for(let n=0;n<=N;n++){
+      const p=along(total*clamp((n+(n&&n<N?R(-.25,.25):0))/N,0,1)), off=n&&n<N?flipSide*R(12,66):0; if(rnd()<.8) flipSide=-flipSide;
+      pts.push([clamp(p.x+p.nx*off,120,1160),clamp(p.y+p.ny*off,112,n?470:480)]);
+      for(let j=0;j<n;j++) if(Math.hypot(pts[n][0]-pts[j][0],pts[n][1]-pts[j][1])<90) return null;       // never bunched up
+      if(n&&Math.hypot(pts[n][0]-pts[n-1][0],pts[n][1]-pts[n-1][1])>172+d*14) return null;              // hard does not mean out of reach
+      if(n>2&&d>.2){ const v=k=>[pts[k][0]-pts[k-1][0],pts[k][1]-pts[k-1][1]],same=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1])<34; if(same(v(n),v(n-1))&&same(v(n-1),v(n-2))) return null; }   // no ladders
     }
-    return false;
+    return pts;
   };
-  const hand=()=>{
-    const mx=(X(0)+X(1))/2,my=(Y(0)+Y(1))/2; while(leg<path.length-1&&Math.hypot(path[leg][0]-mx,path[leg][1]-my)<75) leg++;
-    const g=path[leg],L=Math.hypot(g[0]-mx,g[1]-my)||1,ux=(g[0]-mx)/L,uy=(g[1]-my)/L,flat=Math.abs(ux)>.45,front=ux>0?1:0;
-    const i=last<0?(flat?front:rnd()*2|0):1-last,o=1-i;
-    if(leg===path.length-1) for(const h of [i,o]) if(Math.hypot(end[0]-X(1-h),end[1]-Y(1-h))<150) for(let n=0;n<12;n++) if(add(h,['j',end[0]+R(-25,25),end[1]+R(-15,15)])){ lv.top=H.length-1; return true; }
-    for(let n=0;n<40;n++){
-      let x,y; if(!flat){ x=X(o)+side(i)*R(-30,85)+ux*40; y=Y(o)+uy*R(35,105+d*25); }
-      else if(i===front){ const s=R(75,140+d*20); x=X(o)+ux*s; y=Y(o)+uy*s+R(-35,35); }       // leading hand reaches out along the line
-      else { x=X(o)-ux*R(-25,70); y=Y(o)+(uy<0?-1:1)*R(20,75); }                               // trailing hand follows in close
-      if(y<480&&add(i,[type(x,X(o)),x,y])){ last=i; return true; }
-    }
-    return false;
-  };
-  // step up the wall; at a dead end, undo the last few moves and try something else
-  const past=[]; let undo=22;
-  for(let n=0;n<160;n++){
-    past.push([at.slice(),H.length,lv.beta.length,leg,last,lv.top]);
-    if(lv.top>=0&&go(at[0]===lv.top?1:0,lv.top)) return lv;
-    const mx=(X(0)+X(1))/2,hy=(Y(0)+Y(1))/2,lag=Math.hypot((X(2)+X(3))/2-mx,Math.min(675,hy+125)-(Y(2)+Y(3))/2);
-    if(H.length<20&&(lv.top>=0?foot():lag>55?foot()||hand():hand()||foot())) continue;
-    if(!undo--) return null;
-    let back; for(let k=2+rnd()*4|0;k>0&&past.length;k--) back=past.pop();
-    at.splice(0,4,...back[0]); H.length=back[1]; lv.beta.length=back[2]; leg=back[3]; last=back[4]; lv.top=back[5];
+  let pts=null; for(let k=0;k<60&&!pts;k++) pts=place(); if(!pts) return null;
+  // 3: hold types, one crux
+  const crux=clamp(Math.round(N*R(.4,.68)),1,N-1), kinds=[];
+  for(let n=0;n<=N;n++){
+    const body=(pts[Math.max(0,n-1)][0]+pts[Math.min(N,n+1)][0])/2-pts[n][0], sideOn=Math.abs(body)>26, e=n===crux?d+.3:d-.08; let t;
+    if(n===0||n===N) t='j';
+    else for(let k=0;k<6;k++){ const w={j:1-e*.95,c:.12+e*.7,s:.1+e*.6,q:sideOn?.25+e*.6:0}; if(n===crux) w.j*=.25; let z=rnd()*(Math.max(0,w.j)+w.c+w.s+w.q); t='j'; for(const q in w) if((z-=Math.max(0,w[q]))<0){ t=q; break; } if(t==='q') t=body>0?'r':'l'; if(t!==kinds[n-1]||rnd()<.25) break; }
+    kinds.push(t);
   }
-  return null;
+  const turn=n=>{ const m=(pts[Math.max(0,n-1)][0]+pts[Math.min(N,n+1)][0])/2-pts[n][0]; return n===0?0:clamp(-m/150,-.6,.6)*(n===N?.4:.8)+R(-.08,.08); };
+  const [x0,y0]=pts[0], w1=R(34,62), w2=R(34,62);
+  const lv={seed,shape,crux,color:COLORS[rnd()*COLORS.length|0],steep:R(d*.4,d)*.9,start:[N+1,N+1,0,1].map(()=>0),top:N,beta:[],holds:pts.map((p,n)=>[kinds[n],p[0],p[1],turn(n)])};
+  const H=lv.holds; H.push(['f',x0-w1,Math.min(685,y0+R(196,222)),0],['f',x0+w2,Math.min(685,y0+R(196,222)),0]); lv.start=[0,0,N+1,N+2];
+  const at=lv.start.slice(), limit=1.6+d*.5, chips=5+(d<.25?2:0), free=(i,k,a=at)=>a.filter((h,j)=>j!==i&&h===k).length<2;
+  const can=(i,k,a=at)=>{ if(!free(i,k,a)) return null; const p=planHips(lv,a,i,k); return p&&p.cost<=limit?p:null; };
+  const go=(i,k)=>{ lv.beta.push([i,k]); at[i]=k; };
+  const clear=(x,y)=>x>90&&x<1190&&y<690&&H.every(h=>Math.hypot(h[1]-x,h[2]-y)>(h[0]==='f'?58:66));
+  // 4: get a hand to the next hold, moving feet only when needed
+  const reachWith=(i,k)=>{
+    for(let tries=0;tries<6;tries++){
+      if(can(i,k)){ go(i,k); return true; }
+      const mx=(H[at[0]][1]+H[at[1]][1])/2, hy=(H[at[0]][2]+H[at[1]][2])/2, ax=mx*.6+H[k][1]*.4, order=rnd()<.5?[2,3]:[3,2], after=(f,h)=>{ const a=at.slice(); a[f]=h; return a; };
+      const okFoot=(f,x,y)=>(x-H[at[5-f]][1])*side(f)>-30&&y>hy+92;
+      // choose the foot move that helps most: big points if it unlocks the hand move, some for getting under the body
+      const off=(f,x,y)=>Math.abs(x-ax-side(f)*40)*.8+Math.abs(y-hy-118), now=f=>off(f,H[at[f]][1],H[at[f]][2]);
+      const gain=(f,h)=>now(f)-off(f,H[h][1],H[h][2])+(can(i,k,after(f,h))?500:0);
+      let best=null; for(const f of order) for(let h=0;h<H.length;h++) if(h!==at[f]&&okFoot(f,H[h][1],H[h][2])){ const g=gain(f,h)+25; if(g>45&&(!best||g>best.g)&&can(f,h)) best={f,h,g}; }
+      let chip=null; if((!best||best.g<400)&&H.length<N+3+chips) for(const f of order) for(let n=0;n<14;n++){
+        const x=ax+side(f)*R(8,90),y=Math.min(680,hy+R(105,200)); if(!clear(x,y)||!okFoot(f,x,y)||now(f)-off(f,x,y)<20) continue;
+        H.push(['f',x,y,0]); const g=gain(f,H.length-1); if((!chip||g>chip.g)&&can(f,H.length-1)) chip={f,x,y,g}; H.pop(); }
+      if(chip&&(!best||chip.g>best.g+30)){ H.push(['f',chip.x,chip.y,0]); go(chip.f,H.length-1); }
+      else if(best) go(best.f,best.h); else return false;
+    }
+    return false;
+  };
+  let last=-1;
+  for(let n=1;n<=N;n++){
+    const dx=o=>H[n][1]-H[at[o]][1], cross=i=>dx(1-i)*side(i)<-55;               // would hand i end up crossed over?
+    let i=last<0?(H[n][1]>H[0][1]?1:0):1-last;
+    if(cross(i)){                                                              // match, bump or swap, as a climber would
+      if(rnd()<.35&&can(1-i,n)){ go(1-i,n); last=1-i; continue; }
+      if(at[0]!==at[1]&&'js'.includes(H[at[1-i]][0])&&!reachWith(i,at[1-i])) return null; i=1-i;
+    }
+    if(!reachWith(i,n)) return null; last=i;
+  }
+  if(!reachWith(1-last,N)) return null;
+  const used=new Set([...lv.start,...lv.beta.map(b=>b[1])]); if(H.some((h,k)=>!used.has(k))) return null;      // no spare holds
+  return lv;
 }
 /* lazy = the same climb with no weight shifting; a good wall should defeat it */
 function climbable(lv,lazy=false,pause=0){
   const s=new Sim(lv),bot=new Bot(s,pause); let low=1,at=0,since=0;
-  for(let t=0;t<(pause?90:50)&&s.state==='climb';t+=1/120){ const [x,y]=bot.input(1/120); if(bot.n!==at){ at=bot.n; since=t; } else if(t-since>9) return false; s.step(1/120,lazy?0:x,lazy?0:y); low=Math.min(low,s.limbs[0].st,s.limbs[1].st); if(!lazy&&s.events.some(e=>e[0]==='slip')) return false; s.events.length=0; }
+  for(let t=0;t<(pause?90:50)&&s.state==='climb';t+=1/120){ const [x,y]=bot.input(1/120); if(bot.n!==at){ at=bot.n; since=t; } else if(t-since>16) return false; s.step(1/120,lazy?0:x,lazy?0:y); low=Math.min(low,s.limbs[0].st,s.limbs[1].st); if(!lazy&&s.events.some(e=>e[0]==='slip')) return false; s.events.length=0; }
   return s.state==='win'&&(lazy||low>(pause?.08:.25));
+}
+function neighbours(lv,d){ // the other colours on the wall are proper routes as well, not scattered holds
+  const out=[],cols=COLORS.filter(c=>c!==lv.color),names=Object.keys(SHAPES); let s=lv.seed%99991+3,n=0;
+  for(let k=0;k<80&&n<3;k++){ s=(s*16807)%2147483647; const o=buildWall(clamp(d+(s%5-2)*.12,.05,.9),s,names[s%names.length]); if(!o) continue;
+    const H=o.holds.filter(h=>[...lv.holds,...out].every(q=>Math.hypot(q[1]-h[1],q[2]-h[2])>74)&&!(h[2]>540&&(Math.abs(h[1]-240)<90||Math.abs(h[1]-1040)<90))); if(H.length<o.holds.length*.6) continue;
+    H.forEach(h=>out.push([...h,cols[n%cols.length]])); n++; }
+  return out;
 }
 function makeWall(d,seed=Math.random()*2147483000|0){
   const names=Object.keys(SHAPES),first=seed%names.length;                // stay with one shape before settling for another
-  for(let n=0;n<900;n++){ const lv=buildWall(d,(seed+n*7919)%2147483000,names[(first+(n/300|0))%names.length]); if(lv&&climbable(lv)&&(d<.25||!climbable(lv,true))&&climbable(lv,false,1.2)){ lv.tries=n+1; return chart(lv); } }
+  for(let n=0;n<900;n++){ const lv=buildWall(d,(seed+n*7919)%2147483000,names[(first+(n/300|0))%names.length]); if(lv&&climbable(lv)&&(d<.25||!climbable(lv,true))&&climbable(lv,false,1.2)){ lv.tries=n+1; { lv.others=neighbours(lv,d); return chart(lv); } } }
   return LEVELS[Math.min(3,d*4|0)];     // hand-made spare, in case luck runs out
 }
 
@@ -367,7 +390,7 @@ function chart(lv){
       const b={x,y,th:leanFor(hx,x)}; if(!R.every(j=>{ const r=root(b,j); return Math.hypot(ax(j)-r.x,ay(j)-r.y)<=len(j)*.96; })) continue;
       const cx=x+Math.sin(b.th)*30; if(cx<lo-14||cx>hi+14) continue;
       const cs=R.map(j=>({j,x:ax(j),w:isHand(j)?1+lv.steep:3*(1-.6*lv.steep)})); shareLoad(cs,cx); let c=0;
-      for(const q of cs) if(isHand(q.j)){ const h=H[at[q.j]]; c+=q.load*(1+.5*lv.steep)/(CAP[h[0]]*quality(h[0],h[1],h[2],root(b,q.j))); }
+      for(const q of cs) if(isHand(q.j)){ const h=H[at[q.j]]; c+=q.load*(1+.5*lv.steep)/(CAP[h[0]]*quality(h[0],h[1],h[2],root(b,q.j),h[3])); }
       if(c>2.4) continue; const r=root(b,i); for(let k=0;k<n;k++) if(!out[k]&&Math.hypot(H[k][1]-r.x,H[k][2]-r.y)<=len(i)*.96) out[k]=1;
     }
     return out;
@@ -625,19 +648,19 @@ function drawCrowd(){
 /* ============ DRAWING ============ */
 const SIZE={j:[30,19],c:[27,9],s:[38,27],f:[13,10],r:[13,29],l:[13,29]};
 function makeDecoys(){
-  const rnd=rng((wall.seed||7)%99991+13),cols=COLORS.filter(c=>c!==wall.color); decoys=[];
-  for(let k=0;k<900&&decoys.length<30;k++){ const x=-260+rnd()*1800,y=60+rnd()*600; if(!(y>540&&(Math.abs(x-240)<100||Math.abs(x-1040)<100))&&[...sim.holds,...decoys].every(h=>Math.hypot(h.x-x,h.y-y)>88)) decoys.push({x,y,t:'jcsfrf'[rnd()*6|0],c:cols[rnd()*cols.length|0]}); }
+  if(!wall.others) wall.others=neighbours({...wall,seed:wall.seed||(Math.random()*9999|0)},.4);
+  decoys=wall.others.map(([t,x,y,a,c])=>({t,x,y,a,c}));
 }
 function holdPath(c,h){
   const [a,b]=SIZE[h.t],rnd=rng(Math.abs(h.x*31+h.y*17|0)+5),N=h.t==='f'?7:10,p=[],sq=h.t==='c'?.45:h.t==='s'?1:.72;
-  for(let i=0;i<N;i++){ const t=i/N*Math.PI*2,q=.92+rnd()*.16,X=Math.cos(t),Y=Math.sin(t); p.push([h.x+Math.sign(X)*Math.abs(X)**sq*a*q,h.y+Math.sign(Y)*Math.abs(Y)**sq*b*q]); }
+  for(let i=0;i<N;i++){ const t=i/N*Math.PI*2,q=.92+rnd()*.16,X=Math.cos(t),Y=Math.sin(t); const u=Math.sign(X)*Math.abs(X)**sq*a*q,v=Math.sign(Y)*Math.abs(Y)**sq*b*q,cs=Math.cos(h.a||0),sn=Math.sin(h.a||0); p.push([h.x+u*cs-v*sn,h.y+u*sn+v*cs]); }
   c.beginPath(); for(let i=0;i<N;i++){ const A=p[i],B=p[(i+1)%N]; i?0:c.moveTo((p[N-1][0]+A[0])/2,(p[N-1][1]+A[1])/2); c.quadraticCurveTo(A[0],A[1],(A[0]+B[0])/2,(A[1]+B[1])/2); } c.closePath();
 }
 function paintHold(c,h,col,on){
   const [a,b]=SIZE[h.t]; c.save(); if(!on) c.globalAlpha=.62;
   c.shadowColor='rgba(20,16,12,.5)'; c.shadowBlur=12*scale; c.shadowOffsetX=4*scale; c.shadowOffsetY=9*scale; holdPath(c,h); c.fillStyle=col; c.fill(); c.shadowColor='transparent';
   c.clip(); let q=c.createLinearGradient(0,h.y-b,0,h.y+b); q.addColorStop(0,'rgba(255,255,255,.38)'); q.addColorStop(.35,'rgba(255,255,255,.06)'); q.addColorStop(1,'rgba(0,0,0,.36)'); c.fillStyle=q; c.fillRect(h.x-50,h.y-50,100,100);
-  if(h.t==='j'){ c.fillStyle='rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(h.x,h.y-b*.62,a*.72,b*.22,0,0,7); c.fill(); }
+  if(h.t==='j'){ c.fillStyle='rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(h.x+Math.sin(h.a||0)*b*.62,h.y-Math.cos(h.a||0)*b*.62,a*.72,b*.22,h.a||0,0,7); c.fill(); }
   if(h.t==='r'||h.t==='l'){ const s=h.t==='r'?-1:1; q=c.createLinearGradient(h.x-a*s*-1,0,h.x+a*s*-1,0); q.addColorStop(0,'rgba(0,0,0,.35)'); q.addColorStop(.6,'rgba(0,0,0,0)'); c.fillStyle=q; c.fillRect(h.x-50,h.y-50,100,100); }
   const rnd=rng(Math.abs(h.x|0)+3); for(let i=0;i<40;i++){ c.fillStyle=i%2?'rgba(255,255,255,.12)':'rgba(0,0,0,.12)'; c.fillRect(h.x+(rnd()-.5)*2*a,h.y+(rnd()-.5)*2*b,1.6,1.6); }
   if(h.t!=='c'){ c.fillStyle='rgba(10,8,6,.55)'; c.beginPath(); c.arc(h.x,h.y+(h.t==='j'?5:0),h.t==='f'?2:3.4,0,7); c.fill(); }
@@ -728,7 +751,7 @@ function draw(){
   g=g0; g.setTransform(1,0,0,1,0,0); g.drawImage(wallCv,0,0); g.setTransform(scale,0,0,scale,ox,oy);
   const l=sim.drag>=0?sim.limbs[sim.drag]:null;
   if(l&&l.mode==='drag'&&mode==='play'){ // reachable holds lift out of the wall; brighter means a better grip from here
-    const r=root(sim.b,l.i),n=sim.nearHold(l); sim.holds.forEach((h,k)=>{ if(Math.hypot(h.x-r.x,h.y-r.y)>len(l.i)||(isHand(l.i)&&h.t==='f')) return; const q=isHand(l.i)?quality(h.t,h.x,h.y,r):1; holdPath(g,h); g.lineWidth=k===n?4.5:2.5; g.strokeStyle=`rgba(255,255,255,${k===n?1:.2+q*.6})`; g.stroke(); });
+    const r=root(sim.b,l.i),n=sim.nearHold(l); sim.holds.forEach((h,k)=>{ if(Math.hypot(h.x-r.x,h.y-r.y)>len(l.i)||(isHand(l.i)&&h.t==='f')) return; const q=isHand(l.i)?quality(h.t,h.x,h.y,r,h.a):1; holdPath(g,h); g.lineWidth=k===n?4.5:2.5; g.strokeStyle=`rgba(255,255,255,${k===n?1:.2+q*.6})`; g.stroke(); });
   } else if(mode==='play'&&sim.state==='climb'){
     const i=pick(mouse); sim.limbs.forEach(m=>{ const intro=!sim.moved&&lvl===0&&isHand(m.i)?.35+.35*Math.sin(sim.t*3.5):0,a=m.i===i?.9:intro; if(a>0){ g.beginPath(); g.arc(m.x,m.y,16,0,7); g.lineWidth=2; g.strokeStyle=`rgba(255,255,255,${a})`; g.stroke(); } });
   }
