@@ -2135,7 +2135,7 @@ function holdPath(c,h){
 }
 function paintVolume(c,h,col,on){ // flat painted faces meeting at a peak, each catching the light its own way
   const P=volPts(h),top=P.pop(),n=P.length,rnd=rng(Math.abs(h.x*7+h.y|0)+4); c.save(); if(!on) c.globalAlpha=.74; holdPath(c,h); c.fillStyle=col;
-  for(const [al,bl,X,Y] of [[.44,30,16,32],[.38,10,6,12],[.6,3,1,3]]){ c.shadowColor=`rgba(30,14,5,${al})`; c.shadowBlur=bl*scale; c.shadowOffsetX=X*scale; c.shadowOffsetY=Y*scale; c.fill(); } c.shadowColor='transparent'; c.clip();
+  for(const [al,bl,X,Y] of [[.44,30,16,32],[.38,10,6,12],[.6,3,1,3]]){ c.shadowColor=`rgba(30,14,5,${al})`; c.shadowBlur=bl*scale; c.shadowOffsetX=X*scale; c.shadowOffsetY=Y*fall*scale; c.fill(); } c.shadowColor='transparent'; c.clip();
   P.forEach((A,i)=>{ const B=P[(i+1)%n],nx=(A[0]+B[0])/2-top[0],ny=(A[1]+B[1])/2-top[1],l=hyp(nx,ny)||1,k=(-.45*nx-.8*ny)/l; c.beginPath(); c.moveTo(...A); c.lineTo(...B); c.lineTo(...top); c.closePath(); c.fillStyle=k>0?`rgba(255,246,228,${k*.42})`:`rgba(18,10,6,${-k*.46})`; c.fill(); });
   const [x0,y0,x1,y1]=[Math.min(...P.map(p=>p[0])),Math.min(...P.map(p=>p[1])),Math.max(...P.map(p=>p[0])),Math.max(...P.map(p=>p[1]))];
   for(let i=0;i<260;i++){ c.fillStyle=rnd()<.5?'rgba(255,246,228,.16)':'rgba(20,12,8,.16)'; const z=.5+rnd()*1.1; c.fillRect(x0+rnd()*(x1-x0),y0+rnd()*(y1-y0),z,z); }      // sandy paint
@@ -2150,7 +2150,7 @@ function paintHold(c,h,col,on){
   const [a,b]=sizeOf(h),K=h.k||0; c.save();      // K: a sloping hold has a shallow pocket and a soft lip, a deep one a dark pocket
   if(!on) c.globalAlpha=.74;
   holdPath(c,h); c.fillStyle=col; const deep=h.t==='f'?.55:h.t==='c'?.6:h.t==='s'?1.15:1;
-  for(const [al,bl,X,Y] of [[.36,20,9,20],[.34,8,4.5,9],[.6,2.5,1,2.5]]){ c.shadowColor=`rgba(34,17,6,${al})`; c.shadowBlur=bl*deep*scale; c.shadowOffsetX=X*deep*scale; c.shadowOffsetY=Y*deep*scale; c.fill(); } c.shadowColor='transparent';
+  for(const [al,bl,X,Y] of [[.36,20,9,20],[.34,8,4.5,9],[.6,2.5,1,2.5]]){ c.shadowColor=`rgba(34,17,6,${al})`; c.shadowBlur=bl*deep*scale; c.shadowOffsetX=X*deep*scale; c.shadowOffsetY=Y*fall*deep*scale; c.fill(); } c.shadowColor='transparent';
   c.clip(); let q=c.createLinearGradient(0,h.y-b,0,h.y+b); q.addColorStop(0,'rgba(255,248,232,.2)'); q.addColorStop(.3,'rgba(255,248,232,.03)'); q.addColorStop(1,'rgba(22,14,8,.32)'); c.fillStyle=q; c.fillRect(h.x-60,h.y-60,120,120);
   const rnd=rng(Math.abs(h.x|0)+3); for(let i=0;i<9;i++){ const x=h.x+(rnd()-.5)*2*a,y=h.y+(rnd()-.5)*2*b,R=a*(.2+rnd()*.35),q=c.createRadialGradient(x,y,0,x,y,R); q.addColorStop(0,i%2?'rgba(240,230,210,.15)':'rgba(24,16,10,.17)'); q.addColorStop(1,'rgba(0,0,0,0)'); c.fillStyle=q; c.fillRect(x-R,y-R,R*2,R*2); }
   for(let i=0;i<a*b*.1;i++){ const x=h.x+(rnd()-.5)*2*a,y=h.y+(rnd()-.5)*2*b,z=.5+rnd()*1.1; c.fillStyle=`rgba(24,16,10,${.12+rnd()*.3})`; c.beginPath(); c.arc(x,y,z,0,7); c.fill(); c.fillStyle='rgba(255,246,228,.16)'; c.fillRect(x-z*.4,y+z*.7,z*1.3,.6); }
@@ -2179,7 +2179,17 @@ function scuff(c,h){ // black rubber left by everyone else's shoes: the clue tha
   const rnd=rng(Math.abs(h.x*7+h.y|0)+2); c.save(); c.lineCap='round'; for(let i=0;i<16;i++){ const x=h.x+(rnd()-.5)*24,y=h.y+(rnd()-.5)*16,t=(rnd()-.5)*.9; c.strokeStyle=`rgba(28,24,24,${.1+rnd()*.2})`; c.lineWidth=1.5+rnd()*3.5; c.beginPath(); c.moveTo(x,y); c.lineTo(x+Math.sin(t)*15,y+Math.cos(t)*(9+rnd()*12)); c.stroke(); } c.restore();
 }
 const SEAM=4;                                         // the side pieces run this many pixels under the wall
+/* The lights hang from the ceiling, a little out from the wall. A slab faces up and catches them, brightest at the top. A wall that leans toward you
+   turns away from them: it falls into shade, deepest near the top, with a little cool light coming back up off the mats, and the shadows of its holds get
+   longer. Painted once with the wall, so it costs nothing while climbing. fall: how long hold shadows are, 1 on a vertical wall. */
+let fall=1; function lightWall(c,s,x0,y0,w,much){      // much: most of it goes on the wood, and only a little on the holds, so their colours stay clear
+  const h=745-y0,wash=(how,stops)=>{ const q=c.createLinearGradient(0,y0,0,745); for(const [t,col] of stops) q.addColorStop(t,col); c.globalCompositeOperation=how; c.fillStyle=q; c.fillRect(x0,y0,w,h); };
+  if(s<0){ const u=Math.min(1,-s/.4)*much; wash('soft-light',[[0,`rgba(255,244,218,${.75*u})`],[.55,`rgba(255,240,210,${.45*u})`],[1,`rgba(255,236,204,${.18*u})`]]); wash('screen',[[0,`rgba(255,232,190,${.17*u})`],[.6,'rgba(255,232,190,0)']]); }
+  else if(s>.02){ const u=Math.min(1,s/.9)*much,d=(a,b,k)=>`rgb(${[a,b,k].map(v=>255-(255-v)*u|0)})`; wash('multiply',[[0,d(120,106,98)],[.35,d(152,137,126)],[.8,d(206,193,180)],[1,d(218,208,198)]]); wash('screen',[[.55,'rgba(70,104,160,0)'],[1,`rgba(70,104,160,${.16*u})`]]); }
+  c.globalCompositeOperation='source-over';
+}
 function paintWall(){
+  fall=1+.8*Math.max(0,sim.lv.steep)-.9*Math.max(0,-sim.lv.steep);
   const [L,R]=sideRoom(sim.lv),slab=sim.lv.steep<0; let big=wallCv; if(L||R){ big=document.createElement('canvas'); big.width=wallCv.width+L+R; big.height=wallCv.height; }
   const c=big.getContext('2d'),s=sim.lv.steep,rnd=rng(42+(wall.seed||0)%9973); c.setTransform(1,0,0,1,0,0); c.fillStyle='#d0a066'; c.fillRect(0,0,big.width,big.height); c.setTransform(scale,0,0,scale,ox+L,oy);
   const x0=-(ox+L)/scale,x1=x0+big.width/scale,y0=-oy/scale;
@@ -2207,10 +2217,10 @@ function paintWall(){
   }
   for(const h of [...decoys,...sim.holds]) if(!footOnly(h.t)){ const [A,B]=sizeOf(h); smudge(c,h.x+(rnd()-.5)*14,h.y-B*.5,A*1.9,B*1.7,.34,rnd); if(rnd()<.45) streaks(c,h.x-10+(rnd()-.5)*A,h.y+B+4,.3,rnd); }
   for(let i=0;i<16;i++){ const x=x0+rnd()*(x1-x0),y=130+rnd()*530; smudge(c,x,y,24+rnd()*36,18+rnd()*26,.26,rnd); if(i%2) streaks(c,x-8,y,.32,rnd); }      // old slaps and slips
-  marks.forEach(m=>oldMark(c,m));
+  marks.forEach(m=>oldMark(c,m)); lightWall(c,s,x0,y0,x1-x0,.8);
   decoys.forEach(h=>{ paintHold(c,h,h.c,false); chalkHold(c,h,.2); }); sim.holds.forEach(h=>{ if(h.t==='w') return scuff(c,h); paintHold(c,h,sim.lv.color,true); chalkHold(c,h,.1); });
   sim.holds.forEach((h,k)=>{ for(let n=1;n<=Math.min(LAYERS,wall.used[k]||0);n++) layer(c,h,n); }); { const [a,b]=sim.lv.start; if(a===b) tape(c,sim.holds[a],2); else for(const k of [a,b]) tape(c,sim.holds[k],3); if(sim.lv.open==='sit'){ const h=sim.holds[a],y=h.y-sizeOf(h)[1]-20; c.fillStyle='#ddd6c6'; c.fillRect(h.x-21,y-10,42,20); c.fillStyle='#2a221c'; c.font='400 14px Chunky,"Arial Black",Arial,sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText('SIT',h.x,y+1); } } tape(c,sim.holds[sim.lv.top],1);
-  let q=c.createLinearGradient(0,y0,0,745); q.addColorStop(0,`rgba(15,12,10,${.1+s*.42})`); q.addColorStop(.75,'rgba(15,12,10,0)'); c.fillStyle=q; c.fillRect(x0,y0,x1-x0,H-y0);
+  let q=c.createLinearGradient(0,y0,0,745); lightWall(c,s,x0,y0,x1-x0,.25); q.addColorStop(0,`rgba(15,12,10,${Math.max(0,.1+s*.25)})`); q.addColorStop(.75,'rgba(15,12,10,0)'); c.fillStyle=q; c.fillRect(x0,y0,x1-x0,H-y0);
   q=c.createRadialGradient(640,360,260,640,360,Math.max(760,(x1-x0)*.62)); q.addColorStop(0,'rgba(246,240,228,.1)'); q.addColorStop(.4,'rgba(0,0,0,0)'); q.addColorStop(1,'rgba(10,8,8,.62)'); c.fillStyle=q; c.fillRect(x0,y0,x1-x0,H-y0);
   q=c.createLinearGradient(0,690,0,745); q.addColorStop(0,'rgba(0,0,0,0)'); q.addColorStop(1,'rgba(0,0,0,.35)'); c.fillStyle=q; c.fillRect(x0,690,x1-x0,55);
 q=c.createLinearGradient(0,y0,0,y0+16); q.addColorStop(0,'rgba(214,200,174,.8)'); q.addColorStop(.3,'rgba(120,78,40,.7)'); q.addColorStop(1,'rgba(0,0,0,0)'); if(s>.02){ c.fillStyle=q; c.fillRect(x0,y0,x1-x0,16); }      // top lip of the wall
@@ -2478,7 +2488,7 @@ function cast(h,col){
 }
 function realHold(c,h,col,on){
   c.save(); if(!on) col=mix(rgbOf(col),[176,140,104],.24); holdPath(c,h); c.fillStyle=col; const deep=h.t==='f'?.6:h.t==='c'?.65:h.t==='s'?1.2:1;
-  for(const [al,bl,X,Y] of [[.42,22,10,23],[.4,8,4.5,10],[.7,2.5,1,2.5]]){ c.shadowColor=`rgba(30,14,5,${al})`; c.shadowBlur=bl*deep*scale; c.shadowOffsetX=X*deep*scale; c.shadowOffsetY=Y*deep*scale; c.fill(); } c.shadowColor='transparent';
+  for(const [al,bl,X,Y] of [[.42,22,10,23],[.4,8,4.5,10],[.7,2.5,1,2.5]]){ c.shadowColor=`rgba(30,14,5,${al})`; c.shadowBlur=bl*deep*scale; c.shadowOffsetX=X*deep*scale; c.shadowOffsetY=Y*fall*deep*scale; c.fill(); } c.shadowColor='transparent';
   const s=cast(h,col); c.clip(); c.imageSmoothingQuality='high'; c.drawImage(s,h.x-s.m,h.y-s.m,s.width/clamp(scale,1,3),s.height/clamp(scale,1,3)); holdPath(c,h); c.strokeStyle='rgba(18,8,4,.4)'; c.lineWidth=1.4; c.stroke();
   if(h.t!=='c'){ const x=h.x,y=h.y+(h.t==='j'?6:0),r=h.t==='f'?2:3.7; c.fillStyle='rgba(0,0,0,.6)'; c.beginPath(); c.arc(x,y,r+.9,0,7); c.fill(); const q=c.createLinearGradient(x-r,y-r,x+r,y+r); q.addColorStop(0,'#5d5e61'); q.addColorStop(1,'#c4c3bf'); c.fillStyle=q; c.beginPath(); c.arc(x,y,r,0,7); c.fill(); c.fillStyle='#141414'; c.beginPath(); for(let i=0;i<6;i++) c.lineTo(x+Math.cos(i*1.047)*r*.56,y+Math.sin(i*1.047)*r*.56); c.fill(); }      // hex bolt
   c.restore();
@@ -2562,7 +2572,7 @@ pool(h.x+6,HINGE+14,clamp(120-(HINGE-h.y)*.12,44,120),13,.5);
   if(party&&party.air) drawParty();
   dress(); drawCrowd(); pops.forEach(drawPop); drawFilm(); drawSigns(); drawPanel(); drawDrill(); if(!leaping&&!sim.air) drawTag(); drawJump(); if(!leaping) drawPadHelp(); drawWatch();
   if(keyHint>.02&&touch){ g.globalAlpha=keyHint; if(!stuck()) pill('Drag the hips to shift your weight',640,44,26,'rgba(24,20,17,.78)','#f3e9dc'); g.globalAlpha=1; }
-  else if(keyHint>.02){ const kx=wall.holds[2][1]<640?1040:240; g.globalAlpha=keyHint*.75; g.font='400 17px Chunky,"Arial Black",Arial,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; for(const [k,x,y] of [['W',0,0],['A',-38,38],['S',0,38],['D',38,38]]){ g.strokeStyle=g.fillStyle='#2a2623'; g.lineWidth=1.6; if(pad.using){ g.beginPath(); g.arc(kx,619,30,0,7); g.moveTo(kx+17,619); g.arc(kx,619,17,0,7); g.stroke(); g.fillText('L',kx,620); break; } g.beginPath(); g.rect(kx+x-16,600+y-16,32,32); g.stroke(); g.fillText(k,kx+x,601+y); } g.globalAlpha=1; }
+  else if(keyHint>.02){ const kx=wall.holds[2][1]<640?1040:240; g.globalAlpha=keyHint*.75; g.font='400 17px Chunky,"Arial Black",Arial,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; for(const [k,x,y] of [['W',0,0],['A',-38,38],['S',0,38],['D',38,38]]){ g.strokeStyle=g.fillStyle=wall.steep>.35?'#f3e9dc':'#2a2623'; g.lineWidth=1.6; if(pad.using){ g.beginPath(); g.arc(kx,619,30,0,7); g.moveTo(kx+17,619); g.arc(kx,619,17,0,7); g.stroke(); g.fillText('L',kx,620); break; } g.beginPath(); g.rect(kx+x-16,600+y-16,32,32); g.stroke(); g.fillText(k,kx+x,601+y); } g.globalAlpha=1; }
   g.setTransform(1,0,0,1,0,0);
   if(danger>.02){ const q=g.createRadialGradient(cv.width/2,cv.height/2,cv.height*.35,cv.width/2,cv.height/2,cv.width*.62); q.addColorStop(0,'rgba(0,0,0,0)'); q.addColorStop(1,`rgba(10,5,5,${danger*.6})`); g.fillStyle=q; g.fillRect(0,0,cv.width,cv.height); }
   if(fade>0){ g.fillStyle=`rgba(18,17,16,${fade})`; g.fillRect(0,0,cv.width,cv.height); }
