@@ -14,6 +14,7 @@ A small bouldering demo with a ragdoll climber. Every wall is generated on the s
 - Pick a grade on the title screen: **V0, V2, V4 or V6** (keys 1 to 4)
 - Reach high with a hand and the climber goes up on tiptoes, then stretches the shoulder. It costs grip: tiptoes can slip (they tremble first), soonest on small footholds and steep walls, and the other hand tires faster. A free leg swings out to balance
 - Feet grip differently on each hold. Jugs and big footholds are solid, small ones less so, and a sloper only holds while your hips are over it. A foot on a poor hold trembles before it slides off. While you move a foot, brighter outlines mean better footing. The numbers are in `FEET`
+- Blank wall works too. Let go of a foot below you to **smear**: it carries a little weight for a few seconds. Out to the side it **flags** for balance. Let go of a hand out to the side to **palm**, which steadies you but cannot be pulled on. Anywhere else the arm hangs and rests. A label shows which one you will get. Smears and palms fade as the wall leans, and the steepest walls allow neither
 - Every wall is graded after it is built, mostly from its hardest move (harder the more the wall leans), plus a little for how tiring it is. V0 walls are all jugs. The icons in the corner show the grade, the lean, the hold at the crux and how tiring it is. Your send card names the crux. The grades are an estimate; the weights are in `gradeWall`, ready to tune against real climbers
 - **Menu** slides the title buttons away for a clear view of the wall, or brings them back (**up / down** on the keyboard or a controller)
 - Stuck? The crowd shouts what to do next
@@ -44,7 +45,7 @@ In this order, because each step builds on the one before. Several steps come fr
    - Learn says you can stand on any hold of your colour
    - V0 and V2 walls have spare footholds, because beginners look for one for each foot
    - Footholds come in sizes: big on V0, smaller and fewer as the grade goes up
-2. **Using the wall**
+2. **Using the wall** (done)
    - Smearing: put a foot on blank wall below you and it holds by friction. It carries a little weight, needs a low heel and pressure into the wall, and slides if you push sideways or wait too long
    - A foot placed far out to the side still flags for balance, as it does now
    - Palming: press a hand flat on the wall for balance. It cannot be pulled on
