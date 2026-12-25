@@ -35,7 +35,7 @@ A small bouldering demo with a ragdoll climber. Every wall is generated on the s
 - **Music and sound effects** are made by the game itself, so there are no sound files. A mellow groove loops while the tune on top is made up as it goes. The drums join in when you climb, the music goes muffled when an arm is nearly spent, and it drops out when you fall. Each type of hold sounds different. Loudness is in `MIX`, the chords in `CHORDS`, the effects in `FX`
 - **G** (or **Style** on the title screen and in the pause menu) switches between the cloth doll look and a realistic one
 - **T** (or **Hints** in the pause menu) turns hints on or off: hold names, prompts and advice from the crowd
-- **V** (**X** on a controller, or **Show me how** in the pause menu) shows the wall being climbed, with a caption for every move, then gives it back to you. Watching first still counts as a flash
+- **V** (**X** on a controller, or **Show me how** in the pause menu) shows the wall being climbed, with a caption for every move, then gives it back to you. The climber stands up on slabs and vertical walls and rises into each reach, as far as the wall allows (`standing`). Watching first still counts as a flash
 - **H** on the title or pause screen (or **X** on a controller) opens **Learn**: hold types, wall angles, route styles and technique for the game and the gym
 
 **Controller** (Xbox layout)
