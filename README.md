@@ -18,6 +18,7 @@ A small bouldering demo with a ragdoll climber. Every wall is generated on the s
 - Every wall is graded after it is built, mostly from its hardest move (harder the more the wall leans), plus a little for how tiring it is. V0 walls are all jugs. The icons in the corner show the grade, the lean, the hold at the crux and how tiring it is. Your send card names the crux. The grades are an estimate; the weights are in `gradeWall`, ready to tune against real climbers
 - Holds of one type differ in **size and slope**: a big friendly sloper can be easier than a small sloping jug. You can see it on the hold, its name says so, and it counts for hands, feet and the grade. The numbers are in `goodness`
 - **Lean** does not follow the grade closely. An easy wall can overhang on big holds, and a hard one can be close to vertical. The spread is in `tiltFor`
+- About half the walls **start** another way than both hands on one big hold: a hold for each hand (one strip of tape under each), both hands on a sidepull with your feet off to the side, or both hands on a poor hold. Your arms do not tire until your first move. The list is `OPENINGS`, and `STARTS` sets how many
 - About one wall in four is a **slab**, 6 to 20 degrees back from vertical, at any grade. Small footholds slide sooner there if your hips are off to one side. Slabs are graded on footing, balance, reach and holds, in `hardest`. Change how often they come up with `SLABS`
 - Many walls have a **special move** you cannot avoid: a high step, a foot swap, a hand and foot on one hold, a smear or a tiptoe reach. The send card names it, and the crowd and **Show me how** talk you through it. Black rubber scuffs on bare wall mark where a climb needs a smear. The list is `MOVES`, and `SPECIAL` sets how many walls go looking for a rare one
 - **Menu** slides the title buttons away for a clear view of the wall, or brings them back (**up / down** on the keyboard or a controller)
@@ -62,11 +63,12 @@ In this order, because each step builds on the one before. Several steps come fr
    - Done: some climbs need a high step, a hand and foot on the same hold, a smear, a foot swap or a tiptoe reach. The solver proves there is no way round it
    - Done: lean stops following the grade so closely: easy overhangs on big holds, and hard walls that hardly lean
    - Done: holds vary in size and slope, not just type, so an easy wall can have a big friendly sloper and a hard one a good hold with a hard move
-   - Split, side-on and harder starts, so not every climb begins with both hands on one big hold
+   - Done: split, side-on and harder starts, so not every climb begins with both hands on one big hold
    - Volumes: large shapes on the wall to stand on, press against and climb around
 5. **Regrade**: teach the solver, the hints and `gradeWall` about all of this, then replace the ready-made walls
    - Score each hold by its size and slope instead of a fixed order of types
    - Count foothold size, balance and awkward positions, not just grip, pull and reach
+   - Slower, more realistic recovery: shaking out brings back less, and takes longer. It changes how tiring every wall is, so it belongs with the regrade
    - Show a grade as an estimate, give or take one. Climbers grading the same board problem match exactly less than half the time
 6. **Steep wall and dynamic moves**: heel hooks first (the leg pulls and takes weight off the arms), then drop knees, then toe hooks
    - Sit starts: a new body position, most common on steep walls

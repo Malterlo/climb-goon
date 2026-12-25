@@ -95,6 +95,7 @@ const CLUB = {
    w a patch of bare wall the climb needs a smear on, not drawn as a hold
    j jug | c crimp | s sloper | r/l sidepull (body should be right/left of it) | f foot chip
    start: hold index for [left hand, right hand, left foot, right foot]
+   open: a start that is not both hands on one big hold, see OPENINGS
    needs: special moves there is no way around. tip: the hold that takes a tiptoe reach.
    steep: below 0 is a slab. A fifth number on a hold is its size, 1 is ordinary. A sixth is its slope: 1 slopes away, -1 is cut in deep.
    beta: a way up, as [limb, hold].   v, why: its grade and hardest move, from gradeWall */
@@ -129,13 +130,23 @@ const LEVELS = [
   {seed:131845149,shape:"straight",color:"#2478c4",steep:0.538,start:[0,0,4,5],top:3,beta:[[2,6],[3,6],[1,1],[3,7],[2,8],[0,2],[3,0],[2,9],[2,10],[3,10],[1,3],[0,3]],holds:[["j",627,455,0,1.09,-0.06],["l",641,336,0.14,1.3,-0.39],["c",597,244,-0.1,1.19,-1],["j",617,133,0.09,1.13,-0.56],["f",570,674,0,1.1],["f",667,675,0,1.23],["f",586,573,0,1.13],["f",663,520,0,1.28],["f",583,507,0,1.23],["f",559,454,0,1.28],["f",585,402,0,1.17]],needs:["high"],left:0.27,v:1.69,why:"moving off the big crimp"},
   {seed:1223537450,shape:"zigzag",color:"#8353c0",steep:0.417,start:[0,0,6,7],top:5,beta:[[2,7],[1,1],[3,8],[2,8],[0,2],[1,2],[2,9],[3,10],[0,3],[1,4],[3,1],[2,11],[3,12],[2,12],[0,5],[1,5]],holds:[["j",506,455,0,1.05,-0.09],["l",661,442,0.28,1.3,-0.37],["s",705,310,0.4,1.2,-0.82],["j",559,309,-0.43,1.3,-0.06],["c",619,234,0.09,1.12,-1],["j",656,127,0.02,1.13,-0.23],["f",462,659,0,1.18],["f",552,657,0,1.15],["f",664,569,0,1.16],["f",572,443,0,1.21],["f",694,502,0,1.25],["f",551,388,0,1.15],["f",633,380,0,1.22]],needs:["swap"],left:0.57,v:2.08,why:"moving off the big sidepull"},
   {seed:1795983431,shape:"traverse",color:"#f5c518",steep:0.159,start:[0,0,5,6],top:4,beta:[[1,1],[0,1],[3,7],[2,7],[1,2],[0,2],[3,8],[1,3],[2,8],[0,3],[3,9],[1,4],[0,4]],holds:[["j",251,388,0,1.06,-0.34],["j",377,424,0.24,0.93,0.42],["s",437,298,-0.2,0.95,1],["j",553,366,0.05,0.87,0.13],["j",673,323,0.1,1.12,-0.53],["f",207,596,0,0.94],["f",290,598,0,1.02],["f",415,564,0,1.03],["f",532,462,0,0.96],["f",614,485,0,0.93]],needs:["swap"],left:0.75,v:4.02,why:"moving off the poor sloper"},
-  {seed:164064744,shape:"straight",color:"#2f9a5b",steep:0.048,start:[0,0,4,5],top:3,beta:[[3,6],[2,6],[1,1],[2,7],[3,7],[0,2],[3,0],[2,0],[2,8],[3,8],[1,3],[3,1],[2,1],[0,3]],holds:[["j",325,455,0,1.06,-0.04],["l",356,340,0.38,0.75,0.59],["r",270,264,-0.34,0.93,0.4],["j",303,136,0.01,1.13,-0.46],["f",271,655,0,0.92],["f",366,661,0,0.93],["f",375,573,0,0.95],["f",275,520,0,0.92],["f",268,417,0,0.93]],needs:["high"],left:0.47,v:4.22,why:"moving off the sidepull"},
-  {seed:1848886334,shape:"zigzag",color:"#2478c4",steep:0.613,start:[0,0,6,7],top:5,beta:[[1,1],[2,8],[3,9],[0,2],[1,2],[0,3],[2,0],[3,1],[1,4],[0,4],[2,10],[3,2],[1,5],[0,5]],holds:[["j",295,455,0,1.08,-0.58],["c",410,444,0.28,1.23,0.04],["j",411,344,0.19,1.13,-1],["c",325,287,-0.36,1.02,-0.89],["s",375,203,-0.02,1.15,-0.29],["j",450,135,0.15,1.07,-0.4],["f",244,665,0,0.89],["f",353,663,0,0.96],["f",290,559,0,0.97],["f",395,559,0,1.08],["f",343,374,0,0.9]],needs:[],left:0.23,v:3.99,why:"moving off the big crimp"},
-  {seed:204562698,shape:"hook",color:"#2f9a5b",steep:0.687,start:[0,0,5,6],top:4,beta:[[2,7],[3,7],[1,1],[3,8],[2,9],[3,9],[0,2],[1,2],[2,10],[3,10],[0,3],[1,3],[2,11],[0,4],[3,11],[1,4]],holds:[["j",893,455,0,1.15,-0.12],["l",909,328,0.3,1.19,-0.38],["j",839,236,0.17,1.02,-0.46],["s",708,152,-0.1,1.22,0.06],["j",586,193,-0.18,1.13,-0.01],["f",853,665,0,1.05],["f",942,657,0,1],["f",868,585,0,0.91],["f",920,535,0,0.9],["f",836,518,0,0.93],["f",757,407,0,0.88],["f",617,349,0,1.01]],needs:["swap","high"],left:0.22,v:4.01,why:"holding the sloper"},
-  {seed:4847853,shape:"straight",color:"#f5c518",steep:0.136,start:[0,0,4,5],top:3,beta:[[3,6],[2,6],[0,1],[3,7],[2,7],[1,2],[2,0],[3,8],[2,8],[0,3],[1,3]],holds:[["j",687,455,0,1.07,-0.49],["r",670,333,-0.21,0.75,0.69],["c",751,267,0.23,0.79,0.55],["j",752,143,0.01,1.05,-0.07],["f",638,654,0,0.77],["f",743,675,0,0.72],["f",693,571,0,0.82],["f",727,509,0,0.74],["f",764,418,0,0.85]],needs:["high"],left:0.16,v:5.95,why:"moving off the sloping crimp"},
+  {seed:57967819,shape:"straight",color:"#8353c0",steep:0.039,start:[0,0,4,5],top:3,beta:[[2,6],[3,6],[0,1],[3,7],[2,7],[1,2],[2,0],[3,8],[2,8],[0,3],[1,3]],holds:[["j",874,455,0,1.13,-0.1],["r",826,339,-0.52,0.96,-0.03],["l",943,253,0.4,0.75,0.51],["j",904,142,-0.03,1.05,-0.39],["f",840,662,0,1.02],["f",915,663,0,0.9],["f",810,571,0,0.89],["f",916,511,0,0.99],["f",953,413,0,0.89]],needs:["high"],left:0.7,v:3.93,why:"holding the sloping sidepull"},
+  {seed:411732160,shape:"traverse",color:"#d8435f",steep:0.542,start:[0,0,5,6],top:4,beta:[[2,6],[3,7],[2,7],[1,2],[0,2],[3,8],[2,8],[3,9],[1,4],[0,4]],holds:[["j",290,430,0,1.1,-0.29],["l",413,397,0.16,1.23,-0.88],["j",475,470,-0.13,1.07,-1],["c",610,378,0.23,0.98,-1],["j",688,429,0.14,1.11,-0.24],["f",228,631,0,1.05],["f",335,648,0,0.99],["f",449,555,0,0.97],["f",568,589,0,1.06],["f",643,542,0,1.04]],needs:["swap"],left:0.57,v:4.44,why:"a long reach to the jug"},
+  {seed:725582611,shape:"zigzag",color:"#f5c518",steep:0.57,start:[0,0,7,8],top:6,beta:[[2,9],[3,9],[0,1],[1,1],[0,2],[2,10],[3,11],[1,3],[0,3],[2,11],[1,4],[0,5],[1,5],[2,2],[3,1],[0,6],[1,6]],holds:[["j",856,455,0,1.1,-0.31],["j",788,370,0.07,1.14,0.2],["c",676,399,-0.41,1.13,-0.85],["s",697,287,-0.34,1.09,-0.84],["s",865,292,0.55,1.15,-0.14],["j",773,225,-0.05,0.96,0.01],["j",694,137,-0.11,1.1,-0.31],["f",816,657,0,0.9],["f",897,663,0,0.97],["f",789,578,0,1.03],["f",684,510,0,1.05],["f",783,497,0,0.91]],needs:[],left:0.34,v:4.11,why:"a long reach to the sloper"},
+  {seed:817769436,shape:"zigzag",color:"#8353c0",steep:0.191,start:[0,0,6,7],top:5,beta:[[2,8],[3,8],[1,1],[0,1],[3,9],[2,9],[1,2],[0,3],[2,0],[3,10],[1,4],[2,1],[3,1],[1,5],[0,5]],holds:[["j",368,455,0,1.13,-0.32],["j",480,378,0.13,0.75,0.85],["s",537,281,0.4,0.75,0.57],["r",415,307,-0.41,0.89,0.75],["c",445,200,-0.11,0.95,0.9],["j",522,126,0.04,1.02,-0.49],["f",307,671,0,0.71],["f",416,653,0,0.7],["f",357,572,0,0.83],["f",541,519,0,0.74],["f",506,440,0,0.84]],needs:["swap"],left:0.6,v:5.9,why:"a long reach to the jug"},
   {seed:732750161,shape:"straight",color:"#d8435f",steep:0.041,start:[0,0,4,5],top:3,beta:[[3,6],[2,6],[0,1],[3,7],[2,7],[1,2],[2,0],[3,8],[2,9],[0,3],[1,3]],holds:[["j",876,455,0,1.01,-0.37],["c",847,316,-0.44,0.75,0.89],["c",959,246,0.37,0.75,0.25],["j",910,130,-0.12,1.11,-0.08],["f",838,656,0,0.83],["f",927,664,0,0.82],["f",909,572,0,0.7],["f",938,506,0,0.79],["f",980,401,0,0.83],["f",871,388,0,0.82]],needs:["high"],left:0.48,v:6.15,why:"moving off the small crimp"},
   {seed:1460251482,shape:"traverse",color:"#8353c0",steep:0.313,start:[0,0,4,5],top:3,beta:[[2,6],[3,7],[1,1],[0,1],[2,7],[3,8],[1,2],[0,2],[2,8],[3,9],[1,3],[0,3]],holds:[["j",307,413,0,1.06,-0.44],["s",439,341,0.1,0.75,0.51],["j",551,331,-0.06,0.85,-0.13],["j",690,374,0.24,1.01,-0.34],["f",266,634,0,0.78],["f",361,616,0,0.73],["f",291,524,0,0.82],["f",371,530,0,0.76],["f",534,478,0,0.73],["f",659,444,0,0.79]],needs:["swap"],left:0.3,v:6.03,why:"holding the poor sloper"},
-  {seed:1901534492,shape:"straight",color:"#2f9a5b",steep:0.38,start:[0,0,4,5],top:3,beta:[[3,6],[2,6],[0,1],[2,7],[3,8],[2,8],[1,2],[2,0],[3,9],[2,9],[0,3],[1,3]],holds:[["j",680,455,0,1.02,-0.3],["r",643,363,-0.35,1.04,0.94],["c",761,247,0.34,0.75,0.15],["j",721,138,-0.06,1,-0.05],["f",619,660,0,0.77],["f",721,672,0,0.78],["f",710,578,0,0.8],["f",670,521,0,0.76],["f",741,521,0,0.73],["f",753,419,0,0.79]],needs:["swap"],left:0.42,v:5.88,why:"holding the small crimp"},
+  {seed:1652155142,shape:"hook",color:"#8353c0",steep:0.345,start:[0,0,5,6],top:4,beta:[[3,7],[2,7],[0,1],[2,8],[3,9],[1,2],[0,2],[3,10],[2,10],[1,3],[0,3],[1,4],[0,4]],holds:[["j",378,455,0,1.04,-0.49],["r",327,340,-0.37,0.89,0.69],["j",419,248,-0.06,0.81,0.37],["s",548,174,0.11,0.78,1],["j",652,237,0.11,1.02,-0.19],["f",319,663,0,0.75],["f",436,652,0,0.7],["f",414,572,0,0.7],["f",336,509,0,0.71],["f",429,512,0,0.82],["f",509,428,0,0.85]],needs:["swap","high"],left:0.61,v:5.96,why:"moving off the poor sloper"},
+  {seed:352616527,shape:"traverse",color:"#d8435f",open:"split",steep:0.286,start:[0,7,5,6],top:4,beta:[[1,0],[3,5],[0,1],[1,1],[2,8],[0,2],[3,9],[1,2],[2,10],[3,10],[0,3],[1,3],[0,4],[1,4]],holds:[["j",1038,407,0,0.99,-0.63],["j",937,383,-0.05,1.11,-0.38],["j",835,447,-0.08,1.26,-0.11],["j",734,338,-0.03,1.18,-1],["j",643,389,-0.08,1.15,-0.38],["f",1021,611,0,1.31],["f",1131,610,0,1.28],["j",1121,407,0.08,1.23,-0.88],["f",866,530,0,1.29],["f",919,593,0,1.36],["f",757,559,0,1.4],["f",1080,557,0,1.38],["f",997,553,0,1.45],["f",692,488,0,1.46],["f",794,508,0,1.38],["f",601,539,0,1.31]],needs:[],left:0.94,v:0.47,why:"a long reach to the big jug"},
+  {seed:725085476,shape:"hook",color:"#f5c518",open:"hard",steep:0.487,start:[0,0,6,7],top:5,beta:[[2,8],[3,8],[0,1],[3,9],[2,9],[1,2],[2,10],[3,0],[0,3],[1,3],[3,10],[0,4],[1,4],[2,11],[3,11],[0,5],[1,5]],holds:[["c",823,455,0,1.17,-0.68],["j",802,360,-0.18,1.08,-0.96],["s",857,261,0.52,1.16,-0.7],["j",739,276,-0.11,1.03,-1],["j",638,200,0.05,1.21,-0.1],["j",535,245,-0.15,1.05,-0.16],["f",764,667,0,1.2],["f",866,660,0,1.14],["f",768,569,0,1.29],["f",883,530,0,1.1],["f",746,443,0,1.1],["f",541,384,0,1.24],["f",646,388,0,1.24]],needs:[],left:0.41,v:2.09,why:"moving off the big crimp"},
+  {seed:1841225514,shape:"sweep",color:"#2478c4",open:"side",steep:0.104,start:[0,0,7,8],top:6,beta:[[1,1],[0,1],[2,8],[1,2],[3,9],[2,9],[0,3],[3,10],[1,4],[2,2],[0,5],[3,11],[2,11],[1,6],[2,12],[3,4],[0,6]],holds:[["r",363,455,0,1.03,-0.23],["j",473,424,-0.1,0.87,-0.61],["j",596,460,0.2,0.9,0.22],["c",645,378,-0.17,1.09,0.52],["j",741,337,0.28,1.06,0.01],["j",707,247,-0.22,1.18,0.49],["j",740,135,0.04,1.12,-0.31],["f",395,655,0,1.15],["f",491,657,0,1.27],["f",622,555,0,1.18],["f",711,531,0,1.25],["f",748,412,0,1.13],["f",674,314,0,1.25],["f",321,605,0,1.1],["f",431,574,0,1.22],["f",515,574,0,1.16]],needs:[],left:0.82,v:2,why:"holding the sloping crimp"},
+  {seed:1599384152,shape:"hook",color:"#d8435f",open:"split",steep:0.446,start:[0,8,6,7],top:5,beta:[[1,0],[2,9],[3,9],[0,1],[3,10],[2,10],[1,2],[0,2],[3,11],[2,11],[1,3],[1,4],[0,4],[3,12],[2,12],[1,5],[0,5]],holds:[["j",385,455,0,1.1,0.12],["r",359,319,-0.32,1.3,-0.38],["j",425,248,0.04,1.18,-0.19],["s",484,161,-0.08,1,-0.38],["j",565,256,-0.21,1.3,-0.83],["j",707,217,0.22,1.08,-0.43],["f",384,676,0,1.2],["f",475,661,0,1.23],["c",473,479,-0.06,1.07,-0.13],["f",348,569,0,1.27],["f",416,517,0,1.29],["f",489,404,0,1.18],["f",658,376,0,1.18],["f",749,367,0,1.15]],needs:["swap","high"],left:0.75,v:2,why:"holding the sloper"},
+  {seed:486560477,shape:"hook",color:"#8353c0",open:"hard",steep:0.146,start:[0,0,6,7],top:5,beta:[[3,8],[2,8],[0,1],[2,9],[3,10],[1,2],[3,9],[0,3],[1,3],[2,11],[3,11],[0,4],[1,4],[0,5],[1,5]],holds:[["j",830,455,0,0.75,1],["c",815,336,-0.13,0.8,0.78],["c",877,264,0.5,0.75,0.57],["s",770,243,0.12,0.75,0.39],["j",644,259,-0.15,0.75,0.68],["j",550,200,-0.07,1,-0.5],["f",789,668,0,1.07],["f",872,676,0,0.91],["f",863,569,0,0.96],["f",782,515,0,1.02],["f",877,509,0,0.95],["f",679,413,0,1.04]],needs:["swap","high"],left:0.62,v:3.98,why:"moving off the poor sloper"},
+  {seed:1518381205,shape:"sweep",color:"#2478c4",open:"side",steep:0.073,start:[0,0,6,7],top:5,beta:[[3,6],[0,1],[1,1],[0,2],[2,8],[3,8],[0,3],[1,3],[2,9],[3,9],[0,4],[3,2],[2,10],[3,10],[1,5],[0,5]],holds:[["l",1039,455,0,1.01,-0.32],["j",914,403,-0.06,0.75,1],["c",831,445,-0.01,0.75,0.19],["j",757,391,-0.01,0.8,1],["s",670,255,-0.34,0.77,0.37],["j",711,167,0.06,1.14,-0.53],["f",928,661,0,1.05],["f",1017,676,0,0.95],["f",786,577,0,0.9],["f",689,508,0,0.98],["f",693,438,0,0.94]],needs:["swap","high"],left:0.7,v:3.99,why:"holding the poor sloper"},
+  {seed:2003017221,shape:"traverse",color:"#f5c518",open:"split",steep:0.121,start:[0,7,5,6],top:4,beta:[[1,0],[2,8],[3,8],[0,1],[1,1],[2,9],[0,2],[1,2],[3,10],[2,11],[3,11],[0,3],[1,3],[0,4],[1,4]],holds:[["j",994,400,0,0.9,0.16],["j",811,330,0.01,0.76,0.03],["j",731,438,-0.03,0.8,0.19],["s",608,340,-0.08,0.95,0.31],["j",511,393,-0.15,1.01,-0.24],["f",1001,612,0,0.93],["f",1071,611,0,1.06],["l",1077,432,0.09,1.04,0.74],["f",921,522,0,1.01],["f",761,511,0,0.88],["f",765,573,0,0.99],["f",646,552,0,0.91]],tip:1,needs:["tip","swap"],left:0.7,v:3.96,why:"holding the sloper"},
+  {seed:886853059,shape:"traverse",color:"#2478c4",open:"hard",steep:0.507,start:[0,0,4,5],top:3,beta:[[0,1],[1,1],[2,6],[3,6],[0,2],[1,2],[2,7],[3,7],[0,3],[1,3]],holds:[["c",928,409,0,1.04,0.97],["j",794,470,0.01,0.75,0.14],["s",685,353,0.2,1.01,0.3],["j",525,408,-0.19,1.03,-0.31],["f",879,622,0,0.76],["f",968,608,0,0.8],["f",734,591,0,0.77],["f",590,520,0,0.7]],needs:["swap"],left:0.38,v:5.94,why:"moving off the sloper"},
+  {seed:2136134562,shape:"traverse",color:"#2478c4",open:"side",steep:0.109,start:[0,0,4,5],top:3,beta:[[1,1],[0,1],[2,5],[3,6],[2,6],[1,2],[0,2],[3,7],[1,3],[0,3]],holds:[["r",326,400,0,1.06,-0.25],["s",436,432,0.02,0.75,0.16],["s",565,347,-0.09,0.92,0.17],["j",710,390,0.19,1.04,-0.24],["f",341,610,0,0.79],["f",435,609,0,0.72],["f",531,559,0,0.7],["f",682,491,0,0.86]],needs:["swap"],left:0.43,v:6.19,why:"moving off the poor sloper"},
+  {seed:1575025819,shape:"straight",color:"#8353c0",open:"split",steep:0,start:[0,6,4,5],top:3,beta:[[3,7],[2,8],[0,1],[3,9],[2,9],[1,2],[2,0],[3,0],[2,10],[3,10],[0,3],[3,1],[2,1],[1,3]],holds:[["j",456,455,0,0.94,1],["c",398,344,-0.38,0.83,0.76],["l",509,246,0.49,0.87,0.17],["j",436,137,-0.15,1.12,-0.26],["f",458,659,0,0.85],["f",544,670,0,0.79],["j",532,450,0.03,0.79,0.22],["f",531,571,0,0.84],["f",419,567,0,0.77],["f",503,518,0,0.82],["f",375,415,0,0.83]],needs:["swap"],left:0.37,v:6.17,why:"moving off the sloping crimp"},
 ];
 
 /* ============ SIMULATION (no DOM) ============ */
@@ -219,7 +230,7 @@ class Sim {
   reset(){
     const s=this.lv.start, H=this.holds;
     const fx=(H[s[2]].x+H[s[3]].x)/2, fy=Math.min(H[s[2]].y,H[s[3]].y);
-    this.b={x:(fx+H[s[0]].x)/2,y:fy-55,vx:0,vy:0,th:0};
+    this.b={x:(fx+(H[s[0]].x+H[s[1]].x)/2)/2,y:fy-55,vx:0,vy:0,th:0};
     this.limbs=s.map((h,i)=>({i,hold:h,mode:'on',x:H[h].x,y:H[h].y,st:1,max:1,load:0,stress:0}));
     this.drag=-1; this.late=null; this.before=null; this.cur={x:0,y:0}; this.t=0; this.barn=0; this.noHands=0; this.topT=0;
     this.ext=[0,0,0,0]; this.skid=[0,0,0,0]; this.reach=0; this.twist=0; this.out=0; this.state='climb'; this.reason=''; this.events=[]; this.moved=false;
@@ -388,6 +399,7 @@ class Sim {
         l.q=quality(h.t,h.x,h.y,r,h.a);
         const far=this.strainUp(); if(h.t!=='j') l.q*=1-.15*far;            // the angle on the hold gets worse at full stretch
         l.stress=l.load*strain(this.lv.steep)*(1+.75*bend)*(1+.3*far)/(hang(h.t,h.z,h.k)*l.q)+Math.abs(this.out)*.004+hyp(ix,iy)*.04;
+        if(!this.moved&&l.stress>.45&&this.limbs.every((m,i)=>m.mode==='on'&&m.hold===this.lv.start[i])) continue;      // still at the start, as good as on the ground: look for as long as you like
         if(l.stress>.45){ const d=(l.stress-.45)*.2*dt; l.st-=d; l.max=Math.max(.4,l.max-d*.35); }
         else l.st+=(.45-l.stress)*(h.t==='j'?.42:.22)*dt;                 // jugs are rests
         if(l.st<=0){ l.st=.25; this.release(l); this.events.push(['slip','Pumped out!',l]); }
@@ -471,7 +483,7 @@ const SHAPES={
    4. climb it, adding a foothold only where the next hand move is impossible without one
    5. on the easier grades, go back and give each foot something to stand on: see spareFeet */
 const usual=v=>.02+.089*v;                             // the lean a grade would have if lean alone set it
-function buildWall(d,seed,want,slab=false,tilt=null){     // tilt: the lean to build for
+function buildWall(d,seed,want,slab=false,tilt=null,open=''){     // tilt: the lean to build for. open: the kind of start, from OPENINGS
   const rnd=rng(seed%2147483646+1); for(let i=0;i<5;i++) rnd();
   const R=(a,b)=>a+rnd()*(b-a), names=Object.keys(SHAPES), shape=want||names[seed%names.length], flip=rnd()<.5;
   const path=SHAPES[shape](R).map(([x,y])=>[flip?1280-x:x,y]), legs=path.slice(1).map((p,i)=>hyp(p[0]-path[i][0],p[1]-path[i][1])), total=legs.reduce((a,b)=>a+b,0);
@@ -494,20 +506,24 @@ function buildWall(d,seed,want,slab=false,tilt=null){     // tilt: the lean to b
   const crux=clamp(Math.round(N*R(.4,.68)),1,N-1), kinds=[];
   for(let n=0;n<=N;n++){
     const body=(pts[Math.max(0,n-1)][0]+pts[Math.min(N,n+1)][0])/2-pts[n][0], sideOn=Math.abs(body)>26, e=n===crux?(d<.4?d*.8+.05:d*1.25+.08):d*.85-.06+(slab?d*.3:0); let t;
-    if(n===0||n===N) t='j';
+    if(n===0||n===N) t=n||!open||d<.14||open==='split'&&rnd()<.5?'j':open==='side'?(pts[1][0]>pts[0][0]?'r':'l'):rnd()<.45?'c':rnd()<.6?'s':'j';
     else for(let k=0;k<6;k++){ const w={j:1-e*.95,c:.12+e*.7,s:.1+e*.6,q:sideOn?.25+e*.6:0}; if(n===crux) w.j*=d<.13?.8:.25; let z=rnd()*(Math.max(0,w.j)+w.c+w.s+w.q); t='j'; for(const q in w) if((z-=Math.max(0,w[q]))<0){ t=q; break; } if(t==='q') t=body>0?'r':'l'; if(t!==kinds[n-1]||rnd()<.25) break; }
     if(d<.14&&t!=='j') t=n===crux&&N>3?(t==='s'?'s':sideOn?(body>0?'r':'l'):'j'):'j';                // beginner walls: jugs, and at most one sidepull or one big friendly sloper
     kinds.push(t);
   }
   // a wall that leans more than its grade usually does gets friendlier holds, and one that leans less gets worse ones
-  const ease=tilt===null?0:clamp((tilt-usual(d*7))*2.2,-.7,.9), cut=n=>{ const t=kinds[n],end=n===0||n===N,q=()=>clamp(ease+R(-.75,.75),-1,1),big=q(),deep=q();
+  const ease=tilt===null?0:clamp((tilt-usual(d*7))*2.2,-.7,.9), cut=n=>{ const t=kinds[n],end=n===N||n===0&&open!=='hard'&&open!=='split',q=()=>clamp(ease+R(-.75,.75),-1,1),big=q(),deep=q();
     const z=end?R(1,1.15):t==='s'&&d<.14?R(1.14,1.22):1+(big>0?t==='s'?.22:.3:.25)*big, k=end?-R(0,.6):t==='s'&&d<.14?-R(.6,1):-deep; return [Math.round(z*100)/100,Math.round(k*100)/100]; };
   const turn=n=>{ const m=(pts[Math.max(0,n-1)][0]+pts[Math.min(N,n+1)][0])/2-pts[n][0]; return n===0?0:clamp(-m/150,-.6,.6)*(n===N?.4:.8)+R(-.08,.08); };
   const [x0,y0]=pts[0], w1=R(34,62), w2=R(34,62);
   const lv={seed,shape,crux,color:COLORS[rnd()*COLORS.length|0],steep:clamp(.02+d*.62+R(-.13,.13)*Math.min(1,d*3.5),0,.8),start:[N+1,N+1,0,1].map(()=>0),top:N,beta:[],holds:pts.map((p,n)=>[kinds[n],p[0],p[1],turn(n),...cut(n)])};
   if(tilt!==null) lv.steep=tilt;
   if(slab) lv.steep=-R(.12,.4);                                               // 6 to 20 degrees, whatever the grade
-  const H=lv.holds, foot=(x,y)=>['f',x,y,0,footSize(d*7,x,y)]; H.push(foot(x0-w1,Math.min(685,y0+R(196,222))),foot(x0+w2,Math.min(685,y0+R(196,222)))); lv.start=[0,0,N+1,N+2];
+  const H=lv.holds, foot=(x,y)=>['f',x,y,0,footSize(d*7,x,y)], way=pts[1][0]>x0?1:-1, ex=x0-way*R(66,92), ey=clamp(y0+R(-20,45),112,490), mid=open==='split'?(x0+ex)/2:open==='side'?x0+way*R(48,80):x0;
+  H.push(foot(mid-w1,Math.min(685,y0+R(196,222))),foot(mid+w2,Math.min(685,y0+R(196,222)))); lv.start=[0,0,N+1,N+2]; if(open) lv.open=open;
+  if(open==='split'){ // a hold for each hand, the second one on the side the climb leads away from
+    if(ex<110||ex>1170||H.some((h,k)=>hyp(h[1]-ex,h[2]-ey)<(k?84:70))) return null; const t=d<.14||rnd()<.45?'j':rnd()<.5?(way>0?'r':'l'):rnd()<.6?'c':'s',[z,k]=cut(0); H.push([t,ex,ey,R(-.1,.1),d<.14?Math.max(1,z):Math.min(1.1,z),k]); H[0][4]=Math.min(1.1,H[0][4]); lv.start[way>0?0:1]=N+3; }
+  if(lv.start.some(k=>H[k][1]<90||H[k][1]>1190)) return null; const more=open==='split'?1:0;
   const at=lv.start.slice(), limit=.5+d*1.6+Math.max(0,ease)*.25, chips=d<.25?7:d<.6?5:4, free=(i,k,a=at)=>a.filter((h,j)=>j!==i&&h===k).length<2;
   const can=(i,k,a=at)=>{ if(!free(i,k,a)) return null; const p=planHips(lv,a,i,k); return p&&p.cost<=limit?p:null; };
   const go=(i,k)=>{ lv.beta.push([i,k]); at[i]=k; };
@@ -522,7 +538,7 @@ function buildWall(d,seed,want,slab=false,tilt=null){     // tilt: the lean to b
       const off=(f,x,y)=>Math.abs(x-ax-side(f)*40)*.8+Math.abs(y-hy-118), now=f=>off(f,H[at[f]][1],H[at[f]][2]);
       const gain=(f,h)=>now(f)-off(f,H[h][1],H[h][2])+(can(i,k,after(f,h))?500:0);
       let best=null; for(const f of order) for(let h=0;h<H.length;h++) if(h!==at[f]&&okFoot(f,H[h][1],H[h][2])){ const g=gain(f,h)+25; if(g>45&&(!best||g>best.g)&&can(f,h)) best={f,h,g}; }
-      let chip=null; if((!best||best.g<400)&&H.length<N+3+chips) for(const f of order) for(let n=0;n<14;n++){
+      let chip=null; if((!best||best.g<400)&&H.length<N+3+more+chips) for(const f of order) for(let n=0;n<14;n++){
         const x=ax+side(f)*R(8,90),y=Math.min(680,hy+R(105,200)); if(!clear(x,y)||!okFoot(f,x,y)||now(f)-off(f,x,y)<20) continue;
         H.push(foot(x,y)); const g=gain(f,H.length-1); if((!chip||g>chip.g)&&can(f,H.length-1)) chip={f,x,y,g}; H.pop(); }
       if(chip&&(!best||chip.g>best.g+30)){ H.push(foot(chip.x,chip.y)); go(chip.f,H.length-1); }
@@ -538,7 +554,8 @@ function buildWall(d,seed,want,slab=false,tilt=null){     // tilt: the lean to b
       if(rnd()<.35&&can(1-i,n)){ go(1-i,n); last=1-i; continue; }
       if(at[0]!==at[1]&&'js'.includes(H[at[1-i]][0])&&!reachWith(i,at[1-i])) return null; i=1-i;
     }
-    if(!reachWith(i,n)) return null; last=i;
+    const was=[at.slice(),lv.beta.length,H.length]; if(!reachWith(i,n)){      // from a split start, bring the hands together first if there is no other way
+      if(n>1||!more||H[0][0]==='c') return null; at.splice(0,4,...was[0]); lv.beta.length=was[1]; H.length=was[2]; if(!reachWith(1-i,0)||!reachWith(i,n)) return null; } last=i;
   }
   if(!reachWith(1-last,N)) return null;
   const used=new Set([...lv.start,...lv.beta.map(b=>b[1])]); if(H.some((h,k)=>!used.has(k))) return null;      // nothing left over from a foot move that came to nothing
@@ -576,32 +593,38 @@ function neighbours(lv,d){ // the other colours on the wall are proper routes as
 /* How far a wall leans is drawn first, and the grade only nudges it: V0 goes from vertical to a little over 20 degrees, V6
    from nearly vertical to over 35. The holds then make up the difference. */
 const tiltFor=(v,u)=>.15*usual(v)+u**1.3*(.38+.055*v);      // u: 0 to 1, by luck
+/* The ways a climb can begin besides both hands on one big hold. v: the easiest grade that gets it.
+   split: a hold for each hand. side: both hands on a sidepull, feet off to one side of it. hard: both hands on a crimp, a sloper or a poor jug. */
+const OPENINGS={split:0,side:1,hard:1.8}, STARTS=.5;    // STARTS: the share of new walls that begin one of these ways
+/* Nobody should slide off while looking up at the wall. */
+function settles(lv){ const s=new Sim(lv); for(let t=0;t<5;t+=1/60){ s.step(1/60,0,0); if(s.state!=='climb'||s.events.some(e=>e[0]==='slip')) return false; } return true; }
 const SLABS=.25;                                        // the share of new walls that are slabs, at any grade
-/* v: the grade wanted. avoid: {not: route shapes to skip, color: the last wall's colour, right: start clear of the title, tilt: a lean to insist on, slab: true or false to insist, want: a special move to look for} */
+/* v: the grade wanted. avoid: {not: route shapes to skip, color: the last wall's colour, right: start clear of the title, open: a kind of start to insist on ('' for the plain one), tilt: a lean to insist on, slab: true or false to insist, want: a special move to look for} */
 function makeWall(v,seed=Math.random()*2147483000|0,avoid={}){
   const not=avoid.not||[],fits=lv=>!avoid.right||lv.holds[lv.start[0]][1]>720, repaint=lv=>{ if(lv.color===avoid.color){ const c=COLORS.filter(c=>c!==avoid.color); lv.color=c[seed%c.length]; } return lv; };
   const kinds=['smear','match','tip'],q=seed%9973/9973,turn=q/SPECIAL*kinds.length|0,wants=avoid.want?[avoid.want]:q<SPECIAL?[...kinds.slice(turn),...kinds.slice(0,turn),'high','swap']      /* the rare ones first */:[];
   const finish=lv=>{ const seen=[{},{},{},{}]; let got=special(lv,null,seen); for(const w of wants){ got=special(lv,w,seen); if(got.needs.includes(w)) break; }
-    got.others=neighbours(got,clamp(v/7,0,.95)); return chart(got,null,got===lv?seen:undefined); };
+    delete got.aim; delete lv.aim; got.others=neighbours(got,clamp(v/7,0,.95)); return chart(got,null,got===lv?seen:undefined); };
   const slab=avoid.slab??seed%997/997<SLABS;
+  const p=seed%6551/6551,O=Object.keys(OPENINGS).filter(q=>v>=OPENINGS[q]),open=avoid.open??(p<STARTS?O[p/STARTS*O.length|0]:'');
   const tilt=avoid.tilt??tiltFor(v,seed%7919/7919);
   const names=Object.keys(SHAPES).filter(k=>!not.includes(k)),first=seed%names.length;                // stay with one shape before settling for another
-  for(let n=0;n<1500;n++){
-    const lv=buildWall(clamp(v/7,0,.95),(seed+n*7919)%2147483000,names[(first+(n/200|0))%names.length],slab,slab?null:tilt); if(!lv||!fits(lv)) continue;
+  for(let n=0;n<1500;n++){                          // a plain start takes over if the special one is slow to work out
+    const lv=buildWall(clamp(v/7,0,.95),(seed+n*7919)%2147483000,names[(first+(n/200|0))%names.length],slab,slab?null:tilt,n<800||avoid.open?open:''); if(!lv||!fits(lv)||lv.open&&!settles(lv)) continue;
     if(slab){ // the same idea, but the footholds shrink or grow until the grade is right
       const near=.15+.35*n/1500,F=lv.holds.filter(h=>h[0]==='f'),was=F.map(h=>h[4]),size=x=>{ F.forEach((h,i)=>h[4]=Math.round(clamp(was[i]+x,.5,1.5)*100)/100); return CRUX*hardest(lv).crux-EASY; };
       const aim=v=>{ let lo=-.6,hi=.5; if(size(lo)<v-near||size(hi)>v+near) return false; for(let k=0;k<6;k++){ const m=(lo+hi)/2; if(size(m)>v) lo=m; else hi=m; } return true; };
       if(!aim(v)) continue; let got=gradeWall(lv); if(!(got.tired>=0)) continue;
       if(Math.abs(got.v-v)>near){ if(!aim(v-TIRED*got.tired)) continue; got=gradeWall(lv); }                 // aim again, now that it is known how tiring the climb is
       const left=lv.low; if(!(Math.abs(got.v-v)<=near)||left<.08||!climbable(lv)||(v>1.7&&climbable(lv,true))) continue;
-      delete lv.low; Object.assign(lv,{v:got.v,why:got.why,left}); lv.tries=n+1; repaint(lv); spareFeet(lv); return finish(lv);
+      delete lv.low; Object.assign(lv,{aim:v,v:got.v,why:got.why,left}); lv.tries=n+1; repaint(lv); spareFeet(lv); return finish(lv);
     }
     // a sound climb of the wrong grade is not wasted: lean the wall a little more or less until it is right
     const near=.15+.35*n/1500,room=.07+.13*n/1500,lo=Math.max(0,tilt-room),hi=Math.min(.8,tilt+room),pts=(c,st)=>CRUX*c*(1+LEAN*st)-EASY;
     const g=gradeWall(lv,null,c=>pts(c,lo)<=v+near&&pts(c,hi)+TIRED*.5>=v-near); if(!(g.tired>=0)) continue; const steep=clamp(((v+EASY-TIRED*g.tired)/(CRUX*g.crux||1)-1)/LEAN,lo,hi);
     lv.steep=steep; const got=gradeWall(lv,g); if(!(Math.abs(got.v-v)<=near)||!climbable(lv,false,1.2)) continue; const left=lv.low; if(left<.08) continue;
     if(!climbable(lv)||(v>1.7&&climbable(lv,true))) continue;
-    delete lv.low; Object.assign(lv,{v:got.v,why:got.why,left}); lv.tries=n+1; repaint(lv); spareFeet(lv); return finish(lv);
+    delete lv.low; Object.assign(lv,{aim:v,v:got.v,why:got.why,left}); lv.tries=n+1; repaint(lv); spareFeet(lv); return finish(lv);
   }
   const same=LEVELS.filter(l=>Math.round(l.v/2)===Math.round(clamp(v,0,6)/2)),l=same.filter(l=>!not.includes(l.shape)); return repaint({...(l.length?l:same)[seed%(l.length||same.length)]});     // a spare of the same grade, in case luck runs out
 }
@@ -687,7 +710,7 @@ function special(lv,want,seen=[{},{},{},{}]){
   const start=new Set(lv.start), chips=H.map((h,k)=>k).filter(k=>H[k][0]==='f'&&!start.has(k)), stepped=new Set(lv.beta.filter(b=>b[0]>1).map(b=>b[1]));
   // is the changed wall a sound climb of about the same grade?
   const sound=l=>{ l.seen=[{},{},{},{}]; chart(l,null,l.seen); if(fromStart(l)<0||!l.beta&&!(l.beta=findBeta(l))) return null; if(!climbable(l,false,1.2)||l.low<.08) return null; const left=l.low; if(!climbable(l)) return null;
-    const g=gradeWall(l); delete l.low; return Math.abs(g.v-lv.v)<=.6?Object.assign(l,{v:g.v,why:g.why,left}):null; };
+    const g=gradeWall(l); delete l.low; return Math.abs(g.v-lv.v)<=.6&&Math.abs(g.v-(lv.aim??lv.v))<=.5?Object.assign(l,{v:g.v,why:g.why,left}):null; };
   const heels=l=>{ const s=new Sim(l),bot=new Bot(s); let up=0; for(let t=0;t<50&&s.state==='climb';t+=1/120){ const [x,y]=bot.input(1/120); s.step(1/120,x,y); up=Math.max(up,s.reach); s.events.length=0; } return up>.5; };      // does the climber really go up on tiptoes?
   const base={...lv,D:null,T:null}; let tries=3;
   if(want==='smear'){ if(lv.steep<.15) for(const k of chips) if(stepped.has(k)){      // spare footholds beside the spot have to go, or nobody would smear
@@ -932,7 +955,7 @@ const LEARN={
     [-14,'Slab','Leans away from you. Stand up tall over your feet and trust them. Your hands are mostly for balance. Do not hug the wall. Footholds are often tiny, so keep your hips over your feet and smear when there is nothing to stand on.'],
     [0,'Vertical','Straight up. Keep your hips close to the wall and push with your legs. It can be any grade: small or sloping holds and long moves make it hard.'],
     [32,'Overhang','Leans toward you, so your arms tire fast. Keep your arms straight, keep your feet on, and do not hang around. Steep does not have to mean hard: big holds make an easy overhang. Harder grades still lean more on average.'],
-    ['','Reading a wall','Here, each colour is one climb, called a problem or a boulder. In some gyms a colour means a level instead. Two slanted strips of tape mark the start here and two bars mark the top, but gyms differ, so check the signs. Finish with both hands in control on the top hold.'],
+    ['','Reading a wall','Here, each colour is one climb, called a problem or a boulder. In some gyms a colour means a level instead. Two slanted strips of tape mark the start here, or one under each hold if there is a start hold for each hand. Two bars mark the top, but gyms differ, so check the signs. Finish with both hands in control on the top hold.'],
     ['V','Grades','V0 is the easiest here and the numbers go up from there. Some gyms have VB below it. Here a grade comes mostly from the hardest move (the crux), which gets harder the more the wall leans, plus how tiring the whole climb is. On a slab it comes from the footholds and the balance instead. Real grades differ from gym to gym, so treat these as a rough guide.'],
     ['i','The corner icons','What you are in for: the grade, how far the wall leans and which way, what makes the hardest move hard (a type of hold, your footing or your balance), and how tiring it is, from one bar to three.'] ],
   Routes:Object.entries(ROUTES).map(([k,q])=>[k,q.name,q.text]),
@@ -1118,7 +1141,7 @@ function drawTag(){
     else if(sim.drag<0&&aim(mouse)===-1) h=sim.holds.find(q=>q.t!=='w'&&Math.hypot(q.x-mouse.x,q.y-mouse.y)<sizeOf(q)[0]+4)||null; }
   if(h) tag.h=h; tag.a+=((h?1:0)-tag.a)*.2; if(tag.a<.03||!tag.h||!sim.holds.includes(tag.h)) return;
   const name=nameOf(tag.h),tip=sim.drag>1?FOOTING[tag.h.t]:tipOf(tag.h);
-  label(name,tip,project(tag.h.x,tag.h.y+sizeOf(tag.h)[1]),tag.h===sim.holds[sim.lv.top]||tag.h===sim.holds[sim.lv.start[0]]?46:24,tag.a);
+  label(name,tip,project(tag.h.x,tag.h.y+sizeOf(tag.h)[1]),tag.h===sim.holds[sim.lv.top]||sim.lv.start.slice(0,2).some(k=>tag.h===sim.holds[k])?46:24,tag.a);
 }
 const BLANK={smear:['Smear','hips over it, not for long'],flag:['Flag','for balance'],palm:['Palm','for balance, no pulling']};      // letting go on blank wall
 function label(name,tip,q,down,alpha=1){
@@ -1389,9 +1412,10 @@ function paintHold(c,h,col,on){
   if(h.t!=='c'){ c.fillStyle='rgba(10,8,6,.55)'; c.beginPath(); c.arc(h.x,h.y+(h.t==='j'?5:0),h.t==='f'?2:3.4,0,7); c.fill(); }
   c.restore();
 }
-function tape(c,h,n){ // gym style tape: two strips at the start, a full bar under the top
+function tape(c,h,n){ // gym style tape: two strips at the start, or one under each of two start holds, a full bar under the top
   const col='#ddd6c6',y=h.y+sizeOf(h)[1]+13; c.fillStyle=col; c.save(); c.shadowColor='rgba(0,0,0,.25)'; c.shadowBlur=3*scale; c.shadowOffsetY=scale;
   if(n===2) for(const s of [-1,1]){ c.save(); c.translate(h.x+s*13,y); c.rotate(-s*.5); c.fillRect(-10,-3.5,20,7); c.restore(); }
+  else if(n===3){ c.translate(h.x,y); c.rotate(-.5); c.fillRect(-12,-3.5,24,7); }
   else { c.fillRect(h.x-30,y-4,60,8); c.fillRect(h.x-30,y+8,60,8); } c.restore();
 }
 function smudge(c,x,y,w,h,a,rnd){ // chalk: soft overlapping dabs, dusty specks and a few dragged finger streaks
@@ -1432,7 +1456,7 @@ function paintWall(){
   for(let i=0;i<16;i++){ const x=x0+rnd()*(x1-x0),y=130+rnd()*530; smudge(c,x,y,24+rnd()*36,18+rnd()*26,.26,rnd); if(i%2) streaks(c,x-8,y,.32,rnd); }      // old slaps and slips
   marks.forEach(m=>oldMark(c,m));
   decoys.forEach(h=>{ paintHold(c,h,h.c,false); chalkHold(c,h,.2); }); sim.holds.forEach(h=>{ if(h.t==='w') return scuff(c,h); paintHold(c,h,sim.lv.color,true); chalkHold(c,h,.1); });
-  sim.holds.forEach((h,k)=>{ for(let n=1;n<=Math.min(LAYERS,wall.used[k]||0);n++) layer(c,h,n); }); tape(c,sim.holds[sim.lv.start[0]],2); tape(c,sim.holds[sim.lv.top],1);
+  sim.holds.forEach((h,k)=>{ for(let n=1;n<=Math.min(LAYERS,wall.used[k]||0);n++) layer(c,h,n); }); { const [a,b]=sim.lv.start; if(a===b) tape(c,sim.holds[a],2); else for(const k of [a,b]) tape(c,sim.holds[k],3); } tape(c,sim.holds[sim.lv.top],1);
   let q=c.createLinearGradient(0,y0,0,745); q.addColorStop(0,`rgba(15,12,10,${.1+s*.42})`); q.addColorStop(.75,'rgba(15,12,10,0)'); c.fillStyle=q; c.fillRect(x0,y0,x1-x0,H-y0);
   q=c.createRadialGradient(640,360,260,640,360,Math.max(760,(x1-x0)*.62)); q.addColorStop(0,'rgba(246,240,228,.1)'); q.addColorStop(.4,'rgba(0,0,0,0)'); q.addColorStop(1,'rgba(10,8,8,.62)'); c.fillStyle=q; c.fillRect(x0,y0,x1-x0,H-y0);
   q=c.createLinearGradient(0,690,0,745); q.addColorStop(0,'rgba(0,0,0,0)'); q.addColorStop(1,'rgba(0,0,0,.35)'); c.fillStyle=q; c.fillRect(x0,690,x1-x0,55);
