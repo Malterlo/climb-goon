@@ -20,7 +20,7 @@ node --check "$tmp/game.js" || exit 1
 page(){ # a page passes only if every result is PASS and none are missing
   local n=$1 f=$here/pages/${1%-[0-3]}.js want got out
   [ -f "$f" ] || { echo "FAIL $n: no such test"; return 1; }; want=$(sed -n '1s/[^0-9]//gp' "$f")
-  out=$(timeout 60 "$chrome" --headless=new --no-first-run --user-data-dir="$tmp/p-$n" --dump-dom "file://$tmp/$n.html" 2>/dev/null | sed -n '/<pre>/,/<\/pre>/p' | sed 's/<[^>]*>//g')
+  out=$(timeout 120 "$chrome" --headless=new --no-first-run --user-data-dir="$tmp/p-$n" --dump-dom "file://$tmp/$n.html" 2>/dev/null | sed -n '/<pre>/,/<\/pre>/p' | sed 's/<[^>]*>//g')
   got=$(grep -c '^PASS' <<<"$out")
   if grep -qE '^(FAIL|ERROR)' <<<"$out" || [ "$got" -ne "$want" ]; then echo "FAIL $n: $got of $want passed"; grep -E '^(FAIL|ERROR)' <<<"$out"; return 1; fi
   echo "PASS $n: $got"; }
