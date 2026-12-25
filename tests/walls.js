@@ -2,11 +2,12 @@
 const fs=require('fs'),path=require('path'),html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
 const cut=html.slice(html.indexOf('/* ============ SPARE'),html.indexOf('/* ============ RAGDOLL'));
 const check=`
-const g=+process.argv[2]||0,end=Date.now()+(g>4?45000:25000),bad={},routes=w=>new Set(w.others.map(h=>h[4])).size; let n=0,late=0,most=0,slabs=0,turn=0; const lean=[],opens={};
+const g=+process.argv[2]||0,end=Date.now()+(g>4?45000:25000),bad={},routes=w=>new Set(w.others.map(h=>h[4])).size; let n=0,late=0,most=0,slabs=0,turn=0; const lean=[],opens={}; let vols=0;
 const no=(what,seed)=>{ (bad[what]=bad[what]||[]).push(seed); };
 LEVELS.forEach((l,i)=>{ if(!climbable(l)) no('ready-made wall cannot be climbed',i); if(new Set(neighbours(l,.4).map(h=>h[4])).size<2) no('ready-made wall has too few other routes',i); });
 while(Date.now()<end){
   const w=makeWall(Math.max(.2,g-.65)+Math.random()*(g+.65-Math.max(.2,g-.65)),undefined,{slab:turn++%2>0}); if(!w.tries){ late++; continue; } n++; if(w.steep<0) slabs++; else lean.push(Math.round(w.steep*50));
+  { const V=w.holds.findIndex(h=>h[0]==='v'); if(V>=0){ vols++; if(w.holds.some((h,k)=>k!==V&&onVolume(w.holds[V],h[1],h[2],10))||w.others.some(h=>onVolume(w.holds[V],h[1],h[2],15))) no('a hold on top of a volume',w.seed); } }
   opens[w.open||'plain']=(opens[w.open||'plain']||0)+1; if(!settles(w)) no('slides off the start',w.seed); if((w.start[0]!==w.start[1])!==(w.open==='split')) no('wrong kind of start',w.seed);
   if(w.holds.some(h=>h[4]&&(h[4]<.5||h[4]>1.5)||Math.abs(h[5]||0)>1)) no('a hold of impossible size or slope',w.seed); if(new Set(w.holds.filter(h=>h[0]!=='f'&&h[0]!=='w').map(h=>h[4]+' '+h[5])).size<2) no('every hold is the same size and slope',w.seed);
   if(!climbable(w)||!climbable(w,false,1.2)) no('cannot be climbed',w.seed);
@@ -16,6 +17,6 @@ while(Date.now()<end){
   if(routes(w)<2) no('too few other routes',w.seed);
 }
 const failed=Object.keys(bad).length||!n;
-console.log((failed?'FAIL':'PASS')+' walls V'+g+': '+n+' new walls ('+slabs+' slabs, the rest lean '+Math.min(...lean)+' to '+Math.max(...lean)+' degrees), starts '+Object.entries(opens).map(e=>e.join(' ')).join(' ')+', '+late+' times a ready-made one was used, grade moved by '+most.toFixed(3)+' at most'+(failed?' '+JSON.stringify(bad):''));
+console.log((failed?'FAIL':'PASS')+' walls V'+g+': '+n+' new walls ('+slabs+' slabs, the rest lean '+Math.min(...lean)+' to '+Math.max(...lean)+' degrees), starts '+Object.entries(opens).map(e=>e.join(' ')).join(' ')+', volumes '+vols+', '+late+' times a ready-made one was used, grade moved by '+most.toFixed(3)+' at most'+(failed?' '+JSON.stringify(bad):''));
 process.exit(failed?1:0);`;
 new Function('require','process',cut+check)(require,process);
