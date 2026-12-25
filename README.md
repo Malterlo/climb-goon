@@ -94,16 +94,16 @@ In this order, because each step builds on the one before. Several steps come fr
 7. **Practice drills** (done)
    - Quiet feet (place a foot once and do not move it), straight arms, flagging, each with a count and a climber who shows it
    - Learn has the beginner topics it lacked: gripping too hard, flagging, quiet and precise feet, and climbing down on any big hold
-8. **Realism, before anyone grades** (agreed, next)
-   - Knees point forward when the foot is under the body, and the thigh and shin overlap
-   - Legs fold tighter, for deeper squats and higher steps
-   - Hips further from the wall cost more grip
-   - Recheck and regrade every ready-made wall
-   - Pick 20 new grading walls as set B, with steep ones included, then send climbers the link
-9. **Grades checked by real climbers** (page ready, waits for step 8)
+8. **Realism, before anyone grades** (done)
+   - Done: knees point forward when the foot is under the body, and the thigh and shin overlap. With the feet wide they still open to the side (`ahead`)
+   - Done: legs fold tighter, for deeper squats, and a foot can step a little above the hips (`FOLD`, `HIGH`)
+   - Done: hips further from the wall cost more grip, up to about a fifth, except on slabs (`HIPS`, `hipsOut`). The solver and the grades count it too
+   - Done: every ready-made wall rechecked and regraded, and those that no longer worked replaced
+   - Done: 20 new grading walls as set B, six of them steep
+9. **Grades checked by real climbers** (ready: send climbers the link)
    - Done: a grading page. Send climbers the link with `#grade` at the end: https://malterlo.github.io/climb-goon/#grade. Everyone climbs the same 20 walls in the same mixed order, without seeing the game's grade, and picks their own. When they finish, their answers go to the Google Form in `FORM` by themselves, and only its owner can read them. If that fails there is a text to copy, and it is tried again next time. Several people can share one device
    - Done: `node tools/compare-grades.js answers.txt` compares the answers (the form's spreadsheet, downloaded as CSV) with the game: wall by wall, and by lean, grade and tiredness
-   - Next, once set B is in: at least five experienced climbers do it, then the weights in `gradeWall` are tuned, lean and tiredness first
+   - Next: at least five experienced climbers do it, then the weights in `gradeWall` are tuned, lean and tiredness first
    - Do not change the 20 walls (`PANEL`) while people are grading
 10. **Walls with two angles** (planned)
     - What it is: the wall changes angle once, at a level fold. Three kinds first: a slab or vertical wall that kicks out to 20 to 45 degrees, a steep wall that eases to vertical above a lip, and a short vertical kickboard under a steep wall
