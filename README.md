@@ -16,6 +16,7 @@ A small bouldering demo with a ragdoll climber. Every wall is generated on the s
 - Feet grip differently on each hold. Jugs and big footholds are solid, small ones less so, and a sloper only holds while your hips are over it. A foot on a poor hold trembles before it slides off. While you move a foot, brighter outlines mean better footing. The numbers are in `FEET`
 - Blank wall works too. Let go of a foot below you to **smear**: it carries a little weight for a few seconds. Out to the side it **flags** for balance. Let go of a hand out to the side to **palm**, which steadies you but cannot be pulled on. Anywhere else the arm hangs and rests. A label shows which one you will get. Smears and palms fade as the wall leans, and the steepest walls allow neither
 - Every wall is graded after it is built, mostly from its hardest move (harder the more the wall leans), plus a little for how tiring it is. V0 walls are all jugs. The icons in the corner show the grade, the lean, the hold at the crux and how tiring it is. Your send card names the crux. The grades are an estimate; the weights are in `gradeWall`, ready to tune against real climbers
+- About one wall in four is a **slab**, 6 to 20 degrees back from vertical, at any grade. Small footholds slide sooner there if your hips are off to one side. Slabs are graded on footing, balance, reach and holds, in `hardest`. Change how often they come up with `SLABS`
 - **Menu** slides the title buttons away for a clear view of the wall, or brings them back (**up / down** on the keyboard or a controller)
 - Stuck? The crowd shouts what to do next
 - **R** retry, **M** mute, **Tab** pause
@@ -50,10 +51,10 @@ In this order, because each step builds on the one before. Several steps come fr
    - A foot placed far out to the side still flags for balance, as it does now
    - Palming: press a hand flat on the wall for balance. It cannot be pulled on
    - Both fade quickly as the wall leans toward you
-3. **Slabs**: walls that lean away from you. The game has none, and they are where smearing and palming matter most
+3. **Slabs** (done): walls that lean away from you, where smearing and palming matter most
    - The wall tilts back on screen, the weight goes onto the feet, and the arms hardly tire
-   - The hard part becomes balance and friction: small footholds, smears and poor handholds
-   - Slabs can turn up at any grade, with their own corner icon and their own scoring, because lean can no longer be what makes them hard
+   - The hard part is balance and friction: small footholds and poor handholds. Climbs that need a smear come in step 4
+   - Slabs turn up at any grade, with their own corner icon and their own scoring, because lean can no longer be what makes them hard
 4. **More variety at every grade**: some climbs need a high step, a hand and foot on the same hold, a smear, a foot swap or a tiptoe reach. For now every wall can be climbed without stretching
    - Lean stops following the grade so closely: easy overhangs on big holds, and hard walls that hardly lean
    - Holds vary in size and slope, not just type, so an easy wall can have a big friendly sloper and a hard one a good hold with a hard move
