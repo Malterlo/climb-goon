@@ -734,41 +734,41 @@ function pause(on){
 const ROUTES={
   straight:{name:'Straight up',line:[[46,66],[60,49],[45,33],[54,17]],text:'The shortest way to the top. Alternate your hands and keep your feet moving up under you.'},
   diagonal:{name:'Diagonal',line:[[16,64],[36,53],[52,39],[70,29],[84,19]],text:'Up and across together. Lead with the hand on the side you are heading, and bring your hips along before you reach.'},
-  traverse:{name:'Traverse',line:[[13,44],[31,34],[50,43],[69,33],[86,40]],text:'Mostly sideways. Shuffle both hands and both feet along, and match hands on a hold if you would end up crossed over.'},
-  sweep:{name:'Sweep',line:[[14,64],[36,59],[57,53],[72,38],[78,19]],text:'Starts sideways, then turns up. Save some strength for the second half.'},
+  traverse:{name:'Traverse',line:[[13,44],[31,34],[50,43],[69,33],[86,40]],text:'Mostly sideways. Shuffle both hands and both feet along, and match hands on a hold, or cross one over the other if you are balanced.'},
+  sweep:{name:'Across then up',line:[[14,64],[36,59],[57,53],[72,38],[78,19]],text:'Starts sideways, then turns up. Save some strength for the second half.'},
   zigzag:{name:'Zigzag',line:[[24,66],[72,51],[28,35],[66,19]],text:'Swings from side to side. Every move is a weight shift, so set your hips before each reach.'},
-  hook:{name:'Hook',line:[[24,66],[27,44],[36,25],[58,21],[78,26]],text:'Up first, then across at the top. The finish is off to the side, so keep going when you run out of height.'},
-  dip:{name:'Dip',line:[[14,26],[32,43],[52,53],[70,41],[84,23]],text:'Goes down before it goes up. Lower your feet first, bend your knees and keep your arms straight.'} };
+  hook:{name:'Up then across',line:[[24,66],[27,44],[36,25],[58,21],[78,26]],text:'Up first, then across at the top. The finish is off to the side, so keep going when you run out of height.'},
+  dip:{name:'Down then up',line:[[14,26],[32,43],[52,53],[70,41],[84,23]],text:'Goes down before it goes up. Lower your feet first, bend your knees and keep your arms straight.'} };
 const HOLDS={j:['Jug','rest here'],c:['Crimp','use your feet'],s:['Sloper','stay under it'],r:['Sidepull','lean right'],l:['Sidepull','lean left'],f:['Foothold','feet only']};
 const LEARN={
   Holds:[
     ['j','Jug','A big, deep edge your whole hand fits behind. The best place to rest: hang on a straight arm, let the other one drop and shake it out.'],
     ['c','Crimp','A small edge for your fingertips. Pull straight down and let your feet carry the weight. In the gym, use an open hand where you can, because it is kinder to your fingers.'],
-    ['s','Sloper','Round, with no edge to pull on, so it is all friction. Stay low with your weight directly under it. It gets worse as you climb above it.'],
-    ['r','Sidepull','An edge that faces left or right. Lean your body away from it and push with your feet the other way. If you hang straight down from it, your hand slides off.'],
-    ['f','Foothold','A small chip, feet only here. Stand on it with the tip of your shoe, not the middle, so you can turn and push up.'] ],
+    ['s','Sloper','Round, with no edge to pull on, so it is all friction. Stay low with your weight directly under it. It usually gets harder to hold as you climb above it.'],
+    ['r','Sidepull','An edge that faces left or right. Lean away from the edge you are pulling on, and press your feet back toward the hold\'s side. Hang straight down and your hand slides off.'],
+    ['f','Foothold','A small chip, feet only here. Stand on it with the tip of your shoe, not the middle, so you can turn and push up. You can stand on any hold of your colour, not just these.'] ],
   Walls:[
-    [-14,'Slab','Leans away from you. Stand up tall over your feet and trust them. Your hands are mostly for balance. You will meet these in the gym, but not in this game yet.'],
+    [-14,'Slab','Leans away from you. Stand up tall over your feet and trust them. Your hands are mostly for balance. Do not hug the wall. You will meet these in the gym, but not in this game yet.'],
     [0,'Vertical','Straight up. Keep your hips close to the wall and push with your legs. The easier grades here are close to vertical.'],
     [32,'Overhang','Leans toward you, so your arms tire fast. Keep your arms straight, keep your feet on, and do not hang around. V4 and V6 lean the most.'],
-    ['','Reading a wall','Each colour is one climb, called a problem or a boulder. Two slanted strips of tape mark the start, and two bars mark the top. Finish with both hands on the top hold.'],
-    ['V','Grades','V0 is the easiest and the numbers go up from there. Here a grade comes mostly from the hardest move (the crux), which gets harder the more the wall leans, plus how tiring the whole climb is. Real grades differ from gym to gym, so treat these as a rough guide.'],
+    ['','Reading a wall','Here, each colour is one climb, called a problem or a boulder. In some gyms a colour means a level instead. Two slanted strips of tape mark the start here and two bars mark the top, but gyms differ, so check the signs. Finish with both hands in control on the top hold.'],
+    ['V','Grades','V0 is the easiest here and the numbers go up from there. Some gyms have VB below it. Here a grade comes mostly from the hardest move (the crux), which gets harder the more the wall leans, plus how tiring the whole climb is. Real grades differ from gym to gym, so treat these as a rough guide.'],
     ['i','The corner icons','What you are in for: the grade, how far the wall leans, the type of hold at the hardest move, and how tiring it is, from one bar to three.'] ],
   Routes:Object.entries(ROUTES).map(([k,q])=>[k,q.name,q.text]),
   Technique:[
     'Try these here first',
     ['Look before you climb','Trace the route with your eyes and plan which hand goes where. It saves strength later.'],
-    ['Straight arms','A bent arm works all the time. Hang straight and let your bones hold you, then bend only to move.'],
+    ['Straight arms','On steep walls, hang on straight arms between moves. On slabs and vertical walls, stand up on your legs first. Bend your arms to move.'],
     ['Legs push, arms steer','Move your feet up first, then stand up to reach. If a hold feels too far, your feet are probably too low.'],
-    ['Stretch when you must','Going up on your toes gives a little extra height, but tiptoes slip sooner and the hand that stays on tires faster. Grab the hold and settle back down.'],
+    ['Stretch when you must','Going up on your toes gives a little extra height, but tiptoes can slip sooner and the hand that stays on may tire faster. Grab the hold and settle back down.'],
     ['Shift your hips, then reach','Put your weight over the foot that is staying on. The other hand or foot then comes off easily.'],
-    ['Stop the barn door','If you start to swing open like a door, lean back over your holds, or stick a free leg out to the side as a counterweight.'],
+    ['Stop the barn door','If you swing open like a door, press harder through both feet, or stretch a free leg out to the side. Try standing on the foot opposite your holding hand.'],
     ['Rest before you need it','Shake out on the good holds, not when your arms are already gone.'],
     'When you get to the gym',
-    ['Warm up','Start with ten minutes of easy climbing before you try anything hard.'],
-    ['Learn to fall','Land on both feet, bend your knees and roll onto your back. Keep your arms in, and do not reach back to catch yourself. Ask staff to show you on your first visit.'],
-    ['Look below you','Keep the mat clear, and never walk or sit under someone who is climbing. Climb down when you can instead of jumping.'],
-    ['Rest between tries','Take a few minutes after a hard go. Stop for the day if your fingers or elbows hurt.'] ] };
+    ['Warm up','Take at least ten minutes. Start on big holds, then make the climbs and holds slowly harder before you try your hardest.'],
+    ['Learn to fall','Look down and land on both feet with soft knees, then sit and roll back. Keep your arms in and never reach back with a hand. Ask staff to show you, and practise from low down.'],
+    ['Look below you','Check the mat is clear before you start. Never walk or sit under a climber. Climb down when you can instead of jumping.'],
+    ['Rest between tries','Take a few minutes after a hard go. Stop for the day if your fingers or elbows hurt. Stop at once if something pops or hurts sharply.'] ] };
 let helpOn=false,helpTab='Holds',helpIdle=0;
 const helpNav=document.querySelector('#help nav'), helpTabs=Object.keys(LEARN).map(k=>{ const b=document.createElement('button'); b.textContent=k; b.setAttribute('role','tab'); b.onclick=()=>showTab(k); helpNav.append(b); return b; });
 { const b=document.createElement('button'); b.textContent='Close'; b.className='close'; b.onclick=()=>help(false); helpNav.append(b); }
