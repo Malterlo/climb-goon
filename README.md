@@ -28,6 +28,7 @@ A small bouldering demo with a ragdoll climber. Every wall is generated on the s
 - The **light** follows the lean: slabs catch the ceiling lights, and overhangs fall into shade with longer hold shadows. The holds keep their colours. It is painted once with the wall (`lightWall`)
 - **Always landscape:** on a phone held upright the whole page lies on its side (`layDown`), and touches are turned to match (`finger`)
 - **Close-up on phones:** the picture is enlarged until the route fills the screen, with every hold in view and none under a button (`fit`). It does not move during a climb
+- **Jump stick on touch:** pull it back and let go. The ring shows the power (`moveStick`)
 - The further his hips hang off the wall, the **bigger** he is drawn (`bigOf`) and the further his shadow slides away (`withDepth`)
 - Holds are **rocks**: a height map with the pocket carved in, drawn from the eye's angle and lit by its own slope, once per wall (`rock`)
 - Holds are **solid** and the climber hangs **in front of** the wall: `standsAt` works out where the eye sees a point that sticks out, so the sides of holds show, and hips hang low on an overhang (`solid`, `standOut`)

@@ -79,7 +79,13 @@
   #levels button,#tap button { font-size:21px; font-family:Chunky,"Arial Black",Arial,sans-serif; font-weight:400; line-height:1; color:var(--ink); background:rgba(255,226,190,.1); border:0; padding:14px 16px; cursor:pointer; outline:0; } #levels button.on { background:var(--accent); color:#1d1712; }
   #levels button:hover:not(.on) { background:rgba(238,179,95,.3); } #levels button:focus { box-shadow:0 0 0 3px var(--ink); }
   #tag { position:fixed; padding:0; border:0; background:none; cursor:pointer; outline:0; } #tag:hover { box-shadow:0 0 0 3px var(--ink); }
-  #leap { position:fixed; right:12px; bottom:12px; padding:22px 20px; font:400 19px/1 Chunky,"Arial Black",Arial,sans-serif; color:#1d1712; background:var(--accent); border:0; outline:0; touch-action:none; user-select:none; -webkit-user-select:none; } #leap[hidden] { display:none; }
+  /* the jump stick: a ring that fills with power, and a knob that follows the thumb. Far enough in that a thumb can pull it all the way in any direction */
+  #leap { --x:0px; --y:0px; --p:0; position:fixed; right:30px; bottom:26px; width:104px; height:104px; padding:0; border:0; border-radius:50%; outline:0; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent;
+    background:radial-gradient(circle,rgba(12,10,8,.9) 0 30%,rgba(24,20,17,.74) 62%,transparent 62.5%),conic-gradient(#ffd35c,#ff9434 calc(var(--p)*180deg),#d92f38 calc(var(--p)*360deg),rgba(24,20,17,.86) 0); box-shadow:0 3px 10px rgba(0,0,0,.35); }
+  #leap::before { content:''; position:absolute; inset:0; background:var(--ink); opacity:.55; clip-path:polygon(50% 11%,55% 17%,45% 17%,50% 11%,50% 50%,89% 50%,83% 55%,83% 45%,89% 50%,50% 50%,50% 89%,45% 83%,55% 83%,50% 89%,50% 50%,11% 50%,17% 45%,17% 55%,11% 50%,50% 50%); }
+  #leap b { position:absolute; left:20px; top:20px; width:64px; height:64px; border-radius:50%; display:grid; place-items:center; font:400 15px/1 Chunky,"Arial Black",Arial,sans-serif; color:#1d1712; transform:translate(var(--x),var(--y));
+    background:radial-gradient(circle at 50% 42%,#f6c67c 0 40%,#eeb35f 60%,#d8963c 100%); box-shadow:0 5px 0 #96601f,calc(var(--x)*-.2) 12px 14px rgba(0,0,0,.5); pointer-events:none; }
+  #leap.held b { box-shadow:0 2px 0 #96601f,calc(var(--x)*-.2) 7px 10px rgba(0,0,0,.5); } #leap[hidden] { display:none; }
   #tap { position:fixed; right:12px; top:12px; display:flex; gap:8px; } #tap button { font-size:17px; padding:14px; background:rgba(24,20,17,.72); touch-action:manipulation; }
   @container (max-height:480px) { #levels .glass.ask { top:8px; max-height:calc(100cqh - 16px); box-sizing:border-box; } #levels .glass.ask h2 { padding-bottom:6px; font-size:19px; } #levels .glass.ask p { font-size:14px; line-height:1.32; padding-bottom:9px; max-width:none; } #levels .glass.ask textarea { height:84px; margin-top:6px; } #levels .glass.ask button { padding:11px 14px; font-size:18px; } }      /* phones: everything on one screen */
 </style>
@@ -94,7 +100,7 @@
 <div id="card" class="glass" role="status" hidden></div>
 <button id="tag" tabindex="-1" hidden></button>
 <div id="tap" hidden><button tabindex="-1" id="tapskip">Skip</button><button tabindex="-1" id="tapmenu">Menu</button></div>
-<button tabindex="-1" id="leap" hidden>Jump</button>
+<button tabindex="-1" id="leap" hidden><b>Jump</b></button>
 <div id="pause" role="dialog" aria-label="Paused" hidden><div class="glass"><section aria-label="Climb"><h2>Climb</h2><button data-do="resume">Resume</button><button data-do="retry">Retry</button><button data-do="watch">Show me how</button><button data-do="skip">Skip wall</button><button data-do="grade">Change grade</button></section><section aria-label="Options"><h2>Options</h2><button data-do="hints" aria-pressed="true">Hints: on</button><button data-do="music" aria-pressed="true">Music: on</button><button data-do="style" data-style>Style: Cloth doll</button></section><section aria-label="Other"><h2>Other</h2><button data-do="learn">Learn</button><button data-do="drill">Drills</button><button data-do="quit">Quit</button></section></div></div>
 <div id="levels" role="dialog" aria-modal="true" aria-labelledby="ask" hidden><div class="glass"><h2 id="ask"></h2><p id="askmore" hidden></p><div></div><textarea id="answers" readonly hidden aria-label="Your answers"></textarea></div></div>
 <script>
@@ -1307,7 +1313,7 @@ function layDown(){
 /* The close-up. Normally all of the wall fits on the screen. A phone is too small for that, so there the picture (#stage) is enlarged until the route fills the
    screen: as big as it goes with every hold in view, the mat at the bottom, and no hold under a corner button. It never moves during a climb.
    close: how much bigger, and where the picture's corner goes, on the screen. Signs and messages are drawn inside onScreen(), which undoes it. */
-let close={z:1,x:0,y:0}; const CORNERS=[[0,0,200,50],[-180,0,180,64],[-118,-84,118,84]];      // the corner signs, Skip and Menu, Jump: x, y, width, height
+let close={z:1,x:0,y:0}; const CORNERS=[[0,0,200,50],[-180,0,180,64],[-140,-136,140,136]];      // the corner signs, Skip and Menu, the jump stick: x, y, width, height
 function small(){ return matchMedia('(pointer:coarse)').matches&&viewH<600; }
 function fit(lv){
   close={z:1,x:0,y:0};
@@ -1810,13 +1816,13 @@ function hipInput(){
 const letGo=()=>{ if(hip&&hip.id===null) hip=null; };
 /* Letting a foot go: right-click the foot, or anywhere for the stretched one, also in the middle of a reach. On a touchscreen tap the stretched foot; on a controller press B. */
 let taut=-1,tautA=0,drops=0,mouseId=1,tapped=null;      // taut: the stretched foot. tautA: how bright its ring is. drops: feet let go so far, so the label can stop
-/* Jumping: hold, pull back, let go. In the air, press on a hold to take it. leaping.by is what does the winding: 'key', 'pad', or the finger on the Jump button */
-let leaping=null, holding=null, grab=0, jumps=0; const DRAW=130;                       // DRAW: how far the mouse goes for a full jump
+/* Jumping: hold, pull back, let go. In the air, press on a hold to take it. leaping.by is what does the winding: 'key', 'pad', or the finger on the jump stick */
+let leaping=null, holding=null, grab=0, jumps=0; const DRAW=130, THUMB=62;                       // how far the mouse (DRAW) and the thumb on the stick (THUMB) go for a full jump
 function windUp(by){ if(!canDrop()||leaping||pid!==null||padLimb>=0||!sim.charge()) return; leaping={by,x:mouse.x,y:mouse.y,dx:0,dy:0,n:0}; if(hip) hip.id=null; }
 function aimJump(dt=0){
   grab=Math.max(0,grab-dt); if(sim.air&&mode==='play'&&!watching){ const a=sim.air; if(pad.using){ const m=Math.hypot(pad.rx,pad.ry),b=sim.b; a.aim=m>.25?{x:b.x+pad.rx/m*ARM,y:b.y-TORSO+pad.ry/m*ARM}:{x:b.x+a.ux*60,y:b.y-TORSO-ARM*.9}; } else if(!touch||grab||holding!==null) a.aim={x:mouse.x,y:mouse.y}; if(holding!==null) grab=.3; a.grip=grab>0; }
   if(!leaping) return; if(!sim.coil||!canDrop()){ sim.uncoil(); leaping=null; return; }
-  const l=leaping; if(l.x<-900){ l.x=mouse.x; l.y=mouse.y; } const [x,y]=l.by==='key'?[(mouse.x-l.x)/DRAW,(mouse.y-l.y)/DRAW]:l.by==='pad'?[pad.lx,pad.ly]:[l.dx/80,l.dy/80]; sim.wind(x,y); const n=Math.floor(sim.coil.p*4+.05); if(n>l.n) sfx('wind',sim.b.x,.6+n*.12); l.n=n;
+  const l=leaping; if(l.x<-900){ l.x=mouse.x; l.y=mouse.y; } const [x,y]=l.by==='key'?[(mouse.x-l.x)/DRAW,(mouse.y-l.y)/DRAW]:l.by==='pad'?[pad.lx,pad.ly]:[l.dx/THUMB,l.dy/THUMB]; sim.wind(x,y); const n=Math.floor(sim.coil.p*4+.05); if(n>l.n) sfx('wind',sim.b.x,.6+n*.12); l.n=n;
 }
 function letFly(go=true){ if(!leaping) return; aimJump(); if(leaping){ leaping=null; grab=0; holding=null; if(go&&canDrop()) sim.leap(); else sim.uncoil(); } }
 const canDrop=()=>mode==='play'&&!paused&&!watching&&!helpOn&&sim.state==='climb';
@@ -1959,7 +1965,7 @@ function drawFilm(){
 function drawJump(){
   const flying=mode==='play'&&sim.state==='climb'&&sim.air&&!sim.air.push,k=touch?clamp(cv.width/viewW/scale/close.z,.8,1.3):1,edge=[0,viewW].map(v=>((v-close.x)/close.z*cv.width/viewW-ox)/scale);      // edge: the left and right of the screen
  
-  if(flying&&hints&&jumps<3&&!watching) onScreen(()=>pill(pad.using?'Aim with the right stick, A to grab':touch?'Tap a hold!':'Click a hold!',640,Math.max(-oy/scale,0)+92,30*(touch?1.3:1),'#eeb35f','#1d1712'));
+  if(flying&&hints&&jumps<3&&!watching) onScreen(()=>pill(pad.using?'Aim with the right stick, A to grab':touch?'Tap a hold!':'Click a hold!',640,Math.max(-oy/scale,0)+104,30*(touch?1.3:1),'#eeb35f','#1d1712'));
   if(!sim.coil||mode!=='play'){ wound=0; return; } const j=sim.shot(),b=sim.b,pw=j?Math.min(1,j.v/KICK):0,c=HEAT[Math.min(7,pw*8|0)]; wound+=(pw-wound)*.3;
   if(j){ const T=-j.uy*j.v/FLY,at=t=>project(j.x+j.ux*j.v*t,j.y+j.uy*j.v*t+.5*FLY*t*t-TORSO-40),N=clamp(Math.round(j.v*T/22),2,6),flow=sim.t*1.6%1;
     const t=project(j.x+j.ux*j.v*T,j.y+j.uy*j.v*T/2-TORSO),R=(ARM-4)*t.s; g.lineCap='butt'; g.setLineDash([12,9]); for(const [w,q] of [[8,'rgba(24,20,17,.45)'],[4,'rgba(255,244,226,.85)']]){ g.lineWidth=w; g.strokeStyle=q; g.beginPath(); g.arc(t.x,t.y,R,-Math.PI*.86,-Math.PI*.14); g.stroke(); } g.setLineDash([]);      // the hands' reach at the top
@@ -2679,7 +2685,12 @@ function drawMat(){
   const x0=-ox/scale,x1=x0+cv.width/scale; for(let x=640-640*Math.ceil((640-x0)/640);x<x1;x+=640) g.drawImage(matCv,x,HINGE,640.5,60);
   if(lean.s>.05){ const q=g.createLinearGradient(0,HINGE,0,HINGE+55); q.addColorStop(0,`rgba(0,0,0,${.15+lean.s*.6})`); q.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=q; g.fillRect(x0,HINGE,x1-x0,55); }   // the overhang shades the mat
 }
+let stickAt=''; function moveStick(){ // the knob goes where the thumb is, as far as the ring lets it
+  const l=leaping,on=!!l&&l.by!=='key'&&l.by!=='pad',m=on?Math.hypot(l.dx,l.dy):0,k=m?Math.min(1,m/THUMB)*30/m:0,v=[on?(l.dx*k).toFixed(1):0,on?(l.dy*k).toFixed(1):0,on&&sim.coil?sim.coil.p.toFixed(2):0],t=on+' '+v; if(t===stickAt) return;
+  stickAt=t; const b=$('leap'); b.classList.toggle('held',on); b.style.setProperty('--x',v[0]+'px'); b.style.setProperty('--y',v[1]+'px'); b.style.setProperty('--p',v[2]);
+}
 function draw(){
+  moveStick();
   g=gw; g.setTransform(1,0,0,1,0,0); g.drawImage(wallCv,0,0); g.setTransform(scale,0,0,scale,ox,oy);
   const l=sim.drag>=0?sim.limbs[sim.drag]:null;
   if(l&&l.mode==='drag'&&mode==='play'){ // reachable holds lift out of the wall; brighter means a better grip from here
