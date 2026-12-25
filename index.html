@@ -47,6 +47,7 @@
   #card { position:fixed; top:12vh; width:min(340px,80vw); padding:24px 26px 22px; pointer-events:none; font-family:"Helvetica Neue",Helvetica,Arial,sans-serif; animation:card .4s cubic-bezier(.2,.9,.3,1); }
   #card[hidden] { display:none; } #card.left { left:6vw; } #card.right { right:6vw; }
   #card small { display:block; font-size:14px; font-weight:bold; color:var(--soft); } #card h2 { margin:4px 0 16px; font-family:Chunky,"Arial Black",Arial,sans-serif; font-weight:400; font-size:54px; line-height:1; letter-spacing:-.035em; } #card.flash h2 { color:var(--accent); }
+  #card p { margin:-6px 0 18px; font-size:15px; font-weight:bold; line-height:1.4; }
   #card dl { display:flex; gap:24px; margin:0; } #card dt { font-size:13px; font-weight:bold; color:var(--soft); } #card dd { margin:2px 0 0; font-size:24px; font-family:Chunky,"Arial Black",Arial,sans-serif; font-weight:400; font-variant-numeric:tabular-nums; }
   #card ul { font-weight:bold; display:flex; flex-wrap:wrap; gap:8px 14px; margin:18px 0 0; padding:16px 0 0; border-top:1px solid var(--edge); list-style:none; font-size:15px; }
   #card li { display:flex; align-items:center; gap:7px; } #card i { display:grid; place-items:center; width:24px; height:24px; color:#fff; font:400 12px/1 Chunky,"Arial Black",Arial,sans-serif; }
@@ -82,23 +83,34 @@ const CLUB = {
   title: 'Chalk Up!',
   endTitle: 'Now try a real one.',
   endText: 'Come and talk to us.',
-  grades: [                  // the difficulty selector: first and last wall of a run, 0 to 1
-    {name:'V0', from:0, to:.2}, {name:'V2', from:.3, to:.55}, {name:'V4', from:.52, to:.68}, {name:'V6', from:.72, to:.85} ],
+  grades: [                  // the difficulty selector. v is the grade every wall is scored against; a run goes from the easy to the hard end of it
+    {name:'V0', v:0}, {name:'V2', v:2}, {name:'V4', v:4}, {name:'V6', v:6} ],
   pick: 1,                   // grade selected by default (0 is the first)
   walls: 8,                  // walls per run, easiest first; every one is newly generated
   idleSeconds: 45,           // return to the title screen when nobody is playing
 };
 
-/* ============ SPARE LEVELS (only used if the generator fails) ============
+/* ============ SPARE LEVELS ============ ready-graded walls, for when the generator is not done in time
    hold: [type, x, y, turn].
    j jug | c crimp | s sloper | r/l sidepull (body should be right/left of it) | f foot chip
    start: hold index for [left hand, right hand, left foot, right foot]
-   beta: solution used by the title screen demo, as [limb, hold]            */
+   beta: a way up, as [limb, hold].   v, why: its grade and hardest move, from gradeWall */
 const LEVELS = [
-  {seed:55446,shape:'zigzag',color:'#2f9a5b',steep:0.09,start:[0,0,6,7],top:5,beta:[[3,8],[2,8],[1,1],[0,1],[3,9],[2,9],[1,2],[0,3],[2,10],[3,11],[2,1],[0,4],[1,5],[0,5]],holds:[['j',415,455,0],['s',476,364,-0.13],['j',608,288,0.52],['c',530,243,-0.07],['j',459,171,-0.46],['j',552,138,0.19],['f',355,660,0],['f',469,673,0],['f',486,573,0],['f',564,482,0],['f',488,439,0],['f',572,378,0]]},
-  {seed:23770,shape:'diagonal',color:'#f5c518',steep:0.17,start:[0,0,5,6],top:4,beta:[[3,7],[2,7],[1,1],[0,1],[3,8],[2,0],[1,2],[0,2],[2,8],[3,9],[1,3],[2,9],[0,3],[3,10],[1,4],[0,4]],holds:[['j',265,455,0],['j',340,321,-0.04],['s',413,255,0.03],['j',490,190,-0.22],['j',637,148,0.18],['f',223,663,0],['f',320,663,0],['f',332,575,0],['f',403,461,0],['f',504,387,0],['f',583,341,0]]},
-  {seed:48476,shape:'sweep',color:'#d8435f',steep:0.25,start:[0,0,6,7],top:5,beta:[[0,1],[1,1],[3,6],[2,8],[0,2],[3,8],[1,3],[2,9],[3,9],[0,4],[3,2],[2,10],[3,10],[0,5],[1,5]],holds:[['j',921,455,0],['s',800,421,0.02],['r',697,440,-0.26],['j',677,330,0.07],['l',660,241,0.11],['j',587,142,-0.06],['f',866,668,0],['f',955,651,0],['f',715,583,0],['f',623,511,0],['f',569,407,0]]},
-  {seed:79203,shape:'hook',color:'#2478c4',steep:0.41,start:[0,0,5,6],top:4,beta:[[3,7],[2,7],[1,1],[2,8],[3,8],[0,2],[1,2],[2,9],[3,9],[0,3],[1,3],[2,10],[0,4],[1,4]],holds:[['j',1013,455,0],['l',1036,334,0.3],['s',955,248,0.09],['j',837,223,0.01],['j',716,253,-0.12],['f',978,654,0],['f',1051,658,0],['f',1074,566,0],['f',967,522,0],['f',868,421,0],['f',764,348,0]]},
+  {seed:19253,shape:"zigzag",color:"#d8435f",steep:0.172,start:[0,0,6,7],top:5,beta:[[3,8],[2,9],[0,1],[1,1],[3,9],[0,2],[2,10],[3,10],[1,3],[0,3],[3,11],[2,1],[1,4],[3,1],[0,5],[1,5]],holds:[["j",779,455,0],["j",700,348,0.02],["j",598,326,-0.55],["j",696,226,0.06],["j",773,169,0.41],["j",633,131,-0.17],["f",741,654,0],["f",837,655,0],["f",774,590,0],["f",710,567,0],["f",613,468,0],["f",774,379,0]],left:0.87,v:0.38,why:"a long reach to the jug"},
+  {seed:94862,shape:"diagonal",color:"#f5c518",steep:0.045,start:[0,0,5,6],top:4,beta:[[2,7],[3,7],[0,1],[1,1],[2,8],[0,2],[1,2],[3,8],[2,9],[3,9],[0,3],[1,3],[2,10],[3,2],[0,4],[1,4]],holds:[["j",869,455,0],["s",824,330,0.27],["j",697,322,-0.11],["j",619,207,0.15],["j",513,141,-0.16],["f",821,659,0],["f",903,653,0],["f",820,573,0],["f",705,488,0],["f",620,453,0],["f",525,339,0]],left:0.88,v:2.07,why:"moving off the sloper"},
+  {seed:17824,shape:"straight",color:"#8353c0",steep:0.463,start:[0,0,4,5],top:3,beta:[[2,6],[3,6],[1,1],[3,7],[2,8],[0,2],[3,0],[2,9],[3,9],[1,3],[0,3]],holds:[["j",708,455,0],["s",739,318,0.29],["c",644,249,-0.27],["j",650,140,-0.06],["f",646,673,0],["f",753,668,0],["f",658,566,0],["f",750,513,0],["f",640,492,0],["f",644,419,0]],left:0.12,v:3.95,why:"holding the sloper"},
+  {seed:83931,shape:"hook",color:"#2478c4",steep:0.473,start:[0,0,5,6],top:4,beta:[[2,7],[3,7],[0,1],[3,8],[2,8],[1,2],[3,9],[2,9],[1,3],[0,3],[3,10],[1,4],[2,10],[0,4]],holds:[["j",391,455,0],["r",383,320,-0.16],["c",443,243,-0.13],["j",559,191,-0.11],["j",702,249,0.12],["f",336,673,0],["f",435,672,0],["f",357,573,0],["f",444,522,0],["f",545,408,0],["f",687,316,0]],left:0.57,v:5.85,why:"a long reach to the jug"},
+  {seed:17772,shape:"diagonal",color:"#f5c518",steep:0.1,start:[0,0,5,6],top:4,beta:[[2,7],[3,7],[0,1],[1,1],[2,8],[3,8],[0,2],[1,2],[2,9],[0,3],[1,3],[3,9],[2,10],[0,4],[1,4]],holds:[["j",915,455,0],["j",849,348,0.09],["j",739,241,0.06],["j",597,280,-0.22],["j",526,160,-0.1],["f",870,669,0],["f",970,653,0],["f",830,574,0],["f",759,469,0],["f",643,401,0],["f",549,387,0]],left:0.98,v:0.42,why:"a long reach to the jug"},
+  {seed:80437,shape:"hook",color:"#d8435f",steep:0,start:[0,0,6,7],top:5,beta:[[2,8],[3,8],[0,1],[3,9],[2,10],[3,10],[1,2],[0,2],[3,11],[2,1],[1,3],[0,3],[1,4],[0,4],[2,11],[3,12],[2,12],[1,5],[0,5]],holds:[["j",446,455,0],["j",407,351,-0.13],["j",438,241,-0.2],["j",519,162,-0.01],["j",629,262,0],["j",736,196,0.13],["f",412,676,0],["f",491,674,0],["f",382,571,0],["f",493,525,0],["f",400,510,0],["f",546,419,0],["f",699,390,0]],left:0.97,v:0.45,why:"a long reach to the jug"},
+  {seed:41968,shape:"traverse",color:"#f5c518",steep:0.256,start:[0,0,5,6],top:4,beta:[[0,1],[1,1],[3,5],[2,7],[3,7],[0,2],[1,2],[0,3],[1,3],[2,8],[3,8],[0,4],[1,4]],holds:[["j",984,423,0],["j",856,466,-0.15],["j",771,364,0.09],["j",673,405,-0.07],["j",580,369,-0.11],["f",943,640,0],["f",1044,626,0],["f",776,604,0],["f",627,538,0]],left:0.88,v:0.27,why:"a long reach to the jug"},
+  {seed:29864,shape:"sweep",color:"#8353c0",steep:0.396,start:[0,0,6,7],top:5,beta:[[2,7],[1,1],[0,1],[3,8],[2,8],[1,2],[0,2],[3,9],[1,3],[2,9],[0,4],[3,10],[2,11],[3,11],[1,5],[3,3],[0,5]],holds:[["j",296,455,0],["j",371,393,-0.01],["j",471,376,-0.12],["l",597,385,0.45],["j",557,271,-0.11],["j",585,162,-0.02],["f",238,659,0],["f",350,660,0],["f",457,556,0],["f",563,492,0],["f",631,447,0],["f",538,439,0]],left:0.49,v:1.86,why:"moving off the sidepull"},
+  {seed:86826,shape:"straight",color:"#f5c518",steep:0.381,start:[0,0,4,5],top:3,beta:[[2,6],[3,6],[1,1],[3,7],[2,8],[3,8],[0,2],[3,0],[2,9],[3,9],[1,3],[0,3]],holds:[["j",944,455,0],["l",953,337,0.2],["j",878,236,-0.27],["j",877,116,0.01],["f",905,675,0],["f",994,658,0],["f",910,584,0],["f",964,536,0],["f",902,515,0],["f",851,394,0]],left:0.58,v:1.85,why:"holding the sidepull"},
+  {seed:17029,shape:"dip",color:"#d8435f",steep:0.001,start:[0,0,5,6],top:4,beta:[[0,1],[1,1],[3,5],[2,7],[0,2],[1,2],[2,8],[3,8],[0,3],[1,4],[0,4]],holds:[["j",1033,310,0],["j",943,405,0.11],["j",814,379,-0.11],["r",707,360,-0.21],["j",664,271,-0.02],["f",972,519,0],["f",1085,522,0],["f",873,530,0],["f",742,486,0]],left:0.84,v:2.23,why:"moving off the sidepull"},
+  {seed:70211,shape:"sweep",color:"#2f9a5b",steep:0.418,start:[0,0,5,6],top:4,beta:[[2,7],[3,7],[0,1],[1,1],[2,8],[0,2],[3,8],[2,9],[1,3],[0,3],[3,2],[2,10],[3,10],[1,4],[3,11],[0,4]],holds:[["j",988,455,0],["j",877,364,0.17],["r",725,450,-0.33],["j",672,309,-0.34],["j",734,168,0.14],["f",933,672,0],["f",1050,657,0],["f",904,568,0],["f",747,537,0],["f",690,523,0],["f",636,427,0],["f",758,353,0]],left:0.13,v:4.09,why:"moving off the sidepull"},
+  {seed:65679,shape:"zigzag",color:"#2f9a5b",steep:0.213,start:[0,0,6,7],top:5,beta:[[3,8],[2,8],[1,1],[0,1],[3,9],[1,2],[3,10],[2,0],[0,3],[3,11],[1,4],[2,1],[3,1],[1,5],[0,5]],holds:[["j",434,455,0],["s",506,358,-0.01],["j",609,312,0.52],["r",452,284,-0.5],["c",504,204,-0.02],["j",576,134,0.11],["f",384,671,0],["f",469,673,0],["f",515,574,0],["f",611,488,0],["f",555,507,0],["f",577,435,0]],left:0.53,v:4.14,why:"a long reach to the jug"},
+  {seed:42083,shape:"dip",color:"#2478c4",steep:0.154,start:[0,0,5,6],top:4,beta:[[1,1],[0,1],[2,6],[1,2],[3,7],[2,8],[0,3],[2,7],[1,4],[0,4]],holds:[["j",238,315,0],["j",316,381,-0.07],["c",425,389,0.26],["c",441,300,-0.17],["j",547,277,0.08],["f",187,536,0],["f",298,527,0],["f",449,500,0],["f",367,512,0]],left:0.56,v:3.77,why:"moving off the crimp"},
+  {seed:32840,shape:"zigzag",color:"#8353c0",steep:0.53,start:[0,0,7,8],top:6,beta:[[2,8],[1,1],[3,9],[2,10],[1,2],[0,3],[3,11],[2,0],[0,4],[1,5],[0,5],[3,2],[2,3],[1,6],[0,6]],holds:[["j",417,455,0],["c",561,445,0.24],["j",631,381,0.53],["c",517,338,-0.04],["r",423,296,-0.4],["j",496,240,-0.12],["j",588,133,0.12],["f",356,666,0],["f",464,675,0],["f",594,564,0],["f",486,562,0],["f",553,512,0]],left:0.37,v:6.16,why:"a long reach to the sidepull"},
+  {seed:39351,shape:"diagonal",color:"#2478c4",steep:0.371,start:[0,0,5,6],top:4,beta:[[3,7],[2,7],[0,1],[1,1],[2,8],[3,8],[0,2],[1,2],[2,9],[3,10],[0,3],[1,3],[3,9],[2,11],[3,11],[0,4],[1,4]],holds:[["j",906,455,0],["s",839,339,0.02],["s",772,267,0.28],["j",598,243,-0.27],["j",517,132,-0.17],["f",848,660,0],["f",942,673,0],["f",929,578,0],["f",750,487,0],["f",669,381,0],["f",741,388,0],["f",513,360,0]],left:0.4,v:6.44,why:"moving off the sloper"},
 ];
 
 /* ============ SIMULATION (no DOM) ============ */
@@ -106,6 +118,7 @@ const ARM=104, LEG=122, TORSO=72, FLOOR=738;
 const NAMES=['Left hand','Right hand','Left foot','Right foot'];
 const isHand=i=>i<2, side=i=>i%2?1:-1, len=i=>isHand(i)?ARM:LEG;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const strain=steep=>1+1.4*steep;                       // how much harder a leaning wall is to hang on to
 const CAP={j:1.15,c:.8,s:.8,r:.85,l:.85,f:.3};
 const PULL={j:[0,1],c:[0,1],s:[0,1],r:[.94,.34],l:[-.94,.34],f:[0,1]};
 
@@ -283,7 +296,7 @@ class Sim {
            st     how much the forearm has left right now; drains above a threshold, recovers below it
            max    ceiling on st; every hard effort lowers it, and only a proper rest brings it back */
         l.q=quality(h.t,h.x,h.y,r,h.a);
-        l.stress=l.load*(1+.5*this.lv.steep)*(1+.75*bend)/(CAP[h.t]*l.q)+Math.abs(this.out)*.004+Math.hypot(ix,iy)*.04;
+        l.stress=l.load*strain(this.lv.steep)*(1+.75*bend)/(CAP[h.t]*l.q)+Math.abs(this.out)*.004+Math.hypot(ix,iy)*.04;
         if(l.stress>.45){ const d=(l.stress-.45)*.2*dt; l.st-=d; l.max=Math.max(.4,l.max-d*.35); }
         else l.st+=(.45-l.stress)*(h.t==='j'?.42:.22)*dt;                 // jugs are rests
         if(l.st<=0){ l.st=.25; this.release(l); this.events.push(['slip','Pumped out!',l]); }
@@ -306,18 +319,17 @@ function planHips(lv,at,mv,target){
   const ax=i=>H[at[i]][1]+(R.some(j=>j!==i&&at[j]===at[i])?side(i)*11:0);
   const hs=R.filter(isHand); if(!hs.length) return null;
   const hx=hs.reduce((s,i)=>s+ax(i),0)/hs.length, xs=R.map(ax), lo=Math.min(...xs),hi=Math.max(...xs);
-  const t=H[target]; let best=null;
-  for(let x=Math.min(lo,t[1])-50;x<=Math.max(hi,t[1])+50;x+=12) for(let y=Math.max(150,t[2]-110);y<=660;y+=12){
-    const b={x,y,th:leanFor(hx,x)}; let ok=true;
-    for(const i of R){ const r=root(b,i); if(Math.hypot(ax(i)-r.x,H[at[i]][2]-r.y)>len(i)*.96||!legOK(b,i,ax(i),H[at[i]][2],1)){ok=false;break;} }
-    if(!ok) continue;
-    const r=root(b,mv),d=Math.hypot(t[1]-r.x,t[2]-r.y); if(d>len(mv)*.95||!legOK(b,mv,t[1],t[2],1)) continue;
-    const cx=x+Math.sin(b.th)*30,out=Math.max(0,lo-cx,cx-hi); if(out>14) continue;
+  const t=H[target],y0=Math.max(150,t[2]-110),A=R.map(i=>[i,ax(i),H[at[i]][2],len(i)*.96]),all=[...A,[mv,t[1],t[2],len(mv)*.95]]; let best=null;
+  for(let x=Math.min(lo,t[1])-50;x<=Math.max(hi,t[1])+50;x+=12){
+    const b={x,y:0,th:leanFor(hx,x)},cx=x+Math.sin(b.th)*30,out=Math.max(0,lo-cx,cx-hi); if(out>14) continue;
+    let from=y0,to=660; for(const [i,X,Y,L] of all){ const r=root(b,i),d=L*L-(X-r.x)**2; if(d<0){ to=-1; break; } const q=Math.sqrt(d)+.001; from=Math.max(from,Y-r.y-q); to=Math.min(to,Y-r.y+q); }      // heights where every limb reaches
+    for(let y=y0+Math.max(0,Math.ceil((from-y0)/12))*12;y<=to;y+=12){
+    b.y=y; if(!all.every(([i,X,Y,L])=>{ const r=root(b,i); return Math.hypot(X-r.x,Y-r.y)<=L&&legOK(b,i,X,Y,1); })) continue;
     const cs=R.map(i=>({i,x:ax(i),w:isHand(i)?1+lv.steep:3*(1-.6*lv.steep)})); shareLoad(cs,cx);
     let cost=out*.03;
-    for(const c of cs) if(isHand(c.i)){ const h=H[at[c.i]]; cost+=c.load*(1+.5*lv.steep)/(CAP[h[0]]*quality(h[0],h[1],h[2],root(b,c.i),h[3])); }
+    for(const c of cs) if(isHand(c.i)){ const h=H[at[c.i]]; cost+=c.load*strain(lv.steep)/(CAP[h[0]]*quality(h[0],h[1],h[2],root(b,c.i),h[3])); }
     if(!best||cost<best.cost) best={x,y,cost};
-  }
+  } }
   return best;
 }
 /* Plays a level's beta using the same inputs a person has. */
@@ -346,7 +358,7 @@ class Bot {
 /* ============ WALL GENERATOR ============
    Builds a route one move at a time. Every new hold is only kept if the body can balance
    and reach it from the current stance, then a bot climbs the finished wall in the real
-   physics. Only walls the bot tops are used. difficulty runs from 0 to 1. */
+   physics. Only walls the bot tops are used. d is the grade aimed at, V0 to V7 as 0 to 1. */
 const COLORS=['#2f9a5b','#f5c518','#d8435f','#2478c4','#8353c0'];
 const rng=s=>()=>(s=(s*16807)%2147483647)/2147483647;
 /* Each route follows a planned line across the wall: [x, y] points for the hands, mirrored half
@@ -387,16 +399,17 @@ function buildWall(d,seed,want){
   // 3: hold types, one crux
   const crux=clamp(Math.round(N*R(.4,.68)),1,N-1), kinds=[];
   for(let n=0;n<=N;n++){
-    const body=(pts[Math.max(0,n-1)][0]+pts[Math.min(N,n+1)][0])/2-pts[n][0], sideOn=Math.abs(body)>26, e=n===crux?d+.3:d-.08; let t;
+    const body=(pts[Math.max(0,n-1)][0]+pts[Math.min(N,n+1)][0])/2-pts[n][0], sideOn=Math.abs(body)>26, e=n===crux?(d<.4?d*.8+.05:d*1.25+.08):d*.85-.06; let t;
     if(n===0||n===N) t='j';
-    else for(let k=0;k<6;k++){ const w={j:1-e*.95,c:.12+e*.7,s:.1+e*.6,q:sideOn?.25+e*.6:0}; if(n===crux) w.j*=.25; let z=rnd()*(Math.max(0,w.j)+w.c+w.s+w.q); t='j'; for(const q in w) if((z-=Math.max(0,w[q]))<0){ t=q; break; } if(t==='q') t=body>0?'r':'l'; if(t!==kinds[n-1]||rnd()<.25) break; }
+    else for(let k=0;k<6;k++){ const w={j:1-e*.95,c:.12+e*.7,s:.1+e*.6,q:sideOn?.25+e*.6:0}; if(n===crux) w.j*=d<.13?.8:.25; let z=rnd()*(Math.max(0,w.j)+w.c+w.s+w.q); t='j'; for(const q in w) if((z-=Math.max(0,w[q]))<0){ t=q; break; } if(t==='q') t=body>0?'r':'l'; if(t!==kinds[n-1]||rnd()<.25) break; }
+    if(d<.14&&t!=='j') t=n===crux&&sideOn&&N>3?(body>0?'r':'l'):'j';                // beginner walls: jugs, at most one sidepull, never a crimp or sloper
     kinds.push(t);
   }
   const turn=n=>{ const m=(pts[Math.max(0,n-1)][0]+pts[Math.min(N,n+1)][0])/2-pts[n][0]; return n===0?0:clamp(-m/150,-.6,.6)*(n===N?.4:.8)+R(-.08,.08); };
   const [x0,y0]=pts[0], w1=R(34,62), w2=R(34,62);
-  const lv={seed,shape,crux,color:COLORS[rnd()*COLORS.length|0],steep:R(d*.4,d)*.9,start:[N+1,N+1,0,1].map(()=>0),top:N,beta:[],holds:pts.map((p,n)=>[kinds[n],p[0],p[1],turn(n)])};
+  const lv={seed,shape,crux,color:COLORS[rnd()*COLORS.length|0],steep:clamp(.02+d*.62+R(-.13,.13)*Math.min(1,d*3.5),0,.8),start:[N+1,N+1,0,1].map(()=>0),top:N,beta:[],holds:pts.map((p,n)=>[kinds[n],p[0],p[1],turn(n)])};
   const H=lv.holds; H.push(['f',x0-w1,Math.min(685,y0+R(196,222)),0],['f',x0+w2,Math.min(685,y0+R(196,222)),0]); lv.start=[0,0,N+1,N+2];
-  const at=lv.start.slice(), limit=1.6+d*.5, chips=5+(d<.25?2:0), free=(i,k,a=at)=>a.filter((h,j)=>j!==i&&h===k).length<2;
+  const at=lv.start.slice(), limit=.5+d*1.6, chips=5+(d<.25?2:0), free=(i,k,a=at)=>a.filter((h,j)=>j!==i&&h===k).length<2;
   const can=(i,k,a=at)=>{ if(!free(i,k,a)) return null; const p=planHips(lv,a,i,k); return p&&p.cost<=limit?p:null; };
   const go=(i,k)=>{ lv.beta.push([i,k]); at[i]=k; };
   const clear=(x,y)=>x>90&&x<1190&&y<690&&H.every(h=>Math.hypot(h[1]-x,h[2]-y)>(h[0]==='f'?58:66));
@@ -436,7 +449,7 @@ function buildWall(d,seed,want){
 function climbable(lv,lazy=false,pause=0){
   const s=new Sim(lv),bot=new Bot(s,pause); let low=1,at=0,since=0;
   for(let t=0;t<(pause?90:50)&&s.state==='climb';t+=1/120){ const [x,y]=bot.input(1/120); if(bot.n!==at){ at=bot.n; since=t; } else if(t-since>16) return false; s.step(1/120,lazy?0:x,lazy?0:y); low=Math.min(low,s.limbs[0].st,s.limbs[1].st); if(!lazy&&s.events.some(e=>e[0]==='slip')) return false; s.events.length=0; }
-  return s.state==='win'&&(lazy||low>(pause?.08:.25));
+  if(pause) lv.low=low; return s.state==='win'&&(lazy||low>(pause?.08:.25));
 }
 function neighbours(lv,d){ // the other colours on the wall are proper routes as well, not scattered holds
   const out=[],cols=COLORS.filter(c=>c!==lv.color),names=Object.keys(SHAPES); let s=lv.seed%99991+3,n=0;
@@ -445,12 +458,42 @@ function neighbours(lv,d){ // the other colours on the wall are proper routes as
     H.forEach(h=>out.push([...h,cols[n%cols.length]])); n++; }
   return out;
 }
-/* avoid: {not: route shapes to skip, color: the last wall's colour, right: start clear of the title} */
-function makeWall(d,seed=Math.random()*2147483000|0,avoid={}){
+/* v: the grade wanted. avoid: {not: route shapes to skip, color: the last wall's colour, right: start clear of the title} */
+function makeWall(v,seed=Math.random()*2147483000|0,avoid={}){
   const not=avoid.not||[],fits=lv=>!avoid.right||lv.holds[lv.start[0]][1]>720, repaint=lv=>{ if(lv.color===avoid.color){ const c=COLORS.filter(c=>c!==avoid.color); lv.color=c[seed%c.length]; } return lv; };
   const names=Object.keys(SHAPES).filter(k=>!not.includes(k)),first=seed%names.length;                // stay with one shape before settling for another
-  for(let n=0;n<2400;n++){ const lv=buildWall(d,(seed+n*7919)%2147483000,names[(first+(n/300|0))%names.length]); if(lv&&fits(lv)&&climbable(lv)&&(d<.25||!climbable(lv,true))&&climbable(lv,false,1.2)){ lv.tries=n+1; repaint(lv); { lv.others=neighbours(lv,d); return chart(lv); } } }
-  const spare=LEVELS[Math.min(3,d*4|0)]; return repaint({...([spare,...LEVELS].find(l=>!not.includes(l.shape)&&fits(l))||spare)});     // hand-made spare, in case luck runs out
+  for(let n=0;n<1500;n++){
+    const lv=buildWall(clamp(v/7,0,.95),(seed+n*7919)%2147483000,names[(first+(n/200|0))%names.length]); if(!lv||!fits(lv)) continue;
+    // a sound climb of the wrong grade is not wasted: lean the wall more or less until it is right
+    const near=.15+.35*n/1500,mid=.02+.089*v,lo=Math.max(0,mid-.2),hi=Math.min(.8,mid+.2),pts=(c,st)=>CRUX*c*(1+LEAN*st)-EASY;
+    const g=gradeWall(lv,null,c=>pts(c,lo)<=v+near&&pts(c,hi)+TIRED*.5>=v-near); if(!(g.tired>=0)) continue; const steep=clamp(((v+EASY-TIRED*g.tired)/(CRUX*g.crux||1)-1)/LEAN,lo,hi);
+    lv.steep=steep; const got=gradeWall(lv,g); if(!(Math.abs(got.v-v)<=near)||!climbable(lv,false,1.2)) continue; const left=lv.low; if(left<.08) continue;
+    if(!climbable(lv)||(v>1.7&&climbable(lv,true))) continue;
+    delete lv.low; Object.assign(lv,{v:got.v,why:got.why,left}); lv.tries=n+1; repaint(lv); lv.others=neighbours(lv,clamp(v/7,0,.95)); return chart(lv);
+  }
+  const same=LEVELS.filter(l=>Math.round(l.v/2)===Math.round(clamp(v,0,6)/2)),l=same.filter(l=>!not.includes(l.shape)); return repaint({...(l.length?l:same)[seed%(l.length||same.length)]});     // a spare of the same grade, in case luck runs out
+}
+/* The grade of a finished wall, on the V scale. Two things add up, and the first counts most:
+   crux    the hardest single move: the worse of its two holds, the pull on the arms, the reach.
+           Lean counts here and only here, as how much harder it makes that move.
+   tired   what the whole climb takes out of a steady climber, measured as if the wall were vertical.
+   It is an estimate: change the numbers here once real climbers have graded some walls. */
+const CRUX=1.8, LEAN=1.2, TIRED=4, EASY=.7, HARD={j:0,r:.8,l:.8,c:1.1,s:1.2}, CALLED={j:'jug',c:'crimp',s:'sloper',r:'sidepull',l:'sidepull'};
+function gradeWall(lv,known,only=()=>true){
+  let {crux=-1,why='',tired}=known||{};
+  if(!known){
+    const up={...lv,steep:0},at=lv.start.slice(),H=lv.holds;
+    for(const [i,k] of lv.beta){
+      if(isHand(i)){ const p=planHips(up,at,i,k),o=H[at[1-i]],h=H[k];
+        if(p){ const b={...p,th:leanFor(o[1],p.x)},bad=(q,j)=>HARD[q[0]]+(1-quality(q[0],q[1],q[2],root(b,j),q[3]))*.6,next=bad(h,i),held=bad(o,1-i);
+          const grip=1.2*Math.max(0,Math.max(next,held)-.4),pull=.9*p.cost,span=.9*Math.max(0,(Math.hypot(h[1]-o[1],h[2]-o[2])-120)/60),sum=grip+pull+span;
+          if(sum>crux){ crux=sum; why=span>grip&&span>pull?`a long reach to the ${CALLED[h[0]]}`:pull>grip?`pulling hard off the ${CALLED[o[0]]}`:next>=held?`holding the ${CALLED[h[0]]}`:`moving off the ${CALLED[o[0]]}`; } } }
+      at[i]=k;
+    }
+    if(!only(crux)) return {v:NaN};
+    tired=climbable(up,false,1.2)?1-up.low:NaN;                                       // NaN: no fair grade, so the wall is not used
+  }
+  return {v:Math.max(0,CRUX*crux*(1+LEAN*lv.steep)+TIRED*tired-EASY),why,crux,tired};
 }
 
 /* ============ MOVE RATINGS ============
@@ -468,7 +511,7 @@ function chart(lv){
       const b={x,y,th:leanFor(hx,x)}; if(!R.every(j=>{ const r=root(b,j); return Math.hypot(ax(j)-r.x,ay(j)-r.y)<=len(j)*.96&&legOK(b,j,ax(j),ay(j),9); })) continue;
       const cx=x+Math.sin(b.th)*30; if(cx<lo-14||cx>hi+14) continue;
       const cs=R.map(j=>({j,x:ax(j),w:isHand(j)?1+lv.steep:3*(1-.6*lv.steep)})); shareLoad(cs,cx); let c=0;
-      for(const q of cs) if(isHand(q.j)){ const h=H[at[q.j]]; c+=q.load*(1+.5*lv.steep)/(CAP[h[0]]*quality(h[0],h[1],h[2],root(b,q.j),h[3])); }
+      for(const q of cs) if(isHand(q.j)){ const h=H[at[q.j]]; c+=q.load*strain(lv.steep)/(CAP[h[0]]*quality(h[0],h[1],h[2],root(b,q.j),h[3])); }
       if(c>2.4) continue; const r=root(b,i); for(let k=0;k<n;k++) if(!out[k]&&Math.hypot(H[k][1]-r.x,H[k][2]-r.y)<=len(i)*.96&&legOK(b,i,H[k][1],H[k][2],9)) out[k]=1;
     }
     return out;
@@ -594,10 +637,10 @@ function project(x,y){ const h=HINGE-y,s=EYE/(EYE-h*lean.s); return {x:lean.cx+(
 function unproject(X,Y){ const h=(HINGE-Y)/(lean.c-(Y-EYE_Y)/EYE*lean.s),s=EYE/(EYE-h*lean.s); return {x:lean.cx+(X-lean.cx)/s,y:HINGE-h}; }
 function load(lv){ if(!lv.D&&mode!=='title') chart(lv); lv.used=lv.used||{}; wall=lv; pops=[]; if(lvl===0&&attempts===1&&mode==='play') padPlaced=0; sim=new Sim(lv); doll=new Ragdoll(sim); for(let i=0;i<60;i++) doll.step(1/120,sim); after=0; thudded=false; parts=[]; pid=null; hip=null; cv.classList.remove('drag'); padLimb=-1; party=null; flakes=[]; tally={}; clock=-1; watching=false; $('card').hidden=true; makeDecoys(); paintWall(); setLean(lv); }
 let padLimb=-1;                                       // limb held by the controller
-let need=null; function cut(fn,key=null){ if(fadeFn) return; fadeFn=fn; need=key; fadeDir=1; }          // fade to black, change scene, fade in
+let need=null,waited=0; function cut(fn,key=null){ if(fadeFn) return; fadeFn=fn; need=key; fadeDir=1; }          // fade to black, change scene, fade in
 /* Walls are found by background threads so play never stutters. Keys are "grade.wall". */
 let grade=CLUB.pick; const ready={},asked={},finders=[];
-const level=key=>{ if(key==='title') return .1+Math.random()*.32; const [q,n]=key.split('.').map(Number),G=CLUB.grades[q]; return G.from+(G.to-G.from)*n/Math.max(1,CLUB.walls-1); };
+const level=key=>{ if(key==='title') return .8+Math.random()*2; const [q,n]=key.split('.').map(Number),v=CLUB.grades[q].v,from=Math.max(.2,v-.65); return from+(v+.65-from)*n/Math.max(1,CLUB.walls-1); };
 try{
   const t=document.scripts[0].textContent, code=t.slice(t.indexOf('/* ============ SPARE'),t.indexOf('/* ============ RAGDOLL'));
   const url=URL.createObjectURL(new Blob([code+';onmessage=e=>postMessage([e.data[0],makeWall(e.data[1],undefined,e.data[2])])']));
@@ -612,12 +655,14 @@ const stale=(key,w)=>{ const a=avoid(key); return (a.not.includes(w.shape)||w.co
 function visit(lv){ trail=[...trail,{shape:lv.shape,color:lv.color}].slice(-2); try{ localStorage.setItem('trail',JSON.stringify(trail)); }catch{} load(lv); }
 function prepare(key){ if(ready[key]&&stale(key,ready[key])) delete ready[key]; if(!finders.length||ready[key]||asked[key]) return; const w=finders.reduce((a,b)=>b.jobs<a.jobs?b:a),a=avoid(key); w.jobs++; asked[key]=JSON.stringify(a); w.postMessage([key,level(key),a]); }
 const prepareAll=()=>[CLUB.pick+'.0','title',...[...CLUB.grades.keys()].map(q=>q+'.0')].forEach(prepare);
-function takeWall(key){ const w=ready[key]; delete ready[key]; return w&&!stale(key,w)?w:makeWall(level(key),undefined,avoid(key)); }
+function takeWall(key){ const w=ready[key]; delete ready[key]; if(w&&!stale(key,w)) return w; if(!finders.length) return makeWall(level(key),undefined,avoid(key));
+  const v=level(key); return spare(LEVELS.filter(l=>Math.round(l.v/2)===Math.round(v/2)),avoid(key)); }
+const mirror=l=>({...l,start:[1,0,3,2].map(i=>l.start[i]),beta:l.beta.map(([i,k])=>[i^1,k]),holds:l.holds.map(([t,x,y,a])=>[t==='r'?'l':t==='l'?'r':t,1280-x,y,-a])});
+function spare(set,a){ const R=v=>v[Math.random()*v.length|0],fresh=set.filter(l=>!a.not.includes(l.shape)),l=R(fresh.length?fresh:set),far=l.holds[l.start[0]][1]>720; return {...((a.right?far:Math.random()<.5)?l:mirror(l)),color:R(COLORS.filter(c=>c!==a.color))}; }
 /* The title never waits: its next wall is found early and kept for the next visit too. Failing that, a spare one. */
 function keepNext(lv){ const {D,T,...w}=lv; try{ localStorage.setItem('next',JSON.stringify(w)); }catch{} }
 try{ const w=JSON.parse(localStorage.getItem('next')); if(w&&w.holds&&w.beta&&w.others&&!stale('title',w)) ready.title=w; }catch{}
-function titleWall(){ const w=ready.title; delete ready.title; if(w&&!stale('title',w)) return w; const a=avoid(''),R=v=>v[Math.random()*v.length|0], l=R(LEVELS.filter(l=>!a.not.includes(l.shape))); return {...(l.holds[l.start[0]][1]>720?l:mirror(l)),color:R(COLORS.filter(c=>c!==a.color))}; }
-const mirror=l=>({...l,start:[1,0,3,2].map(i=>l.start[i]),beta:l.beta.map(([i,k])=>[i^1,k]),holds:l.holds.map(([t,x,y,a])=>[t==='r'?'l':t==='l'?'r':t,1280-x,y,-a])});
+function titleWall(){ const w=ready.title; delete ready.title; if(w&&!stale('title',w)) return w; return spare(LEVELS,avoid('title')); }
 const goHome=()=>{ prepare('title'); cut(toTitle,'title'); };
 function toTitle(){ mode='title'; words(CLUB.title,''); $('shelf').hidden=false; mark(); lvl=0; visit(titleWall()); prepareAll(); bot=new Bot(sim); }
 function begin(n){ mode='play'; bot=null; attempts=1; if(n===0){ usedKeys=false; totals={walls:0,flashes:0,attempts:0,time:0}; } words('',''); $('shelf').hidden=true; lvl=n; visit(takeWall(grade+'.'+n)); if(n+1<CLUB.walls) prepare(grade+'.'+(n+1)); prepare('title'); }
@@ -682,7 +727,8 @@ const LEARN={
     [0,'Vertical','Straight up. Keep your hips close to the wall and push with your legs. The easier grades here are close to vertical.'],
     [32,'Overhang','Leans toward you, so your arms tire fast. Keep your arms straight, keep your feet on, and do not hang around. V4 and V6 lean the most.'],
     ['','Reading a wall','Each colour is one climb, called a problem or a boulder. Two slanted strips of tape mark the start, and two bars mark the top. Finish with both hands on the top hold.'],
-    ['V','Grades','V0 is the easiest and the numbers go up from there. Grades differ from gym to gym, so treat them as a rough guide.'] ],
+    ['V','Grades','V0 is the easiest and the numbers go up from there. Here a grade comes mostly from the hardest move (the crux), which gets harder the more the wall leans, plus how tiring the whole climb is. Real grades differ from gym to gym, so treat these as a rough guide.'],
+    ['i','The corner icons','What you are in for: the grade, how far the wall leans, the type of hold at the hardest move, and how tiring it is, from one bar to three.'] ],
   Routes:Object.entries(ROUTES).map(([k,q])=>[k,q.name,q.text]),
   Technique:[
     'Try these here first',
@@ -712,6 +758,7 @@ function picture(kind){
     const P=ROUTES[kind].line; line('rgba(238,179,95,.35)',2,...P); P.forEach(([x,y],i)=>{ k.fillStyle=i&&i<P.length-1?'#2c8f86':'#eeb35f'; k.beginPath(); k.arc(x,y,i&&i<P.length-1?4:5.5,0,7); k.fill(); });
     const [a,b]=P.slice(-2),t=Math.atan2(b[1]-a[1],b[0]-a[0]),q=n=>[b[0]+Math.cos(t+n)*9.5,b[1]+Math.sin(t+n)*9.5]; line('#eeb35f',2,q(-.75),[b[0]+Math.cos(t)*14,b[1]+Math.sin(t)*14],q(.75));
   } else if(kind==='V'){ k.fillStyle='#eeb35f'; k.font='400 34px Chunky,"Arial Black",Arial,sans-serif'; k.textAlign='center'; k.textBaseline='middle'; k.fillText('V0',52,40); }
+  else if(kind==='i'){ const G0=g; g=k; const keep2=[ox,oy,mode,wall,signs,scale,grade]; ox=oy=0; mode='play'; wall=LEVELS[2]; grade=2; signs={w:null}; scale=1; k.save(); k.translate(-4,25); k.scale(.46,.46); drawSigns(1); k.restore(); [ox,oy,mode,wall,signs,scale,grade]=keep2; g=G0; }
   else { scale=3; if(kind) { const f=kind==='r'?1.25:kind==='s'?1:1.2; k.translate(52,39); k.scale(f,f); paintHold(k,{t:kind,x:0,y:0,a:0},['#2f9a5b','#f5c518','#d8435f','#2478c4','#8353c0']['jcsrf'.indexOf(kind)],true); }
     else { k.save(); k.scale(.62,.62); paintHold(k,{t:'j',x:112,y:26,a:0},'#2478c4',true); tape(k,{t:'j',x:112,y:26},1); paintHold(k,{t:'j',x:50,y:78,a:0},'#2478c4',true); tape(k,{t:'j',x:50,y:78},2); k.restore(); } scale=keep; }
   return c;
@@ -836,6 +883,21 @@ function padHolds(l,p,extra){
 /* On-screen help: each hand and foot wears its button, and a prompt walks through the first few moves */
 const LABELS=['LB','RB','LT','RT']; let padPlaced=0;
 function pill(t,x,y,size,bg,fg){ g.font=`400 ${size}px Chunky,"Arial Black",Arial,sans-serif`; g.textAlign='center'; g.textBaseline='middle'; const w=g.measureText(t).width+size*1.1,h=size*1.7; g.fillStyle=bg; g.beginPath(); g.rect(x-w/2,y-h/2,w,h); g.fill(); g.fillStyle=fg; g.fillText(t,x,y+1); }
+/* What you are in for, in the top left corner: the grade, how far the wall leans, the hold at the crux,
+   and how much it will take out of your arms (one to three bars) */
+let signs={w:null};
+function drawSigns(size=0){
+  if(mode!=='play'||wall.v===undefined) return;
+  if(signs.w!==wall){ const p=1-(wall.left??1); signs={w:wall,arms:1+(p>.35)+(p>.65),hold:Object.keys(CALLED).find(k=>wall.why.includes(CALLED[k])),deg:Math.round(wall.steep*50)}; }
+  const f=size||Math.max(1,.72/(scale*innerWidth/cv.width)),ink='#f3e9dc',amber='#eeb35f',dim='rgba(243,233,220,.24)',F='px Chunky,"Arial Black",Arial,sans-serif';
+  g.save(); g.translate(-ox/scale+16*f,-oy/scale+16*f); g.scale(f,f); g.font='20'+F; g.textBaseline='middle'; g.textAlign='left'; const name=CLUB.grades[grade].name,a=g.measureText(name).width+26; g.font='14'+F; const b=g.measureText(signs.deg+'°').width+50,w=a+b+(signs.hold?46:0)+44;
+  g.fillStyle='rgba(24,20,17,.72)'; g.fillRect(0,0,w,38); g.fillStyle=amber; g.fillRect(0,0,a,38); g.fillStyle='#1d1712'; g.font='20'+F; g.fillText(name,13,20);
+  g.translate(a,0); g.lineCap='butt'; g.lineWidth=2; g.strokeStyle=dim; g.beginPath(); g.moveTo(13,30); g.lineTo(33,30); g.moveTo(29,30); g.lineTo(29,8); g.stroke();             // plumb line, and the wall leaning off it
+  const t=signs.deg*Math.PI/180; g.lineWidth=4; g.strokeStyle=ink; g.beginPath(); g.moveTo(29,30); g.lineTo(29-Math.sin(t)*22,30-Math.cos(t)*22); g.stroke(); g.fillStyle=ink; g.font='14'+F; g.fillText(signs.deg+'°',40,20);
+  g.translate(b,0); if(signs.hold){ g.fillStyle=ink; g.beginPath(); const h=signs.hold; if(h==='j'){ g.moveTo(11,13); g.lineTo(17,13); g.lineTo(17,19); g.lineTo(29,19); g.lineTo(29,13); g.lineTo(35,13); g.lineTo(35,27); g.lineTo(11,27); } else if(h==='c') g.rect(10,17,26,7); else if(h==='s') g.arc(23,27,13,Math.PI,0); else g.rect(18,7,9,24); g.fill(); g.translate(46,0); }
+  for(let i=0;i<3;i++){ g.fillStyle=i<signs.arms?ink:dim; g.fillRect(6+i*9,23-i*6,6,7+i*6); }
+  g.restore();
+}
 /* Names the hold you are reaching for, or pointing at */
 let tag={h:null,a:0};
 function drawTag(){
@@ -892,13 +954,14 @@ function padTick(dt){
 let party=null; const MAT=752, STAND=MAT-120, ease=u=>{ u=clamp(u,0,1); return u*u*(3-2*u); };
 let tally={},clock=-1,lastKind='',flakes=[],totals={walls:0,flashes:0,attempts:0,time:0};      // this climb, and the whole run
 const clockText=t=>{ t=Math.round(t); return (t/60|0)+':'+String(t%60).padStart(2,'0'); };
-function showCard(top,title,stats,verdicts,sideName){
+function showCard(top,title,stats,verdicts,sideName,note=''){
   const c=$('card'); c.className='glass '+sideName; c.hidden=false;
-  c.innerHTML=`<small>${top}</small><h2>${title}</h2><dl>${stats.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`+(verdicts.length?`<ul>${verdicts.map(k=>`<li><i style="background:${RATING[k].c}">${RATING[k].m}</i>${RATING[k].t} ×${tally[k]}</li>`).join('')}</ul>`:'');
+  c.innerHTML=`<small>${top}</small><h2>${title}</h2>${note?`<p>${note}</p>`:''}<dl>${stats.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`+(verdicts.length?`<ul>${verdicts.map(k=>`<li><i style="background:${RATING[k].c}">${RATING[k].m}</i>${RATING[k].t} ×${tally[k]}</li>`).join('')}</ul>`:'');
 }
+const crux=w=>w.why?`Crux: ${w.why}${w.steep*50>=10?`, on a ${Math.round(w.steep*50)}° overhang`:''}`:'';      // what earned it the grade
 function sendCard(){
   const q=party; if(q.card) return; q.card=true; q.end=q.t+4.2;
-  showCard(`${CLUB.grades[grade].name}, wall ${lvl+1} of ${CLUB.walls}${ROUTES[wall.shape]?', '+ROUTES[wall.shape].name.toLowerCase():''}`,q.flash?'Flash!':'Sent!',[['Attempts',attempts],['Time',clockText(q.time)],['Moves',Object.values(tally).reduce((a,b)=>a+b,0)]],Object.keys(RATING).filter(k=>tally[k]),(q.x<640?'right':'left')+(q.flash?' flash':''));
+  showCard(`${CLUB.grades[grade].name}, wall ${lvl+1} of ${CLUB.walls}${ROUTES[wall.shape]?', '+ROUTES[wall.shape].name.toLowerCase():''}`,q.flash?'Flash!':'Sent!',[['Attempts',attempts],['Time',clockText(q.time)],['Moves',Object.values(tally).reduce((a,b)=>a+b,0)]],Object.keys(RATING).filter(k=>tally[k]),(q.x<640?'right':'left')+(q.flash?' flash':''),crux(wall));
 }
 function skipParty(){ if(after<.6) return; party.card?party.end=0:sendCard(); }                 // first press brings the card, the next moves on
 function confetti(n){ const cols=[sim.lv.color,sim.lv.color,'#f6f2e8','#f5c518']; for(let i=0;i<n;i++) flakes.push({x:party.x+(Math.random()-.5)*520,y:-20-Math.random()*260,vx:(Math.random()-.5)*50,vy:150+Math.random()*130,a:Math.random()*7,w:5+Math.random()*6,c:cols[Math.random()*4|0]}); }
@@ -997,7 +1060,7 @@ function tick(dt){
   const tired=1-Math.min(sim.limbs[0].st,sim.limbs[1].st); breath-=dt; if(tired>.45&&sim.state==='climb'&&breath<0){ breath=1.7-tired; noise(620,.4,.1+tired*.16,'bandpass'); }
   danger+=((sim.state==='climb'&&mode==='play'&&sim.on().length<=2?1:0)-danger)*dt*5;
   keyHint+=((mode==='play'&&lvl===0&&!usedKeys&&!watching&&hints?1:0)-keyHint)*dt*3;
-  fade=clamp(fade+fadeDir*dt*3.4,0,1); if(fadeFn&&fade===1&&!(need&&asked[need])){ need=null; const f=fadeFn; fadeFn=null; fadeDir=-1; f(); }
+  fade=clamp(fade+fadeDir*dt*3.4,0,1); if(fadeFn&&fade===1&&need&&asked[need]) waited+=dt; if(fadeFn&&fade===1&&!(need&&asked[need]&&waited<3)){ need=null; waited=0; const f=fadeFn; fadeFn=null; fadeDir=-1; f(); }
   if(mode==='play'){ idle+=dt; if(Object.values(keys).some(Boolean)||pid!==null||hip&&hip.id!==null) idle=0; if(idle>CLUB.idleSeconds){ idle=0; goHome(); } }
 }
 
@@ -1452,7 +1515,7 @@ pool(h.x+6,HINGE+14,clamp(120-(HINGE-h.y)*.12,44,120),13,.5);
     wallShadow(body,clamp(after/.5,0,1)); body(false); drawParts();
   }
   if(party&&party.air) drawParty();
-  drawCrowd(); pops.forEach(drawPop); drawTag(); drawPadHelp(); drawWatch();
+  drawCrowd(); pops.forEach(drawPop); drawSigns(); drawTag(); drawPadHelp(); drawWatch();
   if(keyHint>.02&&touch){ g.globalAlpha=keyHint; pill('Drag the hips to shift your weight',640,44,26,'rgba(24,20,17,.78)','#f3e9dc'); g.globalAlpha=1; }
   else if(keyHint>.02){ const kx=wall.holds[2][1]<640?1040:240; g.globalAlpha=keyHint*.75; g.font='400 17px Chunky,"Arial Black",Arial,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; for(const [k,x,y] of [['W',0,0],['A',-38,38],['S',0,38],['D',38,38]]){ g.strokeStyle=g.fillStyle='#2a2623'; g.lineWidth=1.6; if(pad.using){ g.beginPath(); g.arc(kx,619,30,0,7); g.moveTo(kx+17,619); g.arc(kx,619,17,0,7); g.stroke(); g.fillText('L',kx,620); break; } g.beginPath(); g.rect(kx+x-16,600+y-16,32,32); g.stroke(); g.fillText(k,kx+x,601+y); } g.globalAlpha=1; }
   g.setTransform(1,0,0,1,0,0);

@@ -12,6 +12,7 @@ A small bouldering demo with a ragdoll climber. Every wall is generated on the s
 - Put both hands on the taped top hold to finish, then enjoy the celebration and your send card (click, **Enter** or **A** skips ahead)
 - Top a wall on your first try for a **flash**: the whole crowd rushes in
 - Pick a grade on the title screen: **V0, V2, V4 or V6** (keys 1 to 4)
+- Every wall is graded after it is built, mostly from its hardest move (harder the more the wall leans), plus a little for how tiring it is. V0 walls are all jugs. The icons in the corner show the grade, the lean, the hold at the crux and how tiring it is. Your send card names the crux. The grades are an estimate; the weights are in `gradeWall`, ready to tune against real climbers
 - **Menu** slides the title buttons away for a clear view of the wall, or brings them back (**up / down** on the keyboard or a controller)
 - Stuck? The crowd shouts what to do next
 - **R** retry, **M** mute, **Tab** pause
@@ -30,3 +31,10 @@ Each move is rated against the best one available: Buff move, Good beta, Solid, 
 
 It is one file with no dependencies: open `index.html` in a browser and it works offline.
 The title, closing message and grades and number of walls are in `CLUB` near the top of the script.
+
+## Roadmap
+
+- **A body that helps itself.** Moving one limb makes the rest of the body react: the hips counterbalance a reach, the free leg swings out, the other shoulder and hip turn in, and the planted leg pushes
+- **Stretching and tiptoes.** Reaching high lifts the heels first and then stretches the body, for a little extra height
+- **Both cost something.** On tiptoes a foot holds less and can slip, worst on small footholds and steep walls. Stretching far loads the hand that stays on, tires it faster and weakens its grip on slopers and sidepulls. Wall reach, ratings and grades have to account for all of this
+- **Grades checked by real climbers.** Have experienced climbers grade about 20 walls without seeing ours, then tune the weights in `gradeWall`
