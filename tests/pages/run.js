@@ -1,0 +1,8 @@
+// expects 21
+const win=n=>{const T=sim.lv.top;sim.b.x=sim.holds[T].x;sim.b.y=sim.holds[T].y+130;sim.limbs.forEach((l,i)=>{l.mode=i<2?'on':'free';l.hold=i<2?T:null;if(i<2){l.x=sim.holds[T].x;l.y=sim.holds[T].y}});sim.moved=true;sim.topT=.9;for(let q=0;q<60&&mode==='play';q++)tick(1/120)};try{ const go=n=>{for(let i=0;i<n;i++)tick(1/120)}; for(const k in asked) delete asked[k]; const lvls=()=>{for(let n=0;n<CLUB.walls;n++) ready[grade+'.'+n]=JSON.parse(JSON.stringify(LEVELS[n%4]))}; lvls(); begin(0); fade=0; fadeFn=null; go(20);
+ const kinds=[]; let flashes=0;
+ for(let w=0;w<CLUB.walls;w++){ ok('wall '+w+' card hidden, tally clear',$('card').hidden&&!Object.keys(tally).length); if(w%3){ sim.moved=true; retry(); go(5);} const fl=attempts===1; if(fl)flashes++; win(); ok('party',mode==='won'&&party.flash===fl&&(!fl||party.kind==='flip'),party&&party.kind+' attempts '+attempts); kinds.push(party.kind); const P0=party;
+  if(w===1){ skipParty(); ok('early press ignored',!party.card); go(80); dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'})); ok('Enter shows card',party.card&&!$('card').hidden&&mode==='won'); dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'})); go(2); ok('Enter again moves on',!!fadeFn); }
+  let q=0; while(party===P0&&mode==='won'&&q<2400){ for(const k in asked) delete asked[k]; go(1); q++; } out.push('  took '+(q/120).toFixed(1)+'s | '+$('card').textContent); go(40); if(mode==='play'){fade=0;} }
+ ok('ending',mode==='end'&&totals.walls===CLUB.walls&&totals.flashes===flashes,JSON.stringify(totals)); ok('non-flash kinds never repeat',kinds.every((k,i)=>!i||k!==kinds[i-1]||k==='flip'),kinds.join(' ')); }catch(e){out.push('ERROR '+e.stack)}
+document.body.innerHTML='<pre>'+out.join('\n')+'</pre>'; frame=()=>{};

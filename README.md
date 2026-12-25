@@ -13,6 +13,7 @@ A small bouldering demo with a ragdoll climber. Every wall is generated on the s
 - Top a wall on your first try for a **flash**: the whole crowd rushes in
 - Pick a grade on the title screen: **V0, V2, V4 or V6** (keys 1 to 4)
 - Reach high with a hand and the climber goes up on tiptoes, then stretches the shoulder. It costs grip: tiptoes can slip (they tremble first), soonest on small footholds and steep walls, and the other hand tires faster. A free leg swings out to balance
+- Feet grip differently on each hold. Jugs and big footholds are solid, small ones less so, and a sloper only holds while your hips are over it. A foot on a poor hold trembles before it slides off. While you move a foot, brighter outlines mean better footing. The numbers are in `FEET`
 - Every wall is graded after it is built, mostly from its hardest move (harder the more the wall leans), plus a little for how tiring it is. V0 walls are all jugs. The icons in the corner show the grade, the lean, the hold at the crux and how tiring it is. Your send card names the crux. The grades are an estimate; the weights are in `gradeWall`, ready to tune against real climbers
 - **Menu** slides the title buttons away for a clear view of the wall, or brings them back (**up / down** on the keyboard or a controller)
 - Stuck? The crowd shouts what to do next
@@ -37,11 +38,11 @@ The title, closing message and grades and number of walls are in `CLUB` near the
 
 In this order, because each step builds on the one before. Several steps come from checking the game against studies, setters' guides and coaches. No source gives wall angle, hold size or move length for each grade, so those numbers stay our own estimates until step 8.
 
-1. **Good feet**
+1. **Good feet** (done)
    - The climber stands on the toe of the shoe, never the middle of the foot, and the heel turns as the hips move
-   - Every hold gets its own grip for feet: jugs and big edges are solid, small chips less so, slopers depend on friction. Angle and lean change it
-   - Done: Learn says you can stand on any hold of your colour
-   - Done: V0 and V2 walls have spare footholds, because beginners look for one for each foot
+   - Every hold has its own grip for feet: jugs and big edges are solid, small chips less so, slopers depend on friction. Angle and lean change it
+   - Learn says you can stand on any hold of your colour
+   - V0 and V2 walls have spare footholds, because beginners look for one for each foot
    - Footholds come in sizes: big on V0, smaller and fewer as the grade goes up
 2. **Using the wall**
    - Smearing: put a foot on blank wall below you and it holds by friction. It carries a little weight, needs a low heel and pressure into the wall, and slides if you push sideways or wait too long

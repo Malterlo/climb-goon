@@ -1,0 +1,8 @@
+// expects 15
+try{ const key=k=>dispatchEvent(new KeyboardEvent('keydown',{key:k,cancelable:true})), go=n=>{for(let i=0;i<n;i++)tick(1/120)};
+const setup=lv=>{mode='play';bot=null;$('shelf').hidden=true;attempts=1;fadeFn=null;need=null;load(lv);fade=0;fadeDir=-1;go(30)}; const walls=[...LEVELS.slice(0,4),makeWall(.5,501),makeWall(3,9001),makeWall(5.5,777)]; const caps=[];
+walls.forEach((lv,n)=>{ setup(lv); key('v'); go(80); const B0=watching; let t=0,falls=0; while(watching&&t<120*90){ go(1); t++; if(sim.state==='fall') falls++; if(caption.text&&caps.at(-1)!==caption.text) caps.push(caption.text); } ok('wall '+n+' shown to the top',B0&&!falls&&t<120*90&&mode==='play'&&!sim.moved&&attempts===1&&!party,(t/120).toFixed(0)+'s, '+lv.beta.length+' moves'); });
+setup(LEVELS[0]); key('v'); go(600); key('Enter'); go(80); ok('Enter hands wall back',!watching&&!sim.moved&&attempts===1);
+sim.moved=true; key('v'); go(80); ok('mid-climb watch counts the attempt once',watching&&attempts===2,attempts); go(300); key('Tab'); ok('can pause',paused); pause(false); B(1,1);run(1);B(1,0);go(80); ok('B stops',!watching&&attempts===2); tap(2); go(80); ok('X starts',watching); B(4,1); run(30); ok('LB ignored while watching',padLimb<0); B(4,0); cv.dispatchEvent(new PointerEvent('pointerdown',{clientX:300,clientY:300})); go(80); ok('click stops',!watching);
+pause(true); menu.find(b=>b.dataset.do==='watch').click(); go(80); ok('pause menu item',watching&&!paused); stopWatch(); go(80);
+out.push(...[...new Set(caps)].slice(0,26)); }catch(e){out.push('ERROR '+e.stack)} document.body.innerHTML='<pre>'+out.join('\n')+'</pre>';
