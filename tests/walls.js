@@ -5,6 +5,7 @@ const check=`
 const g=+process.argv[2]||0,bad={},routes=w=>new Set(w.others.map(h=>h[4])).size; let n=0,late=0,most=0,slabs=0,turn=0; const lean=[],opens={}; let vols=0;
 const no=(what,seed)=>{ (bad[what]=bad[what]||[]).push(seed); };
 if(g===0) LEVELS.forEach((l,i)=>{ if(!climbable(l)) no('ready-made wall cannot be climbed',i); if(new Set(neighbours(l,.4).map(h=>h[4])).size<2) no('ready-made wall has too few other routes',i); });
+if(g===2) FOLDS.forEach((l,i)=>{ const c=()=>JSON.parse(JSON.stringify(l)); if(!climbable(c())||!climbable(c(),false,1.2)||!settles(c())) no('two-angle wall cannot be climbed',i); if(Math.abs(gradeWall(c()).v-l.v)>.02) no('two-angle wall has the wrong grade on it',i); if(!l.hide&&l.v>1.7&&climbable(c(),true)) no('two-angle wall is too easy to climb carelessly',i); });
 const end=Date.now()+(g>4?45000:25000); while(Date.now()<end){      // the clock starts after the ready-made ones, which only the V0 run checks
   const w=makeWall(Math.max(.2,g-.65)+Math.random()*(g+.65-Math.max(.2,g-.65)),undefined,{slab:turn++%2>0}); if(!w.tries){ late++; continue; } n++; if(w.steep<0) slabs++; else lean.push(Math.round(w.steep*50));
   { const V=w.holds.findIndex(h=>h[0]==='v'); if(V>=0){ vols++; if(w.holds.some((h,k)=>k!==V&&onVolume(w.holds[V],h[1],h[2],10))||w.others.some(h=>onVolume(w.holds[V],h[1],h[2],15))) no('a hold on top of a volume',w.seed); } }

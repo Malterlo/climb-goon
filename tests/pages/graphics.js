@@ -1,0 +1,10 @@
+// expects 11
+try{ finders.length=0; localStorage.removeItem('graphics'); pollPad=()=>{}; mode='play'; words('',''); $('shelf').hidden=true; fadeFn=null; fade=0; fadeDir=-1; setGraphics('high'); load(JSON.parse(JSON.stringify(LEVELS[1]))); for(let i=0;i<120;i++) tick(1/120);
+const spot=()=>JSON.stringify([sim.b,sim.limbs.map(l=>[l.x,l.y,l.hold])]),px=()=>{ draw(); return cv.toDataURL().length; }, at0=spot(),wide=cv.width,pic=px(),button=document.querySelector('[data-do=graphics]'),label=()=>[...document.querySelectorAll('[data-graphics]')].map(b=>b.textContent).join();
+ok('starts on High',label()==='Graphics: High,Graphics: High',label()); pause(true); button.click(); ok('the pause button turns it down, and stays paused',gfx==='medium'&&paused&&button.textContent==='Graphics: Medium'); ok('Medium draws fewer dots',cv.width<wide*.82&&cv.width>wide*.75&&plane.width===cv.width,cv.width+' of '+wide);
+button.click(); ok('then Low, fewer still',gfx==='low'&&cv.width<wide*.68,cv.width); ok('remembered',localStorage.getItem('graphics')==='low'); ok('no grit or blur on Low',$('grit').hidden&&getComputedStyle($('pause')).backdropFilter==='none'); ok('the climb has not moved',spot()===at0);
+const l=sim.holds[sim.lv.top],q=project(l.x,l.y),d=cv.width/viewW,p=pt({clientX:(((q.x*scale+ox)/d)*close.z+close.x),clientY:(((q.y*scale+oy)/d)*close.z+close.y)}); ok('a click still lands on the hold it touches',Math.hypot(p.x-l.x,p.y-l.y)<.01);
+let bad=0; for(const st of ['real','doll']) for(const f of [LEVELS[1],LEVELS.find(l=>l.steep>.8),FOLDS[0]]){ setStyle(st); load(JSON.parse(JSON.stringify(f))); for(const k of ['low','medium','high']){ setGraphics(k); for(let i=0;i<20;i++) tick(1/120); draw(); if(g0.globalAlpha!==1||plain()) bad++; } sim.state='fall'; draw(); } ok('every wall and style draws on all three',!bad,bad);
+button.click(); button.click(); button.click(); ok('goes round to High again',gfx==='high'&&cv.width===wide); setStyle('doll'); ok('grit back on High',!$('grit').hidden); localStorage.removeItem('graphics'); localStorage.removeItem('style');
+}catch(e){out.push('ERROR '+e.stack)}
+document.body.innerHTML='<pre>'+out.join('\n')+'</pre>';

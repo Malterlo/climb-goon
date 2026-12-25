@@ -34,7 +34,10 @@ A small bouldering demo with a ragdoll climber. Every wall is generated on the s
 - Holds are **solid** and the climber hangs **in front of** the wall: `standsAt` works out where the eye sees a point that sticks out, so the sides of holds show, and hips hang low on an overhang (`solid`, `standOut`)
 - A **lamp** by the ceiling lights the climber: each limb is shaded from its direction, its place and the lean of the wall (`shine`)
 - Above an overhang a **headwall** carries on to the top of the screen (`paintHead`)
-- **Trial, not in the game yet:** walls with two angles. Add `#fold` to the address to climb three of them (`FOLDS`)
+- **Graphics: High, Medium or Low** is in the pause menu and on the title screen (`GRAPHICS`). Medium draws fewer dots. Low draws fewer still, with a plainer climber and shadow and no blur behind menus. The climbing is the same in all three
+- About one wall in five after the first of a run has **two angles**: it kicks out into an overhang, or eases off over a lip (`FOLDS`, 26 ready-made walls from V0 to V6). `TWO_ANGLES` sets how often. Add `#fold` to the address to go through them in order
+- In the realistic style his **hands** fit the hold: wrapped into a jug, bunched on a crimp, spread on a sloper, round the side of a sidepull (`GRIPS`), with a dark line where skin meets rock (`handShade`)
+- His **clothes** follow the pose: folds at the hip and behind a bent knee, and a shirt that pulls and lifts on the side that reaches. `PUNCH` sets how strongly he answers the lamp
 - About one wall in four is a **slab**, 6 to 20 degrees back from vertical, at any grade. Small footholds slide sooner there if your hips are off to one side. Slabs are graded on footing, balance, reach and holds, in `hardest`. Change how often they come up with `SLABS`
 - Many walls have a **special move** you cannot avoid: a high step, a foot swap, a hand and foot on one hold, a smear, a tiptoe reach, a heel hook or a toe hook. The send card names it, and the crowd and **Show me how** talk you through it. Black rubber scuffs on bare wall mark where a climb needs a smear. The list is `MOVES`, and `SPECIAL` sets how many walls go looking for a rare one
 - **Menu** slides the title buttons away for a clear view of the wall, or brings them back (**up / down** on the keyboard or a controller)
@@ -116,7 +119,9 @@ In this order, because each step builds on the one before. Several steps come fr
    - Done: `node tools/compare-grades.js answers.txt` compares the answers (the form's spreadsheet, downloaded as CSV) with the game: wall by wall, and by lean, grade and tiredness
    - Next: at least five experienced climbers do it, then the weights in `gradeWall` are tuned, lean and tiredness first
    - Do not change the 20 walls (`PANEL`) while people are grading
-10. **Walls with two angles** (planned)
+10. **Walls with two angles** (ready-made ones are in the game)
+    - Done: the picture, the climbing, and grading that leans each move by the angle where his chest is. 26 walls, climbed by the bot both ways round, rested and tired
+    - Next: grades checked by climbers, new ones made while you play, and a Learn page. A kickboard is left out for now: lean is judged at the chest, so it would change nothing
     - What it is: the wall changes angle once, at a level fold. Three kinds first: a slab or vertical wall that kicks out to 20 to 45 degrees, a steep wall that eases to vertical above a lip, and a short vertical kickboard under a steep wall
     - What we know: gyms state angles from about 5 degrees of slab to 65 or 70 of overhang, and one gym design guide suggests 15 to 20% of the wall for 20 to 45 degrees. No source found says how high a fold sits or how common two-angle walls are, so those numbers will be our own estimates
     - Step 1, the data: `steep` stays the lower angle, and a wall may add `fold: {y, steep}` for the part above. One helper, `steepAt(lv, y)`, answers for any height. Walls without a fold must behave exactly as now, which the stored grades can prove
