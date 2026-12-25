@@ -8,6 +8,7 @@ A small bouldering demo with a ragdoll climber. Every wall is generated on the s
 - **Drag the hips** (or press **W A S D**) to shift body weight. Let go and they hold that lean until your next hand or foot lands
 - A foot that holds you back, because its leg is stretched out straight, gets a **yellow ring**. **Right-click** anywhere to let it go, even in the middle of a reach, or right-click either foot to take that one off. On a touchscreen, tap the ringed foot. `TAUT` sets how straight the leg has to be
 - On a touchscreen, one finger can hold the hips while another moves a hand or foot. Touching empty wall moves the hips too
+- **Jump** for a hold you cannot reach: hold **Space**, point at the hold, and let go when the bar is full. The hips sink while you hold, and the legs do the pushing, so low hips and good feet take you further. Right-click to call it off. On a touchscreen, hold **Jump** and slide your thumb to aim. The numbers are in `FLY` and `PUSH`
 - Let an arm hang to shake it out. Strength comes back quickly at first, then ever slower, and hard effort leaves you a little weaker for the rest of the climb. Straight arms and big holds tire you less. The numbers are in `REST` (recovery) and `PUMP` (how fast arms tire)
 - Keep at least **two points of contact** or you fall
 - Put both hands on the taped top hold to finish, then enjoy the celebration and your send card (click, **Enter** or **A** skips ahead)
@@ -42,6 +43,7 @@ A small bouldering demo with a ragdoll climber. Every wall is generated on the s
 - **Left stick** shifts body weight
 - Hold **LB / RB** for the left / right hand, **LT / RT** for the left / right foot. Aim with the **right stick** and let go to place it, with a little aim assist
 - **B** lets the stretched foot go
+- Hold **A** to charge a jump, aim with the **right stick**, let go to jump
 - **Start** pause, **Y** retry, **View** skip wall, **A** confirm, **D-pad** or left stick for menus
 
 Each move is rated against the best one available: Buff move, Good beta, Solid, Risky or Blunder.
@@ -86,7 +88,8 @@ In this order, because each step builds on the one before. Several steps come fr
    - Done: drop knees: automatic on long reaches with the feet set wide
    - Done: toe hooks: they stop the swing when you lean away from a good hold
    - Done: easier controls: skip a wall, change grade without the title screen, a pause menu in groups, and touch buttons for skip and menu
-   - Jumps to a hold, from about V3 up, with a charged jump: hold Space, sink the hips, release. Last because it is the hardest: the test climber has to learn to jump too
+   - Done: the charged jump: hold Space, sink the hips, release. Works on every wall
+   - Walls that need a jump, from about V3 up. Last because it is the hardest: the test climber has to learn to jump too
 7. **Practice drills**: quiet feet (place a foot once and do not move it), straight arms, flagging
    - Learn gains the beginner topics it still lacks: gripping too hard, flagging, quiet and precise feet, smearing, heel hooks, and climbing down on any big hold
 8. **Grades checked by real climbers**: experienced climbers grade about 20 walls without seeing ours, then the weights in `gradeWall` are tuned, lean and tiredness first
