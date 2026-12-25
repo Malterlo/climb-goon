@@ -1242,7 +1242,7 @@ class Ragdoll {
     return {x:J.x+(e.x-ax*SHIN-J.x)*t,y:J.y+(e.y-ay*SHIN-J.y)*t};
   }
   step(dt,sim){
-    const P=this.P,b=sim.b; this.twist=sim.state==='climb'?sim.twist:0; this.knee=sim.state==='climb'?sim.knee:null; this.off+=((sim.state==='climb'&&!sim.air&&sim.hang||0)-this.off)*Math.min(1,dt*7);      // off: how far the hips hang off the wall, for the shadow
+    const P=this.P,b=sim.b; this.twist=sim.state==='climb'?sim.twist:0; this.knee=sim.state==='climb'?sim.knee:null; this.off+=((sim.state==='climb'&&!sim.air&&sim.hang||0)-this.off)*Math.min(1,dt*3.5);      // off: how far the hips hang off the wall, for the shadow
     if(sim.state==='fall'&&!this.limp){ this.limp=true; this.ease=0; this.bones=[0,1,2,3].map(i=>{ const r=this.root(i),j=P[3+i*2],e=P[4+i*2]; return [hyp(j.x-r.x,j.y-r.y),hyp(e.x-j.x,e.y-j.y)]; }); }
     if(this.limp) this.ease=Math.min(1,this.ease+dt*3);        // foreshortened bones open out gradually
     P.forEach((p,n)=>{
@@ -2231,13 +2231,14 @@ function rock(h,col,bx,by,D,ls,lc,toy){
     if(far>=.4) for(let i=0,was=T;i<=n;i++){ const z=T*(1-i/n),f=(1-z/D)*R; if(at(X-bx*f,Y-by*f)>=z){ let lo=z,hi=was; for(let q=0;q<5;q++){ const M=(lo+hi)/2,f=(1-M/D)*R; if(at(X-bx*f,Y-by*f)>=M) lo=M; else hi=M; } const f=(1-lo/D)*R; px=X-bx*f; py=Y-by*f; hit=true; break; } was=z; }      // step down the line of sight until it meets the rock, then close in
     if(!hit) continue; const dx=of(GX,px,py),dy=of(GY,px,py),l=1/Math.sqrt(dx*dx+dy*dy+1),ao=of(O,px,py),lit=Math.max(0,(-.4*dx-up*dy+face)*l)*(.35+.65*ao),sp=toy?0:Math.max(0,(-.22*dx-.42*dy+.88)*l)**24*.16,L=(.33+.1*(dy*l)*ls+.1*l+.82*lit)*ao,q=(y*w+x)*4; for(let j=0;j<3;j++) im.data[q+j]=C[j]*L+255*Math.max(0,L-1)*.35+255*sp*ao+6; im.data[q+3]=255; }
   for(let y=1;y<g2-1;y++) for(let x=1,q=(y*w+1)*4+3,A=im.data;x<w-1;x++,q+=4) if(A[q]===255){ const gone=!A[q-4]+!A[q+4]+!A[q-w*4]+!A[q+w*4]; if(gone) A[q]=gone>1?110:185; }      // soften the outline
+  let hi=0,lo=0; for(let y=0;y<g2;y++) for(let x=0,q=y*w*4+3;x<w;x+=2,q+=8) if(im.data[q]){ lo=y; hi=hi||y; break; } o.top=hi/R-mh; o.foot=lo/R-mh;      // where the rock really starts and ends, for the tape
   k.putImageData(im,0,0); o.mw=mw; o.mh=mh; o.R=R; rocks.set(id,o); return o;
 }
 function solid(c,h,col,shadows){
   const D=DEEP[h.t]*(h.z||1),q=inRoom?rise(h.x,h.y,D):{x:h.x,y:h.y},bx=h.x-q.x,by=h.y-q.y,up=inRoom&&fold&&h.y<fold.y?fold:lean,ls=inRoom?up.s:0,lc=inRoom?up.c:1,mx=-bx*.42,my=-by*.42,o=rock(h,col,bx,by,D,ls,lc,style!=='real');
   c.save(); c.globalAlpha=1; c.translate(h.x+bx+mx,h.y+by+my); c.scale(.95,.95); c.translate(-h.x,-h.y); holdPath(c,h); c.restore(); c.save(); c.fillStyle='#2a1608';
   for(const [al,bl,X,Y] of [...shadows,[.55,11,1,2],[.85,4,.5,1],[.9,1.8,0,.4]]){ c.shadowColor=`rgba(24,11,4,${al})`; c.shadowBlur=bl*scale; c.shadowOffsetX=X*scale; c.shadowOffsetY=Y*(bl>12?fall:1)*scale; c.fill(); } c.shadowColor='transparent';      // the last three hug the outline: the contact with the wood
-  c.globalAlpha=1; c.imageSmoothingEnabled=true; c.imageSmoothingQuality='high'; c.drawImage(o,h.x+mx-o.mw,h.y+my-o.mh,o.width/o.R,o.height/o.R); c.restore(); return [mx,my];      // where its front is, for the bolt
+  c.globalAlpha=1; c.imageSmoothingEnabled=true; c.imageSmoothingQuality='high'; c.drawImage(o,h.x+mx-o.mw,h.y+my-o.mh,o.width/o.R,o.height/o.R); c.restore(); h.top=my+o.top; h.foot=my+o.foot; return [mx,my];      // where its front is, for the bolt
 }
 function paintHold(c,h,col,on){
   if(h.t==='v') return paintVolume(c,h,col,on);
@@ -2249,11 +2250,12 @@ function paintHold(c,h,col,on){
   if(h.t!=='c'){ c.fillStyle='rgba(10,8,6,.55)'; c.beginPath(); c.arc(h.x+mx,h.y+my+(h.t==='j'?6:0),h.t==='f'?2:3.4,0,7); c.fill(); }
   c.restore();
 }
-function tape(c,h,n){ // gym style tape: two strips at the start, or one under each of two start holds, a full bar under the top
-  const col='#ddd6c6',y=h.y+sizeOf(h)[1]+13; c.fillStyle=col; c.save(); c.shadowColor='rgba(0,0,0,.25)'; c.shadowBlur=3*scale; c.shadowOffsetY=scale;
-  if(n===2) for(const s of [-1,1]){ c.save(); c.translate(h.x+s*13,y); c.rotate(-s*.5); c.fillRect(-10,-3.5,20,7); c.restore(); }
-  else if(n===3){ c.translate(h.x,y); c.rotate(-.5); c.fillRect(-12,-3.5,24,7); }
-  else { c.fillRect(h.x-30,y-4,60,8); c.fillRect(h.x-30,y+8,60,8); } c.restore();
+const tapeSize=h=>clamp(Math.max(sizeOf(h)[0]/30,sizeOf(h)[1]/26),.6,1.5);
+function tape(c,h,n){ // gym style tape: two strips at the start, or one under each of two start holds, a full bar under the top. As big as the hold, just under where it ends
+  const k=tapeSize(h),y=h.y+(h.foot??sizeOf(h)[1])+7+5*k; c.save(); c.fillStyle='#ddd6c6'; c.shadowColor='rgba(0,0,0,.25)'; c.shadowBlur=3*scale; c.shadowOffsetY=scale; c.translate(h.x,y); c.scale(k,k);
+  if(n===2) for(const s of [-1,1]){ c.save(); c.translate(s*13,0); c.rotate(-s*.5); c.fillRect(-10,-3.5,20,7); c.restore(); }
+  else if(n===3){ c.rotate(-.5); c.fillRect(-12,-3.5,24,7); }
+  else { c.fillRect(-30,-4,60,8); c.fillRect(-30,8,60,8); } c.restore();
 }
 function smudge(c,x,y,w,h,a,rnd){ // chalk: soft overlapping dabs, dusty specks and a few dragged finger streaks
   for(let i=0;i<9;i++){ const X=x+(rnd()-.5)*w*1.2,Y=y+(rnd()-.5)*h*1.2,r=(.25+rnd()*.35)*Math.max(w,h),q=c.createRadialGradient(X,Y,0,X,Y,r); q.addColorStop(0,`rgba(255,253,248,${a*(.25+rnd()*.3)})`); q.addColorStop(1,'rgba(255,253,248,0)'); c.fillStyle=q; c.beginPath(); c.arc(X,Y,r,0,7); c.fill(); }
@@ -2311,7 +2313,7 @@ function paintWall(){
   for(let i=0;i<16;i++){ const x=x0+rnd()*(x1-x0),y=130+rnd()*530; smudge(c,x,y,24+rnd()*36,18+rnd()*26,.26,rnd); if(i%2) streaks(c,x-8,y,.32,rnd); }      // old slaps and slips
   marks.forEach(m=>oldMark(c,m)); light(.8); if(wall.fold) foldEdge(c,x0,x1);
   decoys.forEach(h=>{ paintHold(c,h,h.c,false); chalkHold(c,h,.2); }); sim.holds.forEach(h=>{ if(h.t==='w') return scuff(c,h); paintHold(c,h,sim.lv.color,true); chalkHold(c,h,.1); });
-  sim.holds.forEach((h,k)=>{ for(let n=1;n<=Math.min(LAYERS,wall.used[k]||0);n++) layer(c,h,n); }); { const [a,b]=sim.lv.start; if(a===b) tape(c,sim.holds[a],2); else for(const k of [a,b]) tape(c,sim.holds[k],3); if(sim.lv.open==='sit'){ const h=sim.holds[a],y=h.y-sizeOf(h)[1]-20; c.fillStyle='#ddd6c6'; c.fillRect(h.x-21,y-10,42,20); c.fillStyle='#2a221c'; c.font='400 14px Chunky,"Arial Black",Arial,sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText('SIT',h.x,y+1); } } tape(c,sim.holds[sim.lv.top],1);
+  sim.holds.forEach((h,k)=>{ for(let n=1;n<=Math.min(LAYERS,wall.used[k]||0);n++) layer(c,h,n); }); { const [a,b]=sim.lv.start; if(a===b) tape(c,sim.holds[a],2); else for(const k of [a,b]) tape(c,sim.holds[k],3); if(sim.lv.open==='sit'){ const h=sim.holds[a],k=clamp(tapeSize(h),.8,1.5),y=h.y+(h.top??-sizeOf(h)[1])-8-10*k; c.save(); c.translate(h.x,y); c.scale(k,k); c.fillStyle='#ddd6c6'; c.fillRect(-21,-10,42,20); c.fillStyle='#2a221c'; c.font='400 14px Chunky,"Arial Black",Arial,sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText('SIT',0,1); c.restore(); } } tape(c,sim.holds[sim.lv.top],1);
   let q=c.createLinearGradient(0,y0,0,745); light(.25); q.addColorStop(0,`rgba(15,12,10,${Math.max(0,.1+s*.25)})`); q.addColorStop(.75,'rgba(15,12,10,0)'); c.fillStyle=q; c.fillRect(x0,y0,x1-x0,H-y0);
   q=c.createRadialGradient(640,360,260,640,360,Math.max(760,(x1-x0)*.62)); q.addColorStop(0,'rgba(246,240,228,.1)'); q.addColorStop(.4,'rgba(0,0,0,0)'); q.addColorStop(1,'rgba(10,8,8,.62)'); c.fillStyle=q; c.fillRect(x0,y0,x1-x0,H-y0);
   q=c.createLinearGradient(0,690,0,745); q.addColorStop(0,'rgba(0,0,0,0)'); q.addColorStop(1,'rgba(0,0,0,.35)'); c.fillStyle=q; c.fillRect(x0,690,x1-x0,55);
@@ -2378,13 +2380,15 @@ function headLight(p,R){ // the head is a ball: bright toward the lamp, dark on 
 /* The climber is not painted on the wall: every joint is put where the eye sees it, at its own distance from the wood, and he is drawn there upright. Hands and
    feet are on the holds; the chest, the head and above all the hips hang out. u: 1 on the wall, fading to 0 as a fall takes him down to the mat. */
 const depthOf=n=>{ const H=doll.off; if(n<3) return [7+17*H,13+8*H,19+8*H][n]; const i=(n-3)>>1; return (n-3)%2?(planted(sim.limbs[i])?0:8):isHand(i)?9:6+6*H; };
-/* How big each part is drawn. Whatever hangs further off the wall is nearer the eye, so it grows: the hips most, hands and feet not at all. True sizes would
-   differ by a few percent, which nobody sees, so this is turned up (NEARER). It changes nothing but the picture. */
-const NEARER=.34, bigOf=n=>{ const H=doll.off,V=n<3?[H,.6*H,.55*H][n]:(n-3)%2?0:n>6?.7*H:.35*H; return .96+NEARER*V; };
-const hipSpot=()=>standsAt(doll.P[0].x,doll.P[0].y,depthOf(0),true);
+/* How big he is drawn. Whatever hangs further off the wall is nearer the eye, so it grows. The trunk and head grow as one piece, as tall as they are wide, so he
+   keeps his proportions; elbows and knees go halfway, and hands and feet stay on their holds. True sizes would differ by a few percent, which nobody sees, so
+   this is turned up (NEARER). It changes nothing but the picture. */
+const NEARER=.24, shareOf=n=>n<3?1:(n-3)%2?0:.5, bigOf=n=>.97+NEARER*doll.off*shareOf(n);
+const swell=(P,u=1)=>{ const b=(bigOf(0)-1)*u,[h,c]=P,x=h.x+(c.x-h.x)*.35,y=h.y+(c.y-h.y)*.35; P.forEach((p,n)=>{ const k=b*shareOf(n); p.x+=(p.x-x)*k; p.y+=(p.y-y)*k; }); };      // grows from the waist
+const hipSpot=()=>{ const Q=[0,1].map(n=>standsAt(doll.P[n].x,doll.P[n].y,depthOf(n),true)); swell(Q); return Q[0]; };
 function standOut(u,paint){
   const P=doll.P,k=1+(standsAt(P[1].x,P[1].y,depthOf(1),true).s-1)*u,flatFeet=doll.limp||!!party; g.save(); g.scale(k,k);
-  doll.P=P.map((p,n)=>{ const f=!flatFeet&&n>=8&&n%2===0?doll.feet[(n-8)/2]:{x:0,y:0},x=p.x+f.x,y=p.y+f.y,q=standsAt(x,y,depthOf(n),true); return {x:(x+(q.x-x)*u)/k-f.x,y:(y+(q.y-y)*u)/k-f.y,z:q.z*u/k,w:1+(bigOf(n)-1)*u}; });
+  doll.P=P.map((p,n)=>{ const f=!flatFeet&&n>=8&&n%2===0?doll.feet[(n-8)/2]:{x:0,y:0},x=p.x+f.x,y=p.y+f.y,q=standsAt(x,y,depthOf(n),true); return {x:(x+(q.x-x)*u)/k-f.x,y:(y+(q.y-y)*u)/k-f.y,z:q.z*u/k,w:1+(bigOf(n)-1)*u}; }); swell(doll.P,u);
   { const [h,c,q]=doll.P,{ux,uy}=(({x,y},b)=>{ const l=hyp(b.x-x,b.y-y)||1; return {ux:(b.x-x)/l,uy:(b.y-y)/l}; })(P[0],P[1]),L=hyp(c.x-h.x,c.y-h.y)||1,n=Math.max(25,31*L/TORSO),on=doll.limp?0:u;      // the neck carries on from the back, whatever the wall behind it does; the head may still sway
     q.x+=(c.x+(c.x-h.x)/L*n+(P[2].x-P[1].x-31*ux)/k-q.x)*on; q.y+=(c.y+(c.y-h.y)/L*n+(P[2].y-P[1].y-31*uy)/k-q.y)*on; }
   { const q=standsAt(P[1].x,P[1].y,depthOf(1),true); stage={k,lean:q.ns*u}; }

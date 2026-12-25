@@ -1,4 +1,4 @@
-// expects 14
+// expects 17
 try{ finders.length=0; mode='play'; words('',''); $('shelf').hidden=true; pollPad=()=>{}; fadeFn=null; fade=0; fadeDir=-1; const base=LEVELS.find(l=>l.steep>=0&&!l.jump&&!l.open),at=steep=>load({...JSON.parse(JSON.stringify(base)),steep});
 const down=steep=>{ at(steep); return rise(640,400,20).y-400; }; const [slab,flat,over]=[-.36,0,.9].map(down);
 ok('what sticks out hangs lower on an overhang, and stands higher on a slab',slab<-4&&Math.abs(flat)<2&&over>12,[slab,flat,over].map(v=>v.toFixed(1)));
@@ -10,6 +10,9 @@ for(const st of [-.36,0,.9]){ const P=look(st),d=[0,1].map(i=>{ const l=sim.limb
 { setStyle('real'); const h={t:'j',x:300,y:300,a:0,z:1,k:0},lum=(o,x,y)=>{ const d=o.getContext('2d').getImageData((x+o.mw)*o.R|0,(y+o.mh)*o.R|0,1,1).data; return d[3]<200?null:(d[0]+d[1]+d[2])/3; },o=rock(h,'#e0b020',0,-20,20,.7,.7,false);
 ok('a hold runs up to the wood on an overhang, with no hole in it',lum(o,0,-28)!==null&&lum(o,0,0)!==null&&lum(o,0,6)!==null&&lum(o,0,40)===null,[lum(o,0,-28),lum(o,0,0),lum(o,0,6)]); const f=rock({...h,t:'s'},'#e0b020',0,0,19,0,1,false); ok('it is round: bright above, dark below',lum(f,0,-14)>lum(f,0,20)+25,[lum(f,0,-14),lum(f,0,20)]);
 stage={k:1,lean:0}; let n=0; const was=endLight; const box=document.createElement('canvas').getContext('2d'); g=box; g.save(); try{ endLight({x:0,y:0,z:0},0,6,0,()=>{ n++; g.beginPath(); g.rect(-5,-5,10,10); }); }finally{ stage=null; g=g0; } ok('hands and shoes take the lamp',n===1); }
-{ at(.4); const size=H=>{ doll.off=H; let w=0; standOut(1,()=>w=doll.P.map(p=>p.w)); return w; },near=size(0),out1=size(1); ok('hanging out makes him bigger, the hips most',out1[0]>near[0]*1.25&&out1[1]>near[1]*1.1&&out1[0]>out1[1],[near[0],out1[0],out1[1]].map(v=>v.toFixed(2))); ok('but not his hands or feet',[4,6,8,10].every(n=>out1[n]===near[n])); }
+{ at(.4); const size=H=>{ doll.off=H; let q; standOut(1,()=>{ const P=doll.P; q={w:P.map(p=>p.w),tall:Math.hypot(P[0].x-P[1].x,P[0].y-P[1].y),neck:Math.hypot(P[2].x-P[1].x,P[2].y-P[1].y),ends:[4,6,8,10].map(n=>[P[n].x,P[n].y])}; }); return q; },a=size(0),b=size(1),wide=b.w[1]/a.w[1],tall=b.tall/a.tall;
+ok('hanging out makes him bigger',wide>1.18&&tall>1.15,[wide,tall].map(v=>v.toFixed(2))); ok('as tall as he is wide, so he keeps his proportions',Math.abs(wide-tall)<.08&&b.w[0]===b.w[1]&&b.w[0]===b.w[2]&&Math.abs(b.neck/a.neck-wide)<.1,(b.neck/a.neck).toFixed(2)); ok('but not his hands or feet',[4,6,8,10].every(n=>b.w[n]===a.w[n])); }
+{ at(.9); const f=(z,x)=>{ const h={t:'j',x,y:300,a:0,z,k:0}; inRoom=true; solid(document.createElement('canvas').getContext('2d'),h,'#e0b020',[]); inRoom=false; return h; },small=f(.7,300),big=f(1.4,500); ok('tape grows with its hold',tapeSize(big)>tapeSize(small)*1.6,[tapeSize(small),tapeSize(big)]);
+ok('and the edges of the rock are known',big.foot>8&&big.foot<40&&big.top<-20&&big.foot>small.foot,[small.foot,big.foot,big.top].map(v=>v.toFixed(1))); }
 }catch(e){out.push('ERROR '+e.stack)}
 document.body.innerHTML='<pre>'+out.join('\n')+'</pre>';
