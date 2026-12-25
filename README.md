@@ -12,7 +12,7 @@ A small bouldering demo with a ragdoll climber. Every wall is generated on the s
 - Keep at least **two points of contact** or you fall
 - Put both hands on the taped top hold to finish, then enjoy the celebration and your send card (click, **Enter** or **A** skips ahead)
 - Top a wall on your first try for a **flash**: the whole crowd rushes in
-- Pick a grade on the title screen: **V0, V2, V4 or V6** (keys 1 to 4)
+- Pick a grade on the title screen: **V0, V2, V4 or V6** (keys 1 to 4). While climbing, click the grade in the corner, press **C** or use the pause menu to change it. That starts a new run, and it asks first if you are partway through one
 - Reach high with a hand and the climber goes up on tiptoes, then stretches the shoulder. It costs grip: tiptoes can slip (they tremble first), soonest on small footholds and steep walls, and the other hand tires faster. A free leg swings out to balance
 - Feet grip differently on each hold. Jugs and big footholds are solid, small ones less so, and a sloper only holds while your hips are over it. A foot on a poor hold trembles before it slides off. While you move a foot, brighter outlines mean better footing. The numbers are in `FEET`
 - Blank wall works too. Let go of a foot below you to **smear**: it carries a little weight for a few seconds. Out to the side it **flags** for balance. Let go of a hand out to the side to **palm**, which steadies you but cannot be pulled on. Anywhere else the arm hangs and rests. A label shows which one you will get. Smears and palms fade as the wall leans, and the steepest walls allow neither
@@ -28,6 +28,8 @@ A small bouldering demo with a ragdoll climber. Every wall is generated on the s
 - Many walls have a **special move** you cannot avoid: a high step, a foot swap, a hand and foot on one hold, a smear, a tiptoe reach, a heel hook or a toe hook. The send card names it, and the crowd and **Show me how** talk you through it. Black rubber scuffs on bare wall mark where a climb needs a smear. The list is `MOVES`, and `SPECIAL` sets how many walls go looking for a rare one
 - **Menu** slides the title buttons away for a clear view of the wall, or brings them back (**up / down** on the keyboard or a controller)
 - Stuck? The crowd shouts what to do next
+- Do not like a wall? **K** (**View** on a controller, **Skip** on a touchscreen, or **Skip wall** in the pause menu) swaps it for a new one of the same grade, in the same spot in the run. It costs nothing and is not a send. The end card counts your skips. Spare walls are found in the background while you climb, in `stock`
+- On a touchscreen, **Menu** in the corner opens the pause menu
 - **R** retry, **M** mute everything, **N** music on or off (also in the pause menu), **Tab** pause
 - **Music and sound effects** are made by the game itself, so there are no sound files. A mellow groove loops while the tune on top is made up as it goes. The drums join in when you climb, the music goes muffled when an arm is nearly spent, and it drops out when you fall. Each type of hold sounds different. Loudness is in `MIX`, the chords in `CHORDS`, the effects in `FX`
 - **G** (or **Style** on the title screen and in the pause menu) switches between the cloth doll look and a realistic one
@@ -40,7 +42,7 @@ A small bouldering demo with a ragdoll climber. Every wall is generated on the s
 - **Left stick** shifts body weight
 - Hold **LB / RB** for the left / right hand, **LT / RT** for the left / right foot. Aim with the **right stick** and let go to place it, with a little aim assist
 - **B** lets the stretched foot go
-- **Start** pause, **Y** retry, **A** confirm, **D-pad** or left stick for menus
+- **Start** pause, **Y** retry, **View** skip wall, **A** confirm, **D-pad** or left stick for menus
 
 Each move is rated against the best one available: Buff move, Good beta, Solid, Risky or Blunder.
 
@@ -83,10 +85,7 @@ In this order, because each step builds on the one before. Several steps come fr
    - Done: foot release: the stretched foot is highlighted, and a right-click lets it go. Works on every wall, and the jump builds on it
    - Done: drop knees: automatic on long reaches with the feet set wide
    - Done: toe hooks: they stop the swing when you lean away from a good hold
-   - Next, before jumps, a round of easier controls. All of it works with mouse, keyboard, touch and controller, and fits small screens:
-     - Skip wall: a new wall of the same grade in the same spot in the run, from the pause menu, a key, or a small button on touch. No penalty and not a send; the end card counts skips. "Stuck?" offers it after a few failed tries. A spare wall is prepared in the background
-     - Change grade without the title screen: click the grade in the corner, or use the pause menu. The climb pauses, and it asks before ending a run you are partway through
-     - Pause menu in groups. Climb: Resume, Retry, Show me how, Skip wall, Change grade. Options: Hints, Music, Style. Other: Learn, Quit
+   - Done: easier controls: skip a wall, change grade without the title screen, a pause menu in groups, and touch buttons for skip and menu
    - Jumps to a hold, from about V3 up, with a charged jump: hold Space, sink the hips, release. Last because it is the hardest: the test climber has to learn to jump too
 7. **Practice drills**: quiet feet (place a foot once and do not move it), straight arms, flagging
    - Learn gains the beginner topics it still lacks: gripping too hard, flagging, quiet and precise feet, smearing, heel hooks, and climbing down on any big hold
