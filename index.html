@@ -1216,7 +1216,7 @@ const BEND={arm:[.62,-.62,.5],leg:[.8,.35,-.35], high:[.65,.8,-.6], drop:[-1,-1.
 const PERCH={w:0,v:11,j:11,c:6,s:15,r:20,l:20,f:6};               // how far above the middle of a hold the toe stands
 class Ragdoll {
   constructor(sim){
-    this.P=[]; this.way=[]; this.fore=[0,0]; this.feet=[2,3].map(()=>({on:0,x:0,y:0,turn:0,heel:0,toe:0})); this.limp=false; this.hit=0; const b=sim.b,add=(x,y)=>this.P.push({x,y,px:x,py:y});
+    this.P=[]; this.way=[]; this.fore=[0,0]; this.off=0; this.feet=[2,3].map(()=>({on:0,x:0,y:0,turn:0,heel:0,toe:0})); this.limp=false; this.hit=0; const b=sim.b,add=(x,y)=>this.P.push({x,y,px:x,py:y});
     const s=Math.sin(b.th),c=Math.cos(b.th); add(b.x,b.y); add(b.x+s*TORSO,b.y-c*TORSO); add(b.x+s*(TORSO+31),b.y-c*(TORSO+31));
     sim.limbs.forEach(l=>{ const r=root(b,l.i); add((r.x+l.x)/2+side(l.i)*24,(r.y+l.y)/2); add(l.x,l.y); });
   }
@@ -1233,7 +1233,7 @@ class Ragdoll {
     return {x:J.x+(e.x-ax*SHIN-J.x)*t,y:J.y+(e.y-ay*SHIN-J.y)*t};
   }
   step(dt,sim){
-    const P=this.P,b=sim.b; this.twist=sim.state==='climb'?sim.twist:0; this.knee=sim.state==='climb'?sim.knee:null;
+    const P=this.P,b=sim.b; this.twist=sim.state==='climb'?sim.twist:0; this.knee=sim.state==='climb'?sim.knee:null; this.off+=((sim.state==='climb'&&!sim.air&&sim.hang||0)-this.off)*Math.min(1,dt*7);      // off: how far the hips hang off the wall, for the shadow
     if(sim.state==='fall'&&!this.limp){ this.limp=true; this.ease=0; this.bones=[0,1,2,3].map(i=>{ const r=this.root(i),j=P[3+i*2],e=P[4+i*2]; return [hyp(j.x-r.x,j.y-r.y),hyp(e.x-j.x,e.y-j.y)]; }); }
     if(this.limp) this.ease=Math.min(1,this.ease+dt*3);        // foreshortened bones open out gradually
     P.forEach((p,n)=>{
@@ -1618,7 +1618,7 @@ const LEARN={
     ['Let a foot go','If one leg is stretched out straight and you still cannot reach, that foot may be holding you back. Put your weight on the other foot, let the stretched one come off, and use the loose leg for balance. Then find it a closer foothold, because your arms work harder while it hangs.'],
     ['Sit start','Some climbs begin sitting on the mat, with your hands and feet already on the start holds. Sit close to the wall, set your feet, and keep your arms long. Then push with your legs as you pull, so you lift off under control. Do not push off the mat with a hand or foot. Rules differ a little between gyms, so ask at yours. Here the tape says SIT, and sitting back down ends the try.'],
     ['Jump','Some holds are too far to reach, so climbers jump for them. It is called a dyno. Drop your hips low, then push up hard with your legs. Do not start by pulling with your arms. Keep your hips close to the wall, look at the hold and commit. Once you have it, stay tight until you stop swinging. Here, hold SPACE and pull the mouse back like a slingshot: further back is a stronger jump. Let go, then click a hold as you pass it, best near the top of the flight. On a touchscreen, hold Jump, slide your thumb back, lift it, then tap a hold. On a controller, hold A and pull back the left stick, let go of A, then aim with the right stick and press A. In the gym, warm up first, learn to fall before you try one, check that the mat is clear, and start low down with a big hold.'],
-    ['Hips close','When your foot is right under you, a bent knee points at the wall and pushes your hips out, so your arms carry more. Stand up on a straight leg, open your knees to the side, or place your feet wider. On slabs it matters less.'],
+    ['Hips close','When your foot is right under you, a bent knee points at the wall and pushes your hips out, so your arms carry more. Stand up on a straight leg, open your knees to the side, or place your feet wider. On slabs it matters less. Here, watch the shadow: it slides away as the hips come out.'],
     ['Drop knee','On a steep wall, with a foothold out to each side, stand on the outside edge of one shoe and turn that knee in and down. Your hip comes close to the wall, your arm can stay straight, and you reach further. Keep pushing with the other foot. Here it happens by itself when a hand reaches far and both feet are set wide. In the gym, ease into it and never jerk or force it, because it twists the knee. Come out of it at the first pain, and get help if it pops or swells.'],
     ['Heel hook','On a steep wall, put your heel on a good hold out to the side, about hip height or higher, and pull with the back of your leg. It takes weight off your arms. Here it happens by itself when a foot lands on such a hold. In the gym, warm up first and build up slowly, because heel hooks can hurt the knee and hamstring. Know how you will get the heel off, and stop if anything hurts.'],
     ['Swap feet','To trade feet on a small hold, make room for the second foot, bring it in close, then ease the first one off. Keep some weight on your hands while you switch.'],
@@ -2244,18 +2244,18 @@ let flat=false;
 /* Soft shadows. The light is up and to the left. Whatever touches the wall has its shadow right behind
    it; the further a part hangs off the wall, the further its shadow slides away and blurs. */
 const shFar=document.createElement('canvas'), SHADE='#1d0f05';
-function softShadow(paint,dx,dy,a){
+function softShadow(paint,dx,dy,a,soft=1){
   /* The outline is drawn at half size in a patch around the climber, then blurred properly: canvas shadows are a
      true Gaussian in every browser. The outline itself is parked out of sight so that only its blur lands. */
   const out=g,k=shCv.getContext('2d'),Z=scale/2,P=doll.P,far=party||sim.state==='fall',xs=P.map(p=>p.x),ys=P.map(p=>p.y),c=P[0]; const X0=far?c.x-280:Math.min(...xs)-50,Y0=far?c.y-280:Math.min(...ys)-50,X1=far?c.x+280:Math.max(...xs)+110,Y1=far?c.y+280:Math.max(...ys)+120;
   const qx=Math.floor(X0*Z+ox/2),qy=Math.floor(Y0*Z+oy/2),w=Math.ceil((X1-X0)*Z/2)*2,h=Math.ceil((Y1-Y0)*Z/2)*2; if(shCv.width<w||shCv.height<h){ for(const [t,m] of [[shCv,1],[shFar,2]]){ t.width=Math.ceil(Math.max(w,shCv.width)/m)+2; t.height=Math.ceil(Math.max(h,shCv.height)/m)+2; } }
   k.setTransform(1,0,0,1,0,0); k.clearRect(0,0,w+2,h+2); k.setTransform(Z,0,0,Z,ox/2-qx,oy/2-qy); g=k; paint(); g=out;
   const f=shFar.getContext('2d'),z=Z/2; f.clearRect(0,0,w/2+2,h/2+2);                 // a blur holds no fine detail, so both are made at half the size again
-  for(const [al,bl,o] of [[a,26,1],[a*.75,7,0]]){ f.save(); f.shadowColor=SHADE; f.globalAlpha=al; f.shadowBlur=bl*z; f.shadowOffsetX=w*2+dx*o*z; f.shadowOffsetY=dy*o*z; f.drawImage(shCv,0,0,w,h,-w*2,0,w/2,h/2); f.restore(); }
+  for(const [al,bl,o] of [[a,26*soft,1],[a*.75,7*soft,0]]){ f.save(); f.shadowColor=SHADE; f.globalAlpha=al; f.shadowBlur=bl*z; f.shadowOffsetX=w*2+dx*o*z; f.shadowOffsetY=dy*o*z; f.drawImage(shCv,0,0,w,h,-w*2,0,w/2,h/2); f.restore(); }
   g.save(); g.setTransform(1,0,0,1,0,0); g.imageSmoothingEnabled=true; g.imageSmoothingQuality='high'; g.drawImage(shFar,0,0,w/2,h/2,qx*2,qy*2,w*2,h*2); g.restore();
 }
-function withDepth(dx,dy,paint){                      // draws the doll with every point slid by how far it is off the wall
-  const P=doll.P, on=i=>planted(sim.limbs[i]), off=n=>n<2?1:n===2?1.2:(n-3)%2?(on((n-3)>>1)?.12:.6):(on((n-3)>>1)?.62:.8);
+function withDepth(dx,dy,paint){                      // draws the doll with every point slid by how far it is off the wall. Hips held out by a bent leg slide furthest
+  const P=doll.P, on=i=>planted(sim.limbs[i]), H=doll.off,off=n=>n===0?1+1.3*H:n===1?1+.7*H:n===2?1.2+.6*H:(n-3)%2?(on((n-3)>>1)?.12:.6):(on((n-3)>>1)?.62+(n>6?.3*H:.2*H):.8);
   doll.P=P.map((q,n)=>({x:q.x+dx*off(n),y:q.y+dy*off(n)})); try{ paint(); } finally{ doll.P=P; }
 }
 let poolCv=null; function pool(x,y,rx,ry,a){                         // soft round shadow, from one picture
@@ -2541,7 +2541,7 @@ function draw(){
   if(spot&&sim.state==='climb'){ holdPath(g,spot.h); g.lineWidth=4; g.strokeStyle=`rgba(255,255,255,${Math.sin(Math.min(1,spot.t/2.2)*Math.PI)*.9})`; g.stroke(); }
   // cast shadow: drawn small then enlarged, which softens it. Steeper wall, further shadow.
   if(!down){
-  { const s=sim.lv.steep,dx=12+s*18,dy=19+s*30; softShadow(()=>withDepth(dx,dy,()=>drawDoll(true)),dx*.3,dy*.3,.42-s*.06); }
+  { const s=sim.lv.steep,dx=12+s*18,dy=19+s*30; softShadow(()=>withDepth(dx,dy,()=>drawDoll(true)),dx*.3,dy*.3,.42-s*.06-.05*doll.off,1+.6*doll.off); }
   drawDoll(false);
   if(mode==='play'&&!watching&&sim.state==='climb'){ // the hips can be dragged too
     const held=hip&&hip.id!==null,a=held?.95:sim.drag<0&&aim(mouse)==='hips'?.8:keyHint*(.4+.35*Math.sin(sim.t*3.5)),q=doll.P[0]; if(a>.02){ g.lineWidth=2.5; g.strokeStyle=`rgba(255,255,255,${a})`; g.beginPath(); g.arc(q.x,q.y,25,0,7); g.stroke(); }

@@ -98,6 +98,7 @@ In this order, because each step builds on the one before. Several steps come fr
    - Done: knees point forward when the foot is under the body, and the thigh and shin overlap. With the feet wide they still open to the side (`ahead`)
    - Done: legs fold tighter, for deeper squats, and a foot can step a little above the hips (`FOLD`, `HIGH`)
    - Done: hips further from the wall cost more grip, up to about a fifth, except on slabs (`HIPS`, `hipsOut`). The solver and the grades count it too
+   - Done: the shadow shows it: it slides away and softens as the hips come out
    - Done: every ready-made wall rechecked and regraded, and those that no longer worked replaced
    - Done: 20 new grading walls as set B, six of them steep
 9. **Grades checked by real climbers** (ready: send climbers the link)
