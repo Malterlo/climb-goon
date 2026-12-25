@@ -18,7 +18,7 @@ A small bouldering demo with a ragdoll climber. Every wall is generated on the s
 - Every wall is graded after it is built, mostly from its hardest move (harder the more the wall leans), plus a little for how tiring it is. Poor handholds, long reaches, pulling, poor footing, balance and bunched-up positions all count. Take it as give or take one grade. V0 walls are all jugs. The icons in the corner show the grade, the lean, the hold at the crux and how tiring it is. Your send card names the crux. The grades are an estimate; the weights are in `WEIGH` and `gradeWall`, ready to tune against real climbers
 - Holds of one type differ in **size and slope**: a big friendly sloper can be easier than a small sloping jug. You can see it on the hold, its name says so, and it counts for hands, feet and the grade. The numbers are in `goodness`
 - **Lean** does not follow the grade closely. An easy wall can overhang on big holds, and a hard one can be close to vertical. The spread is in `tiltFor`
-- About half the walls **start** another way than both hands on one big hold: a hold for each hand (one strip of tape under each), both hands on a sidepull with your feet off to the side, or both hands on a poor hold. Your arms do not tire until your first move. The list is `OPENINGS`, and `STARTS` sets how many
+- About half the walls **start** another way than both hands on one big hold: a hold for each hand (one strip of tape under each), both hands on a sidepull with your feet off to the side, both hands on a poor hold, or a **sit start** on walls that lean toward you, from about V2: sitting on the mat, hands and feet on low holds, with SIT on the tape. Once you are off the mat, pushing back down onto it ends the try. Your arms do not tire until your first move. The list is `OPENINGS`, and `STARTS` sets how many
 - **Heel hooks**: on a wall that leans toward you, put a foot on a good hold out to the side at about hip height, and the heel hooks over it. The leg pulls, which takes weight off your arms. Climb too far above it and it stops being a hook. Small foot chips are too small to hook. The numbers are in `HOOK` and `heelGrip`
 - About one new wall in four has a **volume**, a big faceted shape in your colour. Stand on its top edge, or press a foot or palm against its sides, which works even on steep walls. Other holds keep clear of it. `VOLUMES` sets how many
 - About one wall in four is a **slab**, 6 to 20 degrees back from vertical, at any grade. Small footholds slide sooner there if your hips are off to one side. Slabs are graded on footing, balance, reach and holds, in `hardest`. Change how often they come up with `SLABS`
@@ -74,8 +74,8 @@ In this order, because each step builds on the one before. Several steps come fr
    - Show a grade as an estimate, give or take one. Climbers grading the same board problem match exactly less than half the time
 6. **Steep wall and dynamic moves**
    - Done: heel hooks: the leg pulls and takes weight off the arms
+   - Done: sit starts: a new body position, on steep walls
    - Drop knees, then toe hooks
-   - Sit starts: a new body position, most common on steep walls
    - Jumps to a hold, from about V3 up
 7. **Practice drills**: quiet feet (place a foot once and do not move it), straight arms, flagging
    - Learn gains the beginner topics it still lacks: gripping too hard, flagging, quiet and precise feet, smearing, heel hooks, and climbing down on any big hold

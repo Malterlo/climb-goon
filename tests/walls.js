@@ -8,6 +8,8 @@ LEVELS.forEach((l,i)=>{ if(!climbable(l)) no('ready-made wall cannot be climbed'
 while(Date.now()<end){
   const w=makeWall(Math.max(.2,g-.65)+Math.random()*(g+.65-Math.max(.2,g-.65)),undefined,{slab:turn++%2>0}); if(!w.tries){ late++; continue; } n++; if(w.steep<0) slabs++; else lean.push(Math.round(w.steep*50));
   { const V=w.holds.findIndex(h=>h[0]==='v'); if(V>=0){ vols++; if(w.holds.some((h,k)=>k!==V&&onVolume(w.holds[V],h[1],h[2],10))||w.others.some(h=>onVolume(w.holds[V],h[1],h[2],15))) no('a hold on top of a volume',w.seed); } }
+  if(w.open==='sit'&&!settles(w)) no('a sit start that does not stay sitting',w.seed);
+  if(w.open==='sit'&&w.steep<.1) no('a sit start on a wall that does not lean',w.seed);
   opens[w.open||'plain']=(opens[w.open||'plain']||0)+1; if(!settles(w)) no('slides off the start',w.seed); if((w.start[0]!==w.start[1])!==(w.open==='split')) no('wrong kind of start',w.seed);
   if(w.holds.some(h=>h[4]&&(h[4]<.5||h[4]>1.5)||Math.abs(h[5]||0)>1)) no('a hold of impossible size or slope',w.seed); if(new Set(w.holds.filter(h=>h[0]!=='f'&&h[0]!=='w').map(h=>h[4]+' '+h[5])).size<2) no('every hold is the same size and slope',w.seed);
   if(!climbable(w)||!climbable(w,false,1.2)) no('cannot be climbed',w.seed);
