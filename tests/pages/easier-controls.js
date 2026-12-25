@@ -1,10 +1,10 @@
-// expects 34
+// expects 35
 try{ const key=(k,o={})=>{ const e=new KeyboardEvent('keydown',{key:k,cancelable:true,bubbles:true,...o}); document.activeElement.dispatchEvent(e); if(k==='Enter'&&!e.defaultPrevented&&document.activeElement.tagName==='BUTTON') document.activeElement.click(); }, go=n=>{ for(let i=0;i<n;i++) if(!paused) tick(1/120); };
 // stands in for the background threads: answers only when told to
 finders.length=0; for(const k in asked) delete asked[k]; for(const k in ready) delete ready[k]; const q=[],w={jobs:0,postMessage:m=>q.push(m)}; finders.push(w);
 const answer=()=>{ while(q.length){ const [k,v,a]=q.shift(),set=LEVELS.filter(l=>Math.round(l.v/2)===Math.round(v/2)),lv={...spare(set,a),others:[],made:k,v,D:new Int8Array(1),T:[]}; lv.shape=Object.keys(SHAPES).find(x=>!a.not.includes(x)); w.jobs--; ready[k]=lv; lv.rule=asked[k]; delete asked[k]; prepare(k); } };
 const chart0=chart; chart=l=>l; paintWall=()=>{}; hint=()=>null; grade=1; const settle=()=>{ go(90); if(fadeFn){ answer(); go(90); } fade=0; };
-toTitle(); answer(); newRun(1); settle(); ok('a run starts',mode==='play'&&lvl===0&&!fadeFn); ok('the next wall is found first, then the spare',q[0][0]==='1.1'&&q[1][0]==='1.0',q.map(m=>m[0]).join()); answer();
+toTitle(); answer(); newRun(1); settle(); ok('a run starts',mode==='play'&&lvl===0&&!fadeFn); ok('the next wall is found first, then the spare',[...q.map(m=>m[0]),...line].join().startsWith('1.1,1.0'),[...q.map(m=>m[0]),...line].join()); ok('one search at a time while climbing',q.length===1&&line.length>0); answer();
 // skip
 begin(2); answer(); const W=wall; sim.moved=true; retry(); totals.flashes=1; key('k'); ok('K skips',!!fadeFn); go(60); ok('at once, to a wall found for it',wall!==W&&/^1\./.test(wall.made)&&mode==='play',wall.made); ok('same grade, same spot, fresh try',grade===1&&lvl===2&&attempts===1); ok('no penalty and no send',totals.walls===0&&totals.attempts===0&&totals.flashes===1&&totals.skips===1); ok('a new spare is on its way',!!asked['1.2']||!!ready['1.2'],Object.keys(asked)); settle(); answer();
 const W2=wall; pause(true); menu.find(b=>b.dataset.do==='skip').click(); settle(); ok('from the pause menu',wall!==W2&&!paused&&totals.skips===2); answer(); const W3=wall; B(8,1); run(1); B(8,0); settle(); ok('View on a controller',wall!==W3&&totals.skips===3); answer();

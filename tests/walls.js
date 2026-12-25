@@ -1,11 +1,11 @@
-// Makes new walls for about 25 seconds (45 for V6, which are slow to find) and checks each one. Run: node tests/walls.js 0   (or 2, 4, 6)
+// Makes new walls for about 25 seconds (45 for V6, which are slow to find) and checks each one. The V0 run also checks the ready-made ones. Run: node tests/walls.js 0   (or 2, 4, 6)
 const fs=require('fs'),path=require('path'),html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
 const cut=html.slice(html.indexOf('/* ============ SPARE'),html.indexOf('/* ============ RAGDOLL'));
 const check=`
-const g=+process.argv[2]||0,end=Date.now()+(g>4?45000:25000),bad={},routes=w=>new Set(w.others.map(h=>h[4])).size; let n=0,late=0,most=0,slabs=0,turn=0; const lean=[],opens={}; let vols=0;
+const g=+process.argv[2]||0,bad={},routes=w=>new Set(w.others.map(h=>h[4])).size; let n=0,late=0,most=0,slabs=0,turn=0; const lean=[],opens={}; let vols=0;
 const no=(what,seed)=>{ (bad[what]=bad[what]||[]).push(seed); };
-LEVELS.forEach((l,i)=>{ if(!climbable(l)) no('ready-made wall cannot be climbed',i); if(new Set(neighbours(l,.4).map(h=>h[4])).size<2) no('ready-made wall has too few other routes',i); });
-while(Date.now()<end){
+if(g===0) LEVELS.forEach((l,i)=>{ if(!climbable(l)) no('ready-made wall cannot be climbed',i); if(new Set(neighbours(l,.4).map(h=>h[4])).size<2) no('ready-made wall has too few other routes',i); });
+const end=Date.now()+(g>4?45000:25000); while(Date.now()<end){      // the clock starts after the ready-made ones, which only the V0 run checks
   const w=makeWall(Math.max(.2,g-.65)+Math.random()*(g+.65-Math.max(.2,g-.65)),undefined,{slab:turn++%2>0}); if(!w.tries){ late++; continue; } n++; if(w.steep<0) slabs++; else lean.push(Math.round(w.steep*50));
   { const V=w.holds.findIndex(h=>h[0]==='v'); if(V>=0){ vols++; if(w.holds.some((h,k)=>k!==V&&onVolume(w.holds[V],h[1],h[2],10))||w.others.some(h=>onVolume(w.holds[V],h[1],h[2],15))) no('a hold on top of a volume',w.seed); } }
   if(w.open==='sit'&&!settles(w)) no('a sit start that does not stay sitting',w.seed);

@@ -19,7 +19,7 @@ A small bouldering demo with a ragdoll climber. Every wall is generated on the s
 - Blank wall works too. Let go of a foot below you to **smear**: it carries a little weight for a few seconds. Out to the side it **flags** for balance. Let go of a hand out to the side to **palm**, which steadies you but cannot be pulled on. Anywhere else the arm hangs and rests. A label shows which one you will get. Smears and palms fade as the wall leans, and the steepest walls allow neither
 - Every wall is graded after it is built, mostly from its hardest move (harder the more the wall leans), plus a little for how tiring it is. Poor handholds, long reaches, pulling, poor footing, balance and bunched-up positions all count. Take it as give or take one grade. V0 walls are all jugs. The icons in the corner show the grade, the lean, the hold at the crux and how tiring it is. Your send card names the crux. The grades are an estimate; the weights are in `WEIGH` and `gradeWall`, ready to tune against real climbers
 - Holds of one type differ in **size and slope**: a big friendly sloper can be easier than a small sloping jug. You can see it on the hold, its name says so, and it counts for hands, feet and the grade. The numbers are in `goodness`
-- **Lean** does not follow the grade closely. An easy wall can overhang on big holds, and a hard one can be close to vertical. The spread is in `tiltFor`
+- **Lean** does not follow the grade closely. An easy wall can overhang on big holds, and a hard one can be close to vertical. The spread is in `tiltFor`. On top of that, three in ten of the walls that are not slabs lean **35 to 45 degrees**, the same share at every grade (`STEEPS`, `STEEP`). The easy ones get bigger holds (`biggest`, `smallest`), and the hard ones are shorter (`SHORT`)
 - About half the walls **start** another way than both hands on one big hold: a hold for each hand (one strip of tape under each), both hands on a sidepull with your feet off to the side, both hands on a poor hold, or a **sit start** on walls that lean toward you, from about V2: sitting on the mat, hands and feet on low holds, with SIT on the tape. Once you are off the mat, pushing back down onto it ends the try. Your arms do not tire until your first move. The list is `OPENINGS`, and `STARTS` sets how many
 - **Heel hooks**: on a wall that leans toward you, put a foot on a good hold out to the side at about hip height, and the heel hooks over it. The leg pulls, which takes weight off your arms. Climb too far above it and it stops being a hook. Small foot chips are too small to hook. The numbers are in `HOOK` and `heelGrip`
 - **Toe hooks**: on a wall that leans toward you, stand on a good hold low and off to one side, then lean and reach the other way. The toes hook it by themselves, the leg pulls, and it stops you swinging off, so you can lean out further. Get back in balance and it lets go. It also takes some weight off your arms. Small foot chips cannot be hooked. Some walls from about V2 need one. The numbers are in `TOES`, `PULLS` and `toeGrip`
@@ -54,7 +54,7 @@ The title, closing message and grades and number of walls are in `CLUB` near the
 
 ## Roadmap
 
-In this order, because each step builds on the one before. Several steps come from checking the game against studies, setters' guides and coaches. No source gives wall angle, hold size or move length for each grade, so those numbers stay our own estimates until step 8.
+In this order, because each step builds on the one before. Several steps come from checking the game against studies, setters' guides and coaches. No source gives wall angle, hold size or move length for each grade, so those numbers stay our own estimates until step 9.
 
 1. **Good feet** (done)
    - The climber stands on the toe of the shoe, never the middle of the foot, and the heel turns as the hips move
@@ -94,8 +94,29 @@ In this order, because each step builds on the one before. Several steps come fr
 7. **Practice drills** (done)
    - Quiet feet (place a foot once and do not move it), straight arms, flagging, each with a count and a climber who shows it
    - Learn has the beginner topics it lacked: gripping too hard, flagging, quiet and precise feet, and climbing down on any big hold
-8. **Grades checked by real climbers** (under way)
+8. **Realism, before anyone grades** (agreed, next)
+   - Knees point forward when the foot is under the body, and the thigh and shin overlap
+   - Legs fold tighter, for deeper squats and higher steps
+   - Hips further from the wall cost more grip
+   - Recheck and regrade every ready-made wall
+   - Pick 20 new grading walls as set B, with steep ones included, then send climbers the link
+9. **Grades checked by real climbers** (page ready, waits for step 8)
    - Done: a grading page. Send climbers the link with `#grade` at the end: https://malterlo.github.io/climb-goon/#grade. Everyone climbs the same 20 walls in the same mixed order, without seeing the game's grade, and picks their own. When they finish, their answers go to the Google Form in `FORM` by themselves, and only its owner can read them. If that fails there is a text to copy, and it is tried again next time. Several people can share one device
    - Done: `node tools/compare-grades.js answers.txt` compares the answers (the form's spreadsheet, downloaded as CSV) with the game: wall by wall, and by lean, grade and tiredness
-   - Next: at least five experienced climbers do it, then the weights in `gradeWall` are tuned, lean and tiredness first
+   - Next, once set B is in: at least five experienced climbers do it, then the weights in `gradeWall` are tuned, lean and tiredness first
    - Do not change the 20 walls (`PANEL`) while people are grading
+10. **Walls with two angles** (planned)
+    - What it is: the wall changes angle once, at a level fold. Three kinds first: a slab or vertical wall that kicks out to 20 to 45 degrees, a steep wall that eases to vertical above a lip, and a short vertical kickboard under a steep wall
+    - What we know: gyms state angles from about 5 degrees of slab to 65 or 70 of overhang, and one gym design guide suggests 15 to 20% of the wall for 20 to 45 degrees. No source found says how high a fold sits or how common two-angle walls are, so those numbers will be our own estimates
+    - Step 1, the data: `steep` stays the lower angle, and a wall may add `fold: {y, steep}` for the part above. One helper, `steepAt(lv, y)`, answers for any height. Walls without a fold must behave exactly as now, which the stored grades can prove
+    - Step 2, the climbing: each hand and foot uses the lean where it is, and the body uses the lean at the hips. Feet under a lip hold less, and smearing works only on the flatter part. No holds right on the fold
+    - Step 3, the picture: two flat panels that meet at the fold, a lit or shaded edge between them, and `project` and `unproject` split at the fold, so clicks land where they look. The climber is drawn on one flat sheet today, so bending over the fold is the hard part. Build this first as a rough trial, and check the framerate before going on
+    - Step 4, the walls: a planned line that crosses the fold, with the hardest move near it. `gradeWall` leans each move by its own angle. Ready-made ones for every grade, then about one new wall in six
+    - Step 5, teaching: a corner icon with both angles, a Learn page on getting over a lip (feet high, hips in, push down), checked against coaches first
+    - Before step 4 is graded, the 20 walls of step 9 should have their answers, because the weights will move
+
+### Later ideas
+
+- **Controller**: left stick only, snapping to holds. It does not affect grades, so it can be done any time
+- **Looks**: clothes, hair, skin and body shapes, with one height for everyone
+- **Multiplayer**: shared wall links, then ghosts, live versus on Cloudflare, and leaderboards
