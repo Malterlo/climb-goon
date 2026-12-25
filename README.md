@@ -89,7 +89,7 @@ In this order, because each step builds on the one before. Several steps come fr
    - Done: toe hooks: they stop the swing when you lean away from a good hold
    - Done: easier controls: skip a wall, change grade without the title screen, a pause menu in groups, and touch buttons for skip and menu
    - Done: the slingshot jump: hold Space, pull back, let go, grab a hold in slow motion. Works on every wall
-   - Walls that need a jump, from about V3 up. Last because it is the hardest: the test climber has to learn to jump too
+   - Done: walls that need a jump, from about V3 up. A gap too far to reach, footholds to land on, and room for a careless aim. The test climber jumps too, so each one is proven
 7. **Practice drills**: quiet feet (place a foot once and do not move it), straight arms, flagging
    - Learn gains the beginner topics it still lacks: gripping too hard, flagging, quiet and precise feet, smearing, heel hooks, and climbing down on any big hold
 8. **Grades checked by real climbers**: experienced climbers grade about 20 walls without seeing ours, then the weights in `gradeWall` are tuned, lean and tiredness first
