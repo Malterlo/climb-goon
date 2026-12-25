@@ -8,7 +8,7 @@ A small bouldering demo with a ragdoll climber. Every wall is generated on the s
 - **Drag the hips** (or press **W A S D**) to shift body weight. Let go and they hold that lean until your next hand or foot lands
 - A foot that holds you back, because its leg is stretched out straight, gets a **yellow ring**. **Right-click** anywhere to let it go, even in the middle of a reach, or right-click either foot to take that one off. On a touchscreen, tap the ringed foot. `TAUT` sets how straight the leg has to be
 - On a touchscreen, one finger can hold the hips while another moves a hand or foot. Touching empty wall moves the hips too
-- **Jump** like a slingshot: hold **Space**, pull the mouse back, let go. The further you pull, the harder he jumps, and poor feet or tired arms weaken it. Time slows in the air: **click a hold** as you pass it, best near the top of the flight, where the catch costs the least. Miss it and you fall. After the catch, the feet swing back onto the wall by themselves. Right-click while pulling calls it off. On a touchscreen, hold **Jump**, slide your thumb back, lift it, then tap a hold. The numbers are `KICK`, `FLY` and `SLOW`
+- **Jump** like a slingshot: hold **Space**, pull the mouse back, let go. The further you pull, the harder he jumps, and poor feet or tired arms weaken it. A poor handhold to push from takes a little off too, up to about a tenth of the height (`LOOSE`, `FIRM`). Time slows in the air: **click a hold** as you pass it, best near the top of the flight, where the catch costs the least. Miss it and you fall. After the catch, the feet swing back onto the wall by themselves. Right-click while pulling calls it off. On a touchscreen, hold **Jump**, slide your thumb back, lift it, then tap a hold. The numbers are `KICK`, `FLY` and `SLOW`
 - Let an arm hang to shake it out. Strength comes back quickly at first, then ever slower, and hard effort leaves you a little weaker for the rest of the climb. Straight arms and big holds tire you less. The numbers are in `REST` (recovery) and `PUMP` (how fast arms tire)
 - Keep at least **two points of contact** or you fall
 - Put both hands on the taped top hold to finish, then enjoy the celebration and your send card (click, **Enter** or **A** skips ahead)
@@ -36,6 +36,7 @@ A small bouldering demo with a ragdoll climber. Every wall is generated on the s
 - **G** (or **Style** on the title screen and in the pause menu) switches between the cloth doll look and a realistic one
 - **T** (or **Hints** in the pause menu) turns hints on or off: hold names, prompts and advice from the crowd
 - **V** (**X** on a controller, or **Show me how** in the pause menu) shows the wall being climbed, with a caption for every move, then gives it back to you. The climber stands up on slabs and vertical walls and rises into each reach, as far as the wall allows (`standing`). Watching first still counts as a flash
+- **Drills** (on the title screen, in the pause menu, **P**, or **Y** on a controller at the title) are three easy walls each, climbed with one thing to watch. **Quiet feet**: set each foot once. Moving it again before anything else moves, or slipping, spoils it. **Straight arms**, on walls that lean toward you: before each reach, hang from a long arm for a moment. Reaches where your feet are too high for that do not count. **Flagging**: reach with a free foot stretched out to the side away from the reach, three times or more. The count is under the corner icons, and **Show me how** does the drill too. Only walls where that works without a slip are used. The rules are in `DRILLS` and `HANG`, the number of walls in `drillWalls`
 - **H** on the title or pause screen (or **X** on a controller) opens **Learn**: hold types, wall angles, route styles and technique for the game and the gym
 
 **Controller** (Xbox layout)
@@ -90,6 +91,7 @@ In this order, because each step builds on the one before. Several steps come fr
    - Done: easier controls: skip a wall, change grade without the title screen, a pause menu in groups, and touch buttons for skip and menu
    - Done: the slingshot jump: hold Space, pull back, let go, grab a hold in slow motion. Works on every wall
    - Done: walls that need a jump, from about V3 up. A gap too far to reach, footholds to land on, and room for a careless aim. The test climber jumps too, so each one is proven
-7. **Practice drills**: quiet feet (place a foot once and do not move it), straight arms, flagging
-   - Learn gains the beginner topics it still lacks: gripping too hard, flagging, quiet and precise feet, smearing, heel hooks, and climbing down on any big hold
+7. **Practice drills** (done)
+   - Quiet feet (place a foot once and do not move it), straight arms, flagging, each with a count and a climber who shows it
+   - Learn has the beginner topics it lacked: gripping too hard, flagging, quiet and precise feet, and climbing down on any big hold
 8. **Grades checked by real climbers**: experienced climbers grade about 20 walls without seeing ours, then the weights in `gradeWall` are tuned, lean and tiredness first

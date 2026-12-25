@@ -71,7 +71,7 @@
   /* the grade in the corner opens this, right under itself */
   #levels { position:fixed; inset:0; background:rgba(14,12,10,.28); } #levels[hidden],#tag[hidden],#tap[hidden] { display:none; }
   #levels .glass { position:absolute; left:16px; top:70px; padding:14px; background:rgba(24,20,17,.86); max-width:calc(100vw - 32px); } #levels h2 { padding:2px 2px 12px; } #levels .glass.ask h2 { font-size:22px; color:var(--ink); }
-  #levels div div { display:flex; flex-wrap:wrap; gap:8px; }
+  #levels div div { display:flex; flex-wrap:wrap; gap:8px; } #levels button small { display:block; margin-top:7px; font:bold 14px "Helvetica Neue",Helvetica,Arial,sans-serif; text-align:left; opacity:.8; } #levels button:has(small) { text-align:left; }
   #levels button,#tap button { font-size:21px; font-family:Chunky,"Arial Black",Arial,sans-serif; font-weight:400; line-height:1; color:var(--ink); background:rgba(255,226,190,.1); border:0; padding:14px 16px; cursor:pointer; outline:0; } #levels button.on { background:var(--accent); color:#1d1712; }
   #levels button:hover:not(.on) { background:rgba(238,179,95,.3); } #levels button:focus { box-shadow:0 0 0 3px var(--ink); }
   #tag { position:fixed; padding:0; border:0; background:none; cursor:pointer; outline:0; } #tag:hover { box-shadow:0 0 0 3px var(--ink); }
@@ -90,7 +90,7 @@
 <button id="tag" tabindex="-1" hidden></button>
 <div id="tap" hidden><button tabindex="-1" id="tapskip">Skip</button><button tabindex="-1" id="tapmenu">Menu</button></div>
 <button tabindex="-1" id="leap" hidden>Jump</button>
-<div id="pause" role="dialog" aria-label="Paused" hidden><div class="glass"><section aria-label="Climb"><h2>Climb</h2><button data-do="resume">Resume</button><button data-do="retry">Retry</button><button data-do="watch">Show me how</button><button data-do="skip">Skip wall</button><button data-do="grade">Change grade</button></section><section aria-label="Options"><h2>Options</h2><button data-do="hints" aria-pressed="true">Hints: on</button><button data-do="music" aria-pressed="true">Music: on</button><button data-do="style" data-style>Style: Cloth doll</button></section><section aria-label="Other"><h2>Other</h2><button data-do="learn">Learn</button><button data-do="quit">Quit</button></section></div></div>
+<div id="pause" role="dialog" aria-label="Paused" hidden><div class="glass"><section aria-label="Climb"><h2>Climb</h2><button data-do="resume">Resume</button><button data-do="retry">Retry</button><button data-do="watch">Show me how</button><button data-do="skip">Skip wall</button><button data-do="grade">Change grade</button></section><section aria-label="Options"><h2>Options</h2><button data-do="hints" aria-pressed="true">Hints: on</button><button data-do="music" aria-pressed="true">Music: on</button><button data-do="style" data-style>Style: Cloth doll</button></section><section aria-label="Other"><h2>Other</h2><button data-do="learn">Learn</button><button data-do="drill">Drills</button><button data-do="quit">Quit</button></section></div></div>
 <div id="levels" role="dialog" aria-modal="true" aria-labelledby="ask" hidden><div class="glass"><h2 id="ask"></h2><div></div></div></div>
 <script>
 'use strict';
@@ -103,6 +103,7 @@ const CLUB = {
     {name:'V0', v:0}, {name:'V2', v:2}, {name:'V4', v:4}, {name:'V6', v:6} ],
   pick: 1,                   // grade selected by default (0 is the first)
   walls: 8,                  // walls per run, easiest first; every one is newly generated
+  drillWalls: 3,             // walls in a practice drill
   idleSeconds: 45,           // return to the title screen when nobody is playing
 };
 
@@ -351,8 +352,9 @@ const leanFor=(hx,x)=>clamp((hx-x)/260,-.5,.5);
 
 /* The jump works like a slingshot. Pull the hips back and the legs load up like a spring; let go and he flies the other way. How far you pull
    is how hard he jumps, less if the feet are poor or the arms tired. Then nothing is automatic: a hand has to take a hold on the way past.
-   FLY: gravity in flight. KICK: speed of a full jump. SLOW: how slowly time runs in the air. */
-const FLY=1300, KICK=480, SLOW=.3;
+   FLY: gravity in flight. KICK: speed of a full jump. SLOW: how slowly time runs in the air.
+   LOOSE: how much of the push a useless handhold loses. FIRM: from this good on, a hold loses nothing. */
+const FLY=1300, KICK=480, SLOW=.3, LOOSE=.25, FIRM=.8;
 class Sim {
   constructor(level){ this.lv=level; this.holds=level.holds.map(([t,x,y,a=0,z=1,k=0])=>({t,x,y,a,z,k})); this.vols=level.holds.filter(h=>h[0]==='v'); this.reset(); }
   reset(){
@@ -443,7 +445,8 @@ class Sim {
     let ux=-c.x/c.p,uy=-c.y/c.p; const m=hyp(ux,uy); ux/=m; uy/=m; let x=b.x,y=b.y,L=0; const far=(x,y)=>Math.max(...F.map(f=>hyp(f.x-x-side(f.l.i)*12,f.y-y)));
     for(;L<76&&far(x+ux*4,y+uy*4)<LEG-1;L+=4){ x+=ux*4; y+=uy*4; }
     const G=F.reduce((s,f)=>s+Math.min(1.1,f.l.mode==='on'?this.foot(f.l):this.smear(f.l)*.8),0)/2,st=Math.min(1,.55+.6*Math.max(...this.on().filter(l=>isHand(l.i)).map(l=>l.st)));      // one good foot does half the work of two
-    return {x,y,ux,uy,v:KICK*(.3+.7*c.p)*Math.sqrt(Math.min(1,.3+.7*G)*st*Math.min(1,.35+L/60))};
+    const hold=Math.max(...this.on().filter(l=>isHand(l.i)).map(l=>{ const h=this.held(l),r=root(b,l.i); return (h.face?volHand(h,r)[0]:quality(h.t,h.x,h.y,r,h.a))*hang(h.t,h.z,h.k); }));      // the better hand steadies the push
+    return {x,y,ux,uy,v:KICK*(.3+.7*c.p)*Math.sqrt(Math.min(1,.3+.7*G)*st*(1-LOOSE*(1-Math.min(1,hold/FIRM)))*Math.min(1,.35+L/60))};
   }
   /* The pull whose flight tops out with the shoulders an arm's length under hold k: {x,y,p,off}. off: how far it misses that by */
   pullFor(k){
@@ -1094,6 +1097,66 @@ function rate(lv,before,after,m){
 
 LEVELS.forEach(l=>{ l.holds.forEach(h=>{ if(h[0]==='f'&&!h[4]) h[4]=footSize(l.v,h[1],h[2]); }); if(!l.needs.length) spareFeet(l); });      // a spare foothold could spoil those
 
+/* ---- Practice drills: ordinary easy walls, climbed with one thing to watch. Nothing about the climbing changes, the drill only keeps count. ----
+   feet   a foot is set once. Moving the same foot again before anything else has moved, or slipping off, spoils it
+   arms   before each reach, hang on a long arm for a moment (HANG.s seconds, HANG.long of its full length). Reaches where the feet are too high for that do not count
+   flag   a hand lands while a free leg is stretched out to the side away from the reach */
+const HANG={s:.3,long:.87};
+const hangs=(dx,dy,long)=>-dy>ARM*.45&&hyp(dx,dy)>=ARM*long;      // the hand well above the shoulder, not out to the side
+const longArm=s=>s.limbs.some(l=>{ if(!isHand(l.i)||l.mode!=='on') return false; const a=s.anchor(l),r=root(s.b,l.i); return hangs(a.x-r.x,a.y-r.y,HANG.long); });
+/* Where the hips can go so that an arm is long, with every hand and foot where it is, or null. The nearest such place. */
+function hangSpot(s){
+  const on=s.on(),A=on.map(l=>({i:l.i,...s.anchor(l)})),H=A.filter(a=>isHand(a.i)); if(!H.length) return null; const xs=A.map(a=>a.x),lo=Math.min(...xs)-14,hi=Math.max(...xs)+14,hx=H.reduce((n,a)=>n+a.x,0)/H.length; let best=null,bd=1e9;
+  for(let x=lo-30;x<=hi+30;x+=10) for(let y=Math.max(...H.map(a=>a.y))-60;y<660;y+=10){ const d=hyp(x-s.b.x,y-s.b.y); if(d>=bd) continue; const b={x,y,th:leanFor(hx,x)},cx=x+Math.sin(b.th)*30; if(cx<lo||cx>hi) continue;
+    let far=false; if(A.every(a=>{ const r=root(b,a.i),q=hyp(a.x-r.x,a.y-r.y); if(isHand(a.i)){ far=far||hangs(a.x-r.x,a.y-r.y,HANG.long+.03); return q<=ARM*.985; } return q<=LEG*.98&&legOK(b,a.i,a.x,a.y,4); })&&far){ best={x,y}; bd=d; } }
+  return best;
+}
+const DRILLS={
+  feet:{name:'Quiet feet',short:'Set each foot once',tip:'Look at the foothold until your foot is on it, then leave it there',stat:'Set once',yes:'Quiet!',no:'Moved it again',pass:(g,n)=>n>0&&g>=n*.8,fits:l=>true},
+  arms:{name:'Straight arms',short:'Hang long before each reach',tip:'Before each reach, sink down until an arm is straight. Bend to move',stat:'Long arms',yes:'Long arms',no:'Bent arms',pass:(g,n)=>n>0&&g>=n*.6,fits:l=>l.steep>=.2},
+  flag:{name:'Flagging',short:'Balance with a free leg',tip:'Stretch a free foot out to the side away from your reach. 3 times or more',stat:'Flags',yes:'Flag!',no:'',goal:3,pass:g=>g>=3,fits:l=>true} };
+class Drill {
+  constructor(kind){ this.kind=kind; this.n=0; this.good=0; this.last=-1; this.ok=false; this.t=0; this.can=false; this.key=''; }
+  get passed(){ return DRILLS[this.kind].pass(this.good,this.n); }
+  step(s,dt){ // before the climber moves
+    if(this.kind==='arms'&&s.state==='climb'&&!(s.drag>=0&&isHand(s.drag)&&s.limbs[s.drag].mode==='drag')&&!s.air) { this.t=longArm(s)?this.t+dt:this.t>=HANG.s?this.t:0; const key=s.stance().join(); if(key!==this.key){ this.key=key; this.can=this.can||!!hangSpot(s); } }
+  }
+  flagged(s,h){ const f=s.limbs.find(l=>!isHand(l.i)&&l.mode==='flag'),o=f&&s.limbs[5-f.i]; if(!f||!planted(o)) return false; const dx=h.x-(s.from?s.from.x:h.x),d=Math.abs(dx)>25?Math.sign(dx):Math.sign(h.x-s.b.x)||1; return (f.x-o.x)*d<-20; }
+  /* What a landing or a slip means for the count: true, false, or null for nothing */
+  see(s,[e,a,l]){
+    const foot=l&&!isHand(l.i); if(this.kind==='feet'){
+      if(e==='slip'&&foot){ if(this.last===l.i&&this.ok){ this.good--; this.ok=false; return false; } return null; }
+      if(e!=='grab') return null; if(!foot){ this.last=-1; return null; }
+      this.n++; const again=this.last===l.i; if(again&&this.ok) this.good--; this.last=l.i; this.ok=!again; if(!again) this.good++; return !again; }
+    if(e!=='grab'||foot) return null; if(this.kind==='arms'&&!this.can&&this.t<HANG.s){ this.key=''; return null; } this.can=false; this.key=''; this.n++; const yes=this.kind==='arms'?this.t>=HANG.s:this.flagged(s,a); this.t=0; if(yes) this.good++; return yes;
+  }
+}
+/* The climber who shows a drill: the usual one, who also hangs long before every reach, or flags where it helps */
+class DrillBot extends Bot {
+  constructor(sim,kind,pause=0){ super(sim,pause); this.kind=kind; this.done=-1; this.step=null; }
+  input(dt){
+    const s=this.s,mv=s.lv.beta[this.n]; if(!mv||s.state!=='climb'||this.kind==='feet') return super.input(dt);
+    if(this.step) return this[this.step](dt);
+    if((this.phase==='plan'||this.phase==='wait'&&this.t+dt>this.pause)&&isHand(mv[0])&&this.done!==this.n){ this.phase='plan'; this.done=this.n; this.u=0; this.held=0; if(this.kind==='arms'){ this.step='hang'; return this.hang(dt); } if(this.pickFlag(mv)){ this.step='swing'; return this.swing(dt); } }
+    return super.input(dt);
+  }
+  hang(dt){ const s=this.s; this.held=longArm(s)?this.held+dt:0; if(!this.u) this.goal=hangSpot(s); this.u+=dt; if(!this.goal||this.held>.5||this.u>2.4){ this.step=null; return [0,0]; } this.dip=0; return this.steer(); }
+  pickFlag([i,k]){ // which foot to take off, and where to stretch it
+    const s=this.s,at=s.stance(),h=s.holds[k],from=s.limbs[i],dx=h.x-from.x,d=Math.abs(dx)>25?Math.sign(dx):Math.sign(h.x-s.b.x)||1; this.f=-1; if(at.some(q=>q===null)) return false;
+    const order=[2,3].sort((p,q)=>d*(s.limbs[p].x-s.limbs[q].x)); for(const f of order){ const a=at.slice(); a[f]=null; const p=planHips(s.lv,a,i,k); if(!p||Math.abs(p.x-s.limbs[5-f].x)>60) continue; const r=root(p,f),st=s.limbs[5-f]; for(const [X,Y] of [[88,58],[100,40],[70,72],[104,16],[78,45]]){ const to={x:r.x-d*X,y:Math.min(FLOOR-16,r.y+Y)}; if((to.x-st.x)*d>-30||s.holds.some((q,n)=>!isHand(f)&&s.takes(s.limbs[f],n)&&hyp(q.x-to.x,q.y-to.y)<64)) continue; this.f=f; this.home=at[f]; this.plan=p; this.to=to; return true; } } return false; }
+  swing(dt){
+    const s=this.s,l=s.limbs[this.f]; if(!this.u){ this.from={x:l.x,y:l.y}; } this.u+=dt; this.goal=this.plan; if(this.u<.55) return this.steer();
+    const u=clamp((this.u-.55)/.45,0,1); if(s.drag<0&&u<1){ s.startDrag(this.f,this.from); } const to=this.to;
+    s.moveDrag({x:this.from.x+(to.x-this.from.x)*u,y:this.from.y+(to.y-this.from.y)*u}); if(this.u>1.1){ s.endDrag(); this.phase='plan'; this.step=l.mode==='flag'?'reachFlag':'back'; this.u=0; }
+    return this.steer();
+  }
+  reachFlag(dt){ const at=this.n,r=super.input(dt); if(this.n!==at){ const nx=this.s.lv.beta[this.n]; this.step=nx&&nx[0]!==this.f?'back':null; this.u=0; } return r; }
+  back(dt){ const s=this.s,l=s.limbs[this.f],h=s.holds[this.home]; if(!this.u) this.from={x:l.x,y:l.y}; this.u+=dt; if(this.u<.3) return [0,0]; const u=clamp((this.u-.3)/.45,0,1); if(s.drag<0&&u<1) s.startDrag(this.f,this.from); s.moveDrag({x:this.from.x+(h.x-this.from.x)*u,y:this.from.y+(h.y-this.from.y)*u});
+    if(this.u>.95){ s.endDrag(); if(this.u>3||l.hold===this.home){ this.step=null; this.phase='plan'; this.t=0; } else if(!s.late){ this.u=.3; this.from={x:l.x,y:l.y}; } } return [clamp((h.x-s.b.x)*.01,-.3,.3),0]; }
+}
+/* Is this wall good for the drill? The climber who shows it has to top it without a slip and pass */
+function suits(lv,kind){ const s=new Sim(lv),b=new DrillBot(s,kind,1.2),d=new Drill(kind); for(let t=0;t<110&&s.state==='climb';t+=1/120){ const [x,y]=b.input(1/120); d.step(s,1/120); s.step(1/120,x,y); for(const e of s.events.splice(0)){ if(e[0]==='slip') return false; d.see(s,e); } } return s.state==='win'&&d.passed; }
+
 /* ============ RAGDOLL ============
    Points: 0 hips, 1 chest, 2 head, then joint+end for each limb. While climbing, the
    simulation drives hips and chest and gripping ends are pinned; the rest swings freely.
@@ -1301,7 +1364,7 @@ function setLean(lv){
 }
 function project(x,y){ const h=HINGE-y,s=EYE/(EYE-h*lean.s); return {x:lean.cx+(x-lean.cx)*s,y:EYE_Y+(HINGE-h*lean.c-EYE_Y)*s,s}; }
 function unproject(X,Y){ const h=(HINGE-Y)/(lean.c-(Y-EYE_Y)/EYE*lean.s),s=EYE/(EYE-h*lean.s); return {x:lean.cx+(X-lean.cx)/s,y:HINGE-h}; }
-function load(lv){ if(!lv.D&&mode!=='title') chart(lv); lv.used=lv.used||{}; wall=lv; pops=[]; if(lvl===0&&attempts===1&&mode==='play') padPlaced=drops=0; taut=-1; tautA=0; sim=new Sim(lv); doll=new Ragdoll(sim); for(let i=0;i<60;i++) doll.step(1/120,sim); after=0; thudded=false; parts=[]; pid=null; hip=null; cv.classList.remove('drag'); padLimb=-1; party=null; flakes=[]; tally={}; clock=-1; watching=false; $('card').hidden=true; makeDecoys(); paintWall(); setLean(lv); }
+function load(lv){ if(!lv.D&&mode!=='title') chart(lv); counter=drill&&mode!=='title'?new Drill(drill):null; lv.used=lv.used||{}; wall=lv; pops=[]; if(lvl===0&&attempts===1&&mode==='play') padPlaced=drops=0; taut=-1; tautA=0; sim=new Sim(lv); doll=new Ragdoll(sim); for(let i=0;i<60;i++) doll.step(1/120,sim); after=0; thudded=false; parts=[]; pid=null; hip=null; cv.classList.remove('drag'); padLimb=-1; party=null; flakes=[]; tally={}; clock=-1; watching=false; $('card').hidden=true; makeDecoys(); paintWall(); setLean(lv); }
 let padLimb=-1;                                       // limb held by the controller
 let need=null,waited=0; function cut(fn,key=null){ if(fadeFn) return; fadeFn=fn; need=key; fadeDir=1; }          // fade to black, change scene, fade in
 /* Walls are found by background threads so play never stutters. Keys are "grade.wall". */
@@ -1330,9 +1393,18 @@ function keepNext(lv){ const {D,T,...w}=lv; try{ localStorage.setItem('next',JSO
 try{ const w=JSON.parse(localStorage.getItem('next')); if(w&&w.holds&&w.beta&&w.others&&!stale('title',w)) ready.title=w; }catch{}
 function titleWall(){ const w=ready.title; delete ready.title; if(w&&!stale('title',w)) return w; return spare(LEVELS,avoid('title')); }
 const goHome=()=>{ prepare('title'); cut(toTitle,'title'); };
-function toTitle(){ mode='title'; words(CLUB.title,''); $('shelf').hidden=false; mark(); lvl=0; visit(titleWall()); prepareAll(); bot=showBot(sim); }
-function begin(n){ if(n===0){ usedKeys=false; totals={walls:0,flashes:0,attempts:0,time:0,skips:0}; } enter(n); }
-function enter(n,quick){ mode='play'; bot=null; attempts=1; words('',''); $('shelf').hidden=true; lvl=n; visit(takeWall(grade+'.'+n,quick)); stock(n); }
+function toTitle(){ mode='title'; endDrill(); words(CLUB.title,''); $('shelf').hidden=false; mark(); lvl=0; visit(titleWall()); prepareAll(); bot=showBot(sim); }
+function begin(n){ if(n===0){ usedKeys=false; totals={walls:0,flashes:0,attempts:0,time:0,skips:0,good:0,n:0,passed:0}; } enter(n); }
+function enter(n,quick){ mode='play'; bot=null; attempts=1; words('',''); $('shelf').hidden=true; lvl=n; if(drill){ const w=drillWall(drill); grade=clamp(Math.round(w.v/2),0,CLUB.grades.length-1); return visit(w); } visit(takeWall(grade+'.'+n,quick)); stock(n); }
+/* Practice drills: a short run of easy ready-made walls. drill: which one, or ''. counter: the count for this try */
+let drill='',counter=null,homeGrade=0; const runLength=()=>drill?CLUB.drillWalls:CLUB.walls;      // homeGrade: the grade to go back to afterwards
+function endDrill(){ if(drill){ drill=''; grade=homeGrade; } }
+function drillWall(kind){
+  const Q=LEVELS.filter(l=>l.v<=2.6&&!l.jump&&DRILLS[kind].fits(l)),a={...avoid(''),right:false}; let w=null; for(let n=0;n<12;n++){ w=spare(Q,a); if(suits(w,kind)) break; } return w;
+}
+function startDrill(kind){ if(fadeFn) return; if(!drill) homeGrade=grade; sfx('go'); cut(()=>{ if(!drill) homeGrade=grade; drill=kind; begin(0); }); }
+function openDrills(){ if(!(mode==='play'||mode==='title')||fadeFn||helpOn||choosing) return; openBox('drill'); choose('drill','Practice drills',Object.entries(DRILLS).map(([k,d])=>[d.name,()=>pickDrill(k),d.short]),Math.max(0,Object.keys(DRILLS).indexOf(drill))); }
+function pickDrill(k){ const go=()=>{ pause(false); startDrill(k); }; if(mode==='title'||drill||!partway()) return go(); choose('ask','Stop this run for a drill?',[['Start the drill',go],['Keep climbing',()=>pause(false)]],0); }
 /* While you climb, the next wall is found first, then a spare for skipping this one, and a second spare where there are threads to
    spare. The spare has the key of the wall you are on. One that was never needed moves along with you if its grade still fits. */
 function stock(n){
@@ -1340,9 +1412,9 @@ function stock(n){
   if(n+1<CLUB.walls) prepare(grade+'.'+(n+1)); prepare(key); if(finders.length>2) prepare(key+'.2'); prepare('title');
 }
 /* Skip wall: a new wall of the same grade in the same spot. It costs nothing, and it is not a send. */
-function skip(){ if(mode!=='play'||fadeFn) return; sfx('go'); const key=grade+'.'+lvl; cut(()=>{ if(mode!=='play') return; totals.skips++; enter(lvl,true); },ready[key]||ready[key+'.2']?null:key); }
+function skip(){ if(mode!=='play'||fadeFn) return; sfx('go'); const key=grade+'.'+lvl; cut(()=>{ if(mode!=='play') return; totals.skips++; enter(lvl,true); },drill||ready[key]||ready[key+'.2']?null:key); }
 function start(q){ if(mode==='title') newRun(q); }
-function newRun(q){ if(fadeFn) return; sfx('go'); grade=q; mark(); prepare(q+'.0'); cut(()=>begin(0),q+'.0'); }
+function newRun(q){ if(fadeFn) return; sfx('go'); drill=''; grade=q; mark(); prepare(q+'.0'); cut(()=>begin(0),q+'.0'); }
 /* The title menu is a drawer, open the first time and then however it was left. Up opens it, down puts it away. */
 let shut=false; try{ shut=localStorage.getItem('menu')==='shut'; }catch{}
 function setDrawer(open){ shut=!open; $('shelf').classList.toggle('shut',shut); $('grades').inert=shut; $('handle').setAttribute('aria-expanded',open); try{ localStorage.setItem('menu',open?'open':'shut'); }catch{} }
@@ -1363,9 +1435,11 @@ function moveKind(lv,at,i,k){
   if(i<2) return s[1-i]!==k&&(s[2]===k||s[3]===k)?'match':null; return s[5-i]===k?'swap':s[0]===k||s[1]===k?'match':MOVES.high(H,at,s,i)?'high':null;
 }
 let watching=false, caption={n:-1,text:''};
-function watch(){ if(mode!=='play'||!wall.beta||!wall.beta.length) return; if(sim.moved&&!watching) attempts++; load(wall); bot=showBot(sim,1.2); watching=true; caption={n:-1,text:''}; }
+function watch(){ if(mode!=='play'||!wall.beta||!wall.beta.length) return; if(sim.moved&&!watching) attempts++; load(wall); bot=drill&&drill!=='feet'?new DrillBot(sim,drill,1.2):showBot(sim,1.2); watching=true; caption={n:-1,text:''}; }
 const stopWatch=()=>cut(()=>load(wall));
 function watchTick(){
+  if(bot.step!==caption.step){ caption.step=bot.step; const f=bot.f%2?'right':'left',o=bot.f%2?'left':'right'; if(bot.step==='hang') caption.text='Sink down and hang on a long arm'; else if(bot.step==='swing') caption.text=`Stand on your ${o} foot, stretch your ${f} leg out to the side`; else if(bot.step==='back') caption.text=`Now put your ${f} foot back`; else caption.n=-1; }
+  if(bot.step&&bot.step!=='reachFlag'){ idle=0; caption.n=bot.n; return; }
   idle=0; if(sim.drop1()>.5&&caption.n===bot.n&&!caption.knee&&sim.drag>=0&&sim.drag<2&&sim.state==='climb'){ const S=sim.drag%2?'right':'left'; caption.knee=true; caption.text=`Drop your ${S} knee, hip to the wall, reach with your ${S} hand`; }
   if(caption.n===bot.n||sim.state!=='climb') return; caption.knee=false; caption.n=bot.n; const mv=wall.beta[bot.n]; if(!mv) return; if(mv[0]>3){ const h=sim.holds[mv[1]]; caption.text=`Too far! Pull back, jump, grab the ${nameOf(h).toLowerCase()}`; spot={h,t:0}; return; } const [i,k]=mv,h=sim.holds[k],at=sim.stance(),L=sim.limbs[i],what=h.t==='f'?'foothold':nameOf(h).toLowerCase();
   const p=planHips(bot.tall?{...sim.lv,tall:bot.tall}:sim.lv,at,i,k),dx=p?p.x-sim.b.x:0,dy=p?p.y-sim.b.y:0, lean=Math.abs(dx)>24&&Math.abs(dx)>=Math.abs(dy)?`Hips ${dx<0?'left':'right'}, then `:dy<-24?'Stand up, then ':dy>24?'Sink low, then ':'';
@@ -1380,6 +1454,7 @@ function drawWatch(){
   else if(stuck()) pill(pad.using?'Stuck? X shows you how, View skips this wall':touch?'Stuck? Try Menu or Skip':'Stuck? V shows you how, K skips this wall',640,44,touch?clamp(14*cv.width/innerWidth/scale,19,46):19,dark,'#f3e9dc');
 }
 function ending(){ mode='end'; after=0; $('shelf').hidden=true; words(CLUB.endTitle,CLUB.endText);
+  if(drill){ const D=DRILLS[drill]; return showCard(`${D.name}, all ${runLength()} walls`,'Drill done!',[[D.stat,D.goal?totals.good:`${totals.good} of ${totals.n}`],['Nailed',`${totals.passed} of ${totals.walls}`],['Time',clockText(totals.time)]],[],'right','Try it on easy climbs in the gym too.'); }
   showCard(`${CLUB.grades[grade].name}, all ${totals.walls} walls`,'Run done!',[['Flashes',totals.flashes],['Attempts',totals.attempts],['Time',clockText(totals.time)],...(totals.skips?[['Skipped',totals.skips]]:[])],[],'right'); }
 
 /* Pause menu: Tab opens and closes it, arrow keys and Enter (or the mouse) choose */
@@ -1394,10 +1469,11 @@ function menuSide(d){ const G=[...document.querySelectorAll('#pause section')].m
 /* Change grade: click the grade in the corner, press C, or use the pause menu. The climb waits, and a run you are partway through asks first. */
 let choosing='',viaMenu=false;                       // '' shut, 'pick' the grades, 'ask' are you sure
 const choices=()=>[...$('levels').querySelectorAll('button')], partway=()=>lvl>0||attempts>1||sim.moved&&!watching;
-function choose(kind,title,list,at){ choosing=kind; $('ask').textContent=title; $('ask').parentNode.classList.toggle('ask',kind==='ask'); const box=$('ask').nextElementSibling; box.replaceChildren(...list.map(([name,fn],i)=>{ const b=document.createElement('button'); b.textContent=name; b.classList.toggle('on',i===at); if(kind==='pick'&&i===at) b.setAttribute('aria-current','true'); b.onclick=()=>{ wake(); fn(); }; return b; })); choices()[at].focus(); }
-function openGrades(){ if(mode!=='play'||fadeFn||helpOn||choosing) return; viaMenu=paused; if(!paused) sfx('open'); paused=true; idle=0; for(const k in keys) keys[k]=false; $('pause').hidden=true; $('levels').hidden=false; choose('pick','Grade',CLUB.grades.map((G,q)=>[G.name,()=>pickGrade(q)]),grade); }
-function closeGrades(){ if(!choosing) return; const back=viaMenu; if(!back) return pause(false); choosing=''; $('levels').hidden=true; $('pause').hidden=false; menu.find(b=>b.dataset.do==='grade').focus(); }
-function pickGrade(q){ if(q===grade) return closeGrades(); prepare(q+'.0'); const go=()=>{ pause(false); newRun(q); }; if(!partway()) return go(); const n=CLUB.grades[q].name; choose('ask',`Start a new ${n} run?`,[['Start '+n,go],['Keep climbing',()=>pause(false)]],0); }
+function choose(kind,title,list,at){ choosing=kind; $('ask').textContent=title; $('ask').parentNode.classList.toggle('ask',kind==='ask'); const box=$('ask').nextElementSibling; box.replaceChildren(...list.map(([name,fn,more],i)=>{ const b=document.createElement('button'); b.textContent=name; if(more){ const m=document.createElement('small'); m.textContent=more; b.append(m); } b.classList.toggle('on',i===at&&(kind!=='drill'||!!drill)); if(kind==='pick'&&i===at) b.setAttribute('aria-current','true'); b.onclick=()=>{ wake(); fn(); }; return b; })); choices()[at].focus(); }
+let boxFrom='grade'; function openBox(from){ boxFrom=from; viaMenu=paused; if(!paused) sfx('open'); paused=true; idle=0; for(const k in keys) keys[k]=false; $('pause').hidden=true; $('levels').hidden=false; }
+function openGrades(){ if(mode!=='play'||fadeFn||helpOn||choosing) return; openBox('grade'); choose('pick','Grade',CLUB.grades.map((G,q)=>[G.name,()=>pickGrade(q)]),grade); }
+function closeGrades(){ if(!choosing) return; const back=viaMenu; if(!back) return pause(false); choosing=''; $('levels').hidden=true; $('pause').hidden=false; menu.find(b=>b.dataset.do===boxFrom).focus(); }
+function pickGrade(q){ if(q===grade&&!drill) return closeGrades(); prepare(q+'.0'); const go=()=>{ pause(false); newRun(q); }; if(!partway()) return go(); const n=CLUB.grades[q].name; choose('ask',`Start a new ${n} run?`,[['Start '+n,go],['Keep climbing',()=>pause(false)]],0); }
 const chooseMove=d=>{ const all=choices(); all[(all.indexOf(document.activeElement)+d+all.length)%all.length].focus(); };
 $('levels').onclick=e=>{ if(e.target===$('levels')) closeGrades(); };
 $('tag').onclick=()=>{ wake(); openGrades(); }; $('tapskip').onclick=()=>{ wake(); skip(); }; { const b=$('leap'); b.onpointerdown=e=>{ e.preventDefault(); wake(); windUp(e.pointerId); if(leaping?.by===e.pointerId){ leaping.x=e.clientX; leaping.y=e.clientY; b.setPointerCapture(e.pointerId); } }; b.onpointermove=e=>{ if(leaping?.by===e.pointerId){ leaping.dx=e.clientX-leaping.x; leaping.dy=e.clientY-leaping.y; } }; b.onpointerup=e=>{ if(leaping?.by===e.pointerId) letFly(); }; b.onpointercancel=e=>{ if(leaping?.by===e.pointerId) letFly(false); }; b.oncontextmenu=e=>e.preventDefault(); }
@@ -1438,6 +1514,9 @@ const LEARN={
     'Try these here first',
     ['Look before you climb','Trace the route with your eyes and plan which hand goes where. It saves strength later.'],
     ['Straight arms','On steep walls, hang on straight arms between moves. On slabs and vertical walls, stand up on your legs first. Bend your arms to move.'],
+    ['Do not squeeze','Most beginners grip far too hard, often from nerves, and it tires you fast. Hold on only as hard as you need to stay on. Breathe out, relax your hands on the big holds, and let your feet take the weight.'],
+    ['Quiet feet','Look at the foothold until your foot is on it. Set it once, on the tip of the shoe, without a sound, then leave it. Quiet does not mean light: once it is on, press down. The Quiet feet drill counts it for you.'],
+    ['Flag','When only one foot has a good foothold, stretch the other leg out and press it against the wall for balance, on the side away from your reach. So standing on your right foot and reaching right, your left leg goes out left. Keep your hips close to the wall. If the leg has to pass your standing leg, it can go behind it or in front. Here, let go of a foot out to the side to flag. Practise it with the Flagging drill.'],
     ['Legs push, arms steer','Move your feet up first, then stand up to reach. If a hold feels too far, your feet are probably too low.'],
     ['Stretch when you must','Going up on your toes gives a little extra height, but tiptoes can slip sooner and the hand that stays on may tire faster. Grab the hold and settle back down.'],
     ['High step','Bring your hips in and to the side, lift the foot high, then rock your weight over it and stand up.'],
@@ -1458,7 +1537,9 @@ const LEARN={
     'When you get to the gym',
     ['Warm up','Take at least ten minutes. Start on big holds, then make the climbs and holds slowly harder before you try your hardest.'],
     ['Learn to fall','Look down and land on both feet with soft knees, then sit and roll back. Keep your arms in and never reach back with a hand. Ask staff to show you, and practise from low down.'],
-    ['Look below you','Check the mat is clear before you start. Never walk or sit under a climber. Climb down when you can instead of jumping.'],
+    ['Look below you','Check the mat is clear before you start. Never walk or sit under a climber.'],
+    ['Climb down','Do not jump from the top. Climb down first, on any big holds, whatever their colour, then drop from low down with soft knees. Look for the easy way down before you start up, and check that nobody is below you.'],
+    ['Practise on easy climbs','Drills work best a grade or two below your limit, such as in your warm-up. Think about one thing at a time: quiet feet, then straight arms, then flagging. Here, press Drills on the title screen.'],
     ['Rest between tries','Take a few minutes after a hard go. Stop for the day if your fingers or elbows hurt. Stop at once if something pops or hurts sharply.'] ] };
 let helpOn=false,helpTab='Holds',helpIdle=0;
 const helpNav=document.querySelector('#help nav'), helpTabs=Object.keys(LEARN).map(k=>{ const b=document.createElement('button'); b.textContent=k; b.setAttribute('role','tab'); b.onclick=()=>showTab(k); helpNav.append(b); return b; });
@@ -1494,9 +1575,10 @@ function help(on){
   if(on){ showTab(helpTab); helpTabs.find(b=>b.textContent===helpTab).focus(); } else if(paused) menu.find(b=>b.dataset.do==='learn').focus(); else document.activeElement.blur();
 }
 const helpStep=d=>{ const n=helpTabs.length,i=(helpTabs.findIndex(b=>b.textContent===helpTab)+d+n)%n; helpTabs[i].focus(); showTab(helpTabs[i].textContent); };
+{ const b=document.createElement('button'); b.textContent='Drills'; b.className='glass'; b.onclick=()=>{ wake(); openDrills(); }; $('grades').append(b); }
 { const b=document.createElement('button'); b.textContent='Learn'; b.className='glass'; b.onclick=()=>{ wake(); help(true); }; $('grades').append(b); }
 { const b=document.createElement('button'); b.dataset.style=''; b.className='glass'; b.onclick=()=>{ wake(); b.blur(); flipStyle(); }; $('grades').append(b); }
-menu.forEach(b=>b.onclick=()=>{ wake(); if(b.dataset.do==='learn') return help(true); if(b.dataset.do==='hints') return setHints(!hints); if(b.dataset.do==='music') return setMusic(!tuneOn); if(b.dataset.do==='style') return flipStyle(); if(b.dataset.do==='grade') return openGrades(); pause(false); if(b.dataset.do==='skip') skip(); if(b.dataset.do==='retry') cut(retry); if(b.dataset.do==='watch') cut(watch); if(b.dataset.do==='quit') goHome(); });
+menu.forEach(b=>b.onclick=()=>{ wake(); if(b.dataset.do==='learn') return help(true); if(b.dataset.do==='hints') return setHints(!hints); if(b.dataset.do==='music') return setMusic(!tuneOn); if(b.dataset.do==='style') return flipStyle(); if(b.dataset.do==='grade') return openGrades(); if(b.dataset.do==='drill') return openDrills(); pause(false); if(b.dataset.do==='skip') skip(); if(b.dataset.do==='retry') cut(retry); if(b.dataset.do==='watch') cut(watch); if(b.dataset.do==='quit') goHome(); });
 const menuMove=d=>menu[(menu.indexOf(inMenu())+d+menu.length)%menu.length].focus();
 const ARROWS={arrowup:'w',arrowleft:'a',arrowdown:'s',arrowright:'d'};
 addEventListener('keydown',e=>{
@@ -1506,11 +1588,12 @@ addEventListener('keydown',e=>{
     else if(k==='tab'){ e.preventDefault(); const all=[...helpNav.children]; all[(all.indexOf(document.activeElement)+(e.shiftKey?-1:1)+all.length)%all.length].focus(); } return;
   }
   if(choosing){ // Tab and Enter work as on any page
-    if(k==='escape'||k==='c'){ e.preventDefault(); if(!e.repeat) closeGrades(); } else if(k==='tab'||'wasd'.includes(m)){ e.preventDefault(); chooseMove(m==='a'||m==='w'||k==='tab'&&e.shiftKey?-1:1); } else if(choosing==='pick'&&CLUB.grades[k-1]&&!e.repeat) pickGrade(k-1); else if(e.repeat) e.preventDefault(); return;
+    if(k==='escape'||k==='c'||k==='p'){ e.preventDefault(); if(!e.repeat) closeGrades(); } else if(choosing==='drill'&&choices()[k-1]&&!e.repeat) choices()[k-1].click(); else if(k==='tab'||'wasd'.includes(m)){ e.preventDefault(); chooseMove(m==='a'||m==='w'||k==='tab'&&e.shiftKey?-1:1); } else if(choosing==='pick'&&CLUB.grades[k-1]&&!e.repeat) pickGrade(k-1); else if(e.repeat) e.preventDefault(); return;
   }
   if(k==='h'&&!e.repeat&&(mode==='title'||paused)) return help(true);
   if(k==='tab'&&(mode==='play'||paused)){ e.preventDefault(); if(!e.repeat) pause(!paused); return; }
   if(paused){ const d={w:-1,s:1}[m],q={a:-1,d:1}[m]; if(d||q){ e.preventDefault(); d?menuMove(d):menuSide(q); } else if(k==='escape'&&!e.repeat) pause(false); return; }
+  if(k==='p'&&!e.repeat&&(mode==='play'||mode==='title')) return openDrills();
   if(mode==='play'&&!e.repeat&&(k==='k'||k==='c')) return k==='k'?skip():openGrades();
   if(watching&&(k==='enter'||k===' '||k==='escape'||k==='v'||k==='r'||'wasd'.includes(m))){ e.preventDefault(); if(!e.repeat) stopWatch(); return; }
   if(k==='t'&&!e.repeat&&mode==='play'){ setHints(!hints); toast=1.4; return; }
@@ -1615,7 +1698,7 @@ function pollPad(){
     else if(hit('up')) menuMove(-1); else if(hit('down')) menuMove(1);
   } else if(mode==='title'){
     const d=(hit('right')?1:0)-(hit('left')?1:0); if(d&&!fadeFn){ grade=clamp(grade+d,0,CLUB.grades.length-1); mark(); setDrawer(true); } if(hit('up')||hit('down')) setDrawer(hit('up'));
-    if(hit('x')) help(true); else if(hit('a')||hit('start')) start(grade);
+    if(hit('x')) help(true); else if(hit('y')) openDrills(); else if(hit('a')||hit('start')) start(grade);
   } else if(mode==='end'){ if(hit('a')&&after>1.5) goHome(); }
   else if(mode==='won'){ if(hit('a')) skipParty(); }
   else if(mode==='play'){
@@ -1634,6 +1717,13 @@ function pill(t,x,y,size,bg,fg){ g.font=`400 ${size}px Chunky,"Arial Black",Aria
 /* What you are in for, in the top left corner: the grade, how far the wall leans, the hold at the crux,
    and how much it will take out of your arms (one to three bars) */
 let signs={w:null};
+function drawDrill(){ // the drill and its count, under the corner icons
+  if(!drill||!counter||mode!=='play') return; const D=DRILLS[drill],f=Math.max(1,.72/(scale*innerWidth/cv.width)),F='px Chunky,"Arial Black",Arial,sans-serif',B='bold 15px "Helvetica Neue",Helvetica,Arial,sans-serif',room=cv.width/scale/f-32;
+  const n=D.goal?`${counter.good} of ${D.goal}`:counter.n?`${counter.good} of ${counter.n}`:'',tip=counter.n<3&&!watching&&sim.state==='climb'; g.save(); g.translate(-ox/scale+16*f,-oy/scale+60*f); g.scale(f,f); g.textBaseline='middle'; g.textAlign='left'; g.font='18'+F; const a=g.measureText(D.name).width,w=a+(n?g.measureText(n).width+16:0)+26;
+  g.fillStyle='rgba(24,20,17,.82)'; g.fillRect(0,0,w,34); g.fillStyle='#f3e9dc'; g.fillText(D.name,13,18); g.fillStyle=counter.passed?'#5fd0c6':'#eeb35f'; g.fillText(n,a+29,18);
+  if(tip){ g.font=B; const L=['']; for(const q of D.tip.split(' ')){ const t=(L[L.length-1]+' '+q).trim(); if(g.measureText(t).width>Math.min(330,room-26)) L.push(q); else L[L.length-1]=t; } const W1=Math.max(...L.map(t=>g.measureText(t).width))+26; g.fillStyle='rgba(24,20,17,.72)'; g.fillRect(0,34,W1,L.length*20+12); g.fillStyle='#f3e9dc'; L.forEach((t,i)=>g.fillText(t,13,51+i*20)); }
+  g.restore();
+}
 function drawSigns(size=0){
   if(mode!=='play'||wall.v===undefined) return;
   if(signs.w!==wall){ const p=1-(wall.left??1); signs={w:wall,arms:1+(p>.35)+(p>.65),hold:/foothold|feet/.test(wall.why)?'f':/balance|bunched|crossing|off the mat/.test(wall.why)?'b':Object.keys(CALLED).find(k=>wall.why.includes(CALLED[k])),slab:wall.steep<0,deg:Math.round(wall.steep*50)}; }
@@ -1743,6 +1833,7 @@ function showCard(top,title,stats,verdicts,sideName,note=''){
 const crux=w=>w.why?`Crux: ${w.why}${w.steep*50>=10?`, on a ${Math.round(w.steep*50)}° overhang`:w.steep<0?`, on a ${Math.round(-w.steep*50)}° slab`:''}`+(w.needs&&w.needs.length?`. It needs ${w.needs.slice(0,2).map(q=>MOVE_NAMES[q]).join(' and ')}`:''):'';      // what earned it the grade
 function sendCard(){
   const q=party; if(q.card) return; q.card=true; sfx('card'); q.end=q.t+4.2;
+  if(drill){ const D=DRILLS[drill],c=counter; q.end+=2; return showCard(`${D.name}, wall ${lvl+1} of ${runLength()}`,c.passed?'Nailed it!':'Sent!',[[D.stat,D.goal?c.good:`${c.good} of ${c.n}`],['Attempts',attempts],['Time',clockText(q.time)]],[],q.x<640?'right':'left',c.passed?'':D.tip+'.'); }
   showCard(`About ${CLUB.grades[grade].name}, wall ${lvl+1} of ${CLUB.walls}${ROUTES[wall.shape]?', '+ROUTES[wall.shape].name.toLowerCase():''}`,q.flash?'Flash!':'Sent!',[['Attempts',attempts],['Time',clockText(q.time)],['Moves',Object.values(tally).reduce((a,b)=>a+b,0)]],Object.keys(RATING).filter(k=>tally[k]),(q.x<640?'right':'left')+(q.flash?' flash':''),crux(wall));
 }
 function skipParty(){ if(after<.6) return; party.card?party.end=0:sendCard(); }                 // first press brings the card, the next moves on
@@ -1752,7 +1843,7 @@ function startParty(){
   let T=.62+tall, land=.45+T, dir=npc.x<x?-1:1; if(x+dir*92<40||x+dir*92>1240) dir=-dir;
   const flash=attempts===1, kinds=['bump','flip','clap','miss'].filter(k=>k!==lastKind), kind=lastKind=flash?'flip':kinds[Math.random()*kinds.length|0];
   if(kind==='flip'){ T+=.3; land+=.3; } const whiff=land+.9, hit=kind==='miss'?whiff+1.35:whiff;
-  const time=sim.t-Math.max(0,clock); totals.walls++; totals.flashes+=flash?1:0; totals.attempts+=attempts; totals.time+=time;
+  const time=sim.t-Math.max(0,clock); totals.walls++; totals.flashes+=flash?1:0; totals.attempts+=attempts; totals.time+=time; if(counter){ totals.good+=counter.good; totals.n+=counter.n; totals.passed+=counter.passed?1:0; }
   const rush=new Map(); if(flash){ const slots=[-dir*92,dir*182,-dir*182,dir*268,-dir*268].map(o=>clamp(x+o,30,1250)).sort((a,b)=>a-b); crowd.filter(p=>p!==npc).sort((a,b)=>a.x-b.x).forEach((p,i)=>rush.set(p,slots[i])); }
   party={kind,flash,time,rush,whiff,spin:0,arm:false,off:0,card:false,t:0,x0:h.x,x,y0:h.y,npc,dir,T,land,hit,end:hit+9,air:false,turn:0,reach:0,bump:{x:x+dir*60,y:STAND+16},done:{}};
 }
@@ -1799,7 +1890,7 @@ function drawParty(){
   flakes.forEach(f=>{ g.save(); g.translate(f.x,f.y); g.rotate(f.a); g.scale(1,Math.cos(f.a*2.3)); g.fillStyle=f.c; g.fillRect(-f.w/2,-f.w/3,f.w,f.w*.66); g.restore(); });
 }
 
-function pop(v,p){ pops=pops.filter(q=>q.t>.9); pops.push({v,x:p.x,y:p.y,t:0}); if(v==='buff'||v==='good'||v==='risky'||v==='blunder') sfx(v,p.x); }
+function pop(v,p,R=RATING[v]){ pops=pops.filter(q=>q.t>.9); pops.push({v,R,x:p.x,y:p.y,t:0}); if(v==='buff'||v==='good'||v==='risky'||v==='blunder') sfx(v,p.x); }
 /* Chalk stays where hands have been: on each hold until the wall is topped, and faintly on the
    wood for the rest of the day (saved in the browser; the oldest marks drop off). */
 let marks=[]; try{ marks=JSON.parse(localStorage.getItem('chalk')||'[]').slice(-140); }catch{}
@@ -1813,13 +1904,14 @@ function oldMark(c,[x,y,seed]){ const rnd=rng(seed+1); smudge(c,x,y,20,15,.15,rn
 function chalk(x,y,n,v){ for(let i=0;i<n;i++){ const a=Math.random()*7,s=v*Math.random(); parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,r:3+Math.random()*9,life:1}); } }
 function events(){
   for(const [e,a,l,k,verdict] of sim.events.splice(0)){
+    const did=counter?counter.see(sim,[e,a,l]):null; if(did!==null){ const D=DRILLS[drill]; if(did) pop('good',l,{t:D.yes,m:'!',c:'#159a93'}); else if(D.no) pop('miss',l,{t:D.no,m:'\u00d7',c:'#7d7468'}); }
     if(['grab','miss','press','slip','slide'].includes(e)) letGo();
     if(e==='press'){ chalk(a.x,a.y,3,20); sfx(isHand(l.i)?'palm':'smear',a.x); }
     if(e==='drop'){ chalk(a.x,a.y,3,18); sfx('lift',a.x); }
     if(e==='caught'&&!watching) jumps++; if(e==='jump'){ sim.legs().forEach(f=>chalk(f.x,f.y,4,30)); sfx('jump',a.x); }
     if(e==='toe'){ chalk(a.x,a.y,3,18); sfx('heel',a.x); }
     if(e==='slide'){ chalk(l.x,l.y,5,30); sfx('smear',l.x,1.3); }
-    if(e==='grab'){ chalk(a.x,a.y,isHand(l.i)?9:3,26); sfx(isHand(l.i)?HELD[a.t]:l.heel?'heel':a.t==='w'?'smear':'foot',a.x,near(.9,.15)); if(isHand(l.i)) leaveChalk(a,l,k); if(verdict){ pop(verdict,a); tally[verdict]=(tally[verdict]||0)+1; }
+    if(e==='grab'){ chalk(a.x,a.y,isHand(l.i)?9:3,26); sfx(isHand(l.i)?HELD[a.t]:l.heel?'heel':a.t==='w'?'smear':'foot',a.x,near(.9,.15)); if(isHand(l.i)) leaveChalk(a,l,k); if(verdict){ if(!counter) pop(verdict,a); tally[verdict]=(tally[verdict]||0)+1; }
       if(verdict&&verdict!=='blunder') stall=0; if(verdict==='buff'&&mode==='play'&&Math.random()<.4) shout('buff'); }
     if(e==='slip'&&sim.on().length>1){ pop('blunder',l); tally.blunder=(tally.blunder||0)+1; }
     if(e==='no'||e==='miss') sfx('miss',a?a.x:640);
@@ -1833,13 +1925,13 @@ function tick(dt){
   padTick(dt);
   toast=Math.max(0,toast-dt); if(watching) watchTick(); if(mode==='title'||watching) [ix,iy]=bot.input(dt);
   if(mode==='play'&&clock<0&&sim.moved) clock=sim.t;
-  sim.step(dt,ix,iy); { const was=taut; taut=mode==='play'&&!watching&&sim.state==='climb'&&!leaping&&!sim.air?sim.taut(was):-1; if(taut!==was&&taut>=0) tautA=0; tautA+=((taut>=0?1:0)-tautA)*Math.min(1,dt*9); } events(); if(!party||!partyTick(dt)) doll.step(dt,sim); crowdTick(dt); after+=dt;
+  if(counter) counter.step(sim,dt); sim.step(dt,ix,iy); { const was=taut; taut=mode==='play'&&!watching&&sim.state==='climb'&&!leaping&&!sim.air?sim.taut(was):-1; if(taut!==was&&taut>=0) tautA=0; tautA+=((taut>=0?1:0)-tautA)*Math.min(1,dt*9); } events(); if(!party||!partyTick(dt)) doll.step(dt,sim); crowdTick(dt); after+=dt;
   if(doll.hit>3&&!thudded){ thudded=true; sfx('mat',doll.P[0].x); chalk(doll.P[0].x,FLOOR+10,16,70); }
   if(sim.state!=='climb'){
     if(mode==='title'&&after>2) goHome();
     if(mode==='play'&&sim.state==='fall'&&after>1.9) cut(retry);
     if(watching&&sim.state==='win'&&after>1.8) stopWatch();
-    if(mode==='won'&&party.t>party.end){ if(lvl+1<CLUB.walls) cut(()=>begin(lvl+1),grade+'.'+(lvl+1)); else ending(); }
+    if(mode==='won'&&party.t>party.end){ if(lvl+1<runLength()) cut(()=>begin(lvl+1),drill?null:grade+'.'+(lvl+1)); else ending(); }
     if(mode==='end'&&after>12) goHome();
   }
   parts=parts.filter(p=>(p.life-=dt*1.1)>0); parts.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.985;p.vy=p.vy*.985+.15;p.r+=dt*8;});
@@ -2317,7 +2409,7 @@ function realMat(){ // heavy vinyl: fine leather grain, a soft sheen, piped seam
   k.putImageData(im,0,0); k.scale(Z,Z); const r=rng(88); for(let i=0;i<16;i++) smudge(k,r()*640,8+r()*50,24+r()*40,6+r()*9,.03+r()*.05,r); for(const x of [0,320]){ k.fillStyle='#0a0e16'; k.fillRect(x-.8,2,1.8,60); k.fillStyle='rgba(190,206,236,.22)'; k.fillRect(x+1.4,2,.8,60); } k.fillStyle='rgba(200,214,240,.2)'; k.fillRect(0,0,640,1.4); k.fillStyle='rgba(4,8,16,.4)'; k.fillRect(0,5.4,640,1);
 }
 function drawPop(p){ // chess style verdict: badge springs in beside the hold, then lifts away
-  const at=project(p.x,p.y),R=RATING[p.v],u=Math.min(1,p.t/.2),z=u<1?u*(1+.9*(1-u)):1,a=clamp((1.35-p.t)/.35,0,1); g.save(); g.globalAlpha=a; g.font='400 19px Chunky,"Arial Black",Arial,sans-serif';
+  const at=project(p.x,p.y),R=p.R,u=Math.min(1,p.t/.2),z=u<1?u*(1+.9*(1-u)):1,a=clamp((1.35-p.t)/.35,0,1); g.save(); g.globalAlpha=a; g.font='400 19px Chunky,"Arial Black",Arial,sans-serif';
   const w=g.measureText(R.t).width+52; g.translate(clamp(at.x+34,20,W-w-20),Math.max(26,at.y-40)-(1-a)*14); g.scale(z,z);
   g.shadowColor='rgba(0,0,0,.35)'; g.shadowBlur=10*scale; g.shadowOffsetY=3*scale; g.fillStyle='#fbf8f1'; g.beginPath(); g.rect(0,-17,w,34); g.fill(); g.shadowColor='transparent';
   g.fillStyle=R.c; g.fillRect(0,-17,34,34); g.textBaseline='middle'; g.textAlign='center'; g.fillStyle='#fff'; g.fillText(R.m,17,1); g.textAlign='left'; g.fillStyle='#26211c'; g.fillText(R.t,41,1); g.restore();
@@ -2370,7 +2462,7 @@ pool(h.x+6,HINGE+14,clamp(120-(HINGE-h.y)*.12,44,120),13,.5);
     wallShadow(body,clamp(after/.5,0,1)); body(false); drawParts();
   }
   if(party&&party.air) drawParty();
-  dress(); drawCrowd(); pops.forEach(drawPop); drawFilm(); drawSigns(); if(!leaping&&!sim.air) drawTag(); drawJump(); if(!leaping) drawPadHelp(); drawWatch();
+  dress(); drawCrowd(); pops.forEach(drawPop); drawFilm(); drawSigns(); drawDrill(); if(!leaping&&!sim.air) drawTag(); drawJump(); if(!leaping) drawPadHelp(); drawWatch();
   if(keyHint>.02&&touch){ g.globalAlpha=keyHint; if(!stuck()) pill('Drag the hips to shift your weight',640,44,26,'rgba(24,20,17,.78)','#f3e9dc'); g.globalAlpha=1; }
   else if(keyHint>.02){ const kx=wall.holds[2][1]<640?1040:240; g.globalAlpha=keyHint*.75; g.font='400 17px Chunky,"Arial Black",Arial,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; for(const [k,x,y] of [['W',0,0],['A',-38,38],['S',0,38],['D',38,38]]){ g.strokeStyle=g.fillStyle='#2a2623'; g.lineWidth=1.6; if(pad.using){ g.beginPath(); g.arc(kx,619,30,0,7); g.moveTo(kx+17,619); g.arc(kx,619,17,0,7); g.stroke(); g.fillText('L',kx,620); break; } g.beginPath(); g.rect(kx+x-16,600+y-16,32,32); g.stroke(); g.fillText(k,kx+x,601+y); } g.globalAlpha=1; }
   g.setTransform(1,0,0,1,0,0);
