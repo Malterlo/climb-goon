@@ -160,6 +160,9 @@ function shareLoad(cs,cx){
     bad.forEach(c=>c.load=0); act=act.filter(c=>c.load>0);
   }
 }
+/* Stretching: a hand reaching high lifts the heels first (TIP, on straight legs), then the shoulder (SHRUG).
+   It costs grip: feet on tiptoe carry less and can slip, and the hand that stays on works harder. */
+const TIP=14, SHRUG=12;
 const leanFor=(hx,x)=>clamp((hx-x)/260,-.5,.5);
 
 class Sim {
@@ -170,8 +173,22 @@ class Sim {
     this.b={x:(fx+H[s[0]].x)/2,y:fy-55,vx:0,vy:0,th:0};
     this.limbs=s.map((h,i)=>({i,hold:h,mode:'on',x:H[h].x,y:H[h].y,st:1,max:1,load:0,stress:0}));
     this.drag=-1; this.late=null; this.before=null; this.cur={x:0,y:0}; this.t=0; this.barn=0; this.noHands=0; this.topT=0;
-    this.out=0; this.state='climb'; this.reason=''; this.events=[]; this.moved=false;
+    this.ext=[0,0,0,0]; this.skid=[0,0,0,0]; this.reach=0; this.twist=0; this.out=0; this.state='climb'; this.reason=''; this.events=[]; this.moved=false;
     this.place(1);
+  }
+  len(i){ return len(i)+this.ext[i]; }                                  // limb length, with any stretch
+  tip(i){ return isHand(i)?0:this.ext[i]/TIP; }                          // 0 flat foot, 1 right up on the toes
+  strainUp(){ return Math.max(this.reach,this.ext[0]/SHRUG,this.ext[1]/SHRUG); }
+  /* The rest of the body answers the limb that moves. reach: 0 to 1, heels then shoulder. twist: which way the body turns. */
+  stretch(dt){
+    const l=this.limbs[this.drag],go=l&&l.mode==='drag'; let turn=0,want=-3;
+    if(go){ const r=root(this.b,l.i),dx=this.cur.x-r.x,dy=this.cur.y-r.y,d=Math.hypot(dx,dy)||1; turn=clamp(dx/len(l.i),-1,1);
+      if(isHand(l.i)&&-dy/d>.35&&d>ARM*.97) want=clamp((d-ARM-SHRUG*Math.max(0,this.reach*2-1)+3)/12,-1,1)*(this.late?5:2.2); }
+    this.reach=clamp(this.reach+want*dt,0,1); this.twist+=(turn-this.twist)*Math.min(1,6*dt);
+    for(const m of this.limbs){ const i=m.i; let to=0;
+      if(isHand(i)) to=go&&l===m?SHRUG*Math.max(0,this.reach*2-1):0;
+      else if(m.mode==='on'){ const a=this.anchor(m),r=root(this.b,i); if(Math.hypot(a.x-r.x,a.y-r.y)>LEG*.8) to=TIP*Math.min(1,this.reach*2); }
+      this.ext[i]=m.mode==='on'||go&&l===m?Math.max(to,this.ext[i]-22*dt):0; }
   }
   stance(){ return this.limbs.map(l=>l.mode==='on'?l.hold:null); }
   on(){ return this.limbs.filter(l=>l.mode==='on'); }
@@ -190,7 +207,7 @@ class Sim {
     const r=root(this.b,l.i),left=this.before&&this.before[l.i]; let best=null,bd=range;
     this.holds.forEach((h,k)=>{
       const d=Math.hypot(h.x-this.cur.x,h.y-this.cur.y)*(k===left?1.5:1);          // the hold just left has to be meant
-      if(d<bd&&Math.hypot(h.x-r.x,h.y-r.y)<=len(l.i)+extra&&this.takes(l,k)&&legOK(this.b,l.i,h.x,h.y,13+extra)){ bd=d; best=k; }
+      if(d<bd&&Math.hypot(h.x-r.x,h.y-r.y)<=this.len(l.i)+extra&&this.takes(l,k)&&legOK(this.b,l.i,h.x,h.y,13+extra)){ bd=d; best=k; }
     });
     return best;
   }
@@ -205,13 +222,13 @@ class Sim {
   lateStep(dt){
     const {k}=this.late,l=this.limbs[this.drag],h=this.holds[k],r=root(this.b,l.i); this.cur={x:h.x,y:h.y};
     if(!this.takes(l,k)) return this.miss();
-    if(Math.hypot(h.x-r.x,h.y-r.y)<=len(l.i)+3&&legOK(this.b,l.i,h.x,h.y)) return this.latch(l,k);
+    if(Math.hypot(h.x-r.x,h.y-r.y)<=this.len(l.i)+3&&legOK(this.b,l.i,h.x,h.y)) return this.latch(l,k);
     if((this.late.t-=dt)<=0) this.miss();
   }
   latch(l,k){
     const h=this.holds[k],rest=this.on(); this.drag=-1; this.late=null; l.mode='on'; l.hold=k;
     this.events.push(['grab',h,l,k,rate(this.lv,this.before,this.stance(),{hand:isHand(l.i),type:h.t,span:Math.hypot(h.x-this.from.x,h.y-this.from.y),
-      held:rest.length,grip:Math.min(...rest.filter(m=>isHand(m.i)).map(m=>m.st),1),swing:this.barn})]);
+      held:rest.length,grip:Math.min(...rest.filter(m=>isHand(m.i)).map(m=>m.st),1),swing:this.barn,far:this.reach})]);
   }
   miss(){
     const l=this.limbs[this.drag]; this.drag=-1; this.late=null; if(!l||l.mode!=='drag') return;
@@ -222,15 +239,16 @@ class Sim {
     for(const l of this.limbs) if(!isHand(l.i)&&l.mode!=='on') x+=(l.x-b.x)*.12;   // free leg is a counterweight
     return x;
   }
-  weights(on){ const A=this.lv.steep; return on.map(l=>({l,x:this.anchor(l).x,w:isHand(l.i)?1+A:3*(1-.6*A)})); }
+  sway(){ return clamp(-this.twist*.8-this.out/40,-1,1); }
+  weights(on){ const A=this.lv.steep; return on.map(l=>({l,x:this.anchor(l).x,w:isHand(l.i)?1+A:3*(1-.6*A)*(1-.45*this.tip(l.i))})); }
   fall(why){ if(this.state!=='climb') return; this.state='fall'; this.reason=why; this.drag=-1; this.late=null; this.events.push(['fall',why]); }
   place(dt){
     for(const l of this.limbs){
-      const r=root(this.b,l.i),L=len(l.i); let tx,ty,k=14;
+      const r=root(this.b,l.i),L=this.len(l.i); let tx,ty,k=14;
       if(l.mode==='on'){ const a=this.anchor(l); tx=a.x;ty=a.y;k=30; }
       else if(l.mode==='drag'){ const n=this.nearHold(l),h=n!==null?this.holds[n]:this.cur; tx=h.x;ty=h.y;k=24; }
       else if(l.mode==='flag'){ tx=l.x;ty=l.y; }
-      else { const w=Math.sin(this.t*9+l.i)*9; tx=r.x+side(l.i)*16+w; ty=r.y+L*.86; }
+      else { const w=Math.sin(this.t*9+l.i)*9; const c=isHand(l.i)?0:this.sway(); tx=r.x+side(l.i)*16+w+c*36; ty=r.y+L*(.86-.1*Math.abs(c)); }      // a free leg swings out as a counterweight
       const d=Math.hypot(tx-r.x,ty-r.y);
       if(d>L&&l.mode!=='on'){ tx=r.x+(tx-r.x)*L/d; ty=r.y+(ty-r.y)*L/d; }
       if(l.mode!=='on'){ const q=legFix(this.b,l.i,tx,ty); if(q){ tx+=q.x; ty+=q.y; } }
@@ -246,7 +264,8 @@ class Sim {
     const m=Math.hypot(ix,iy); if(m>1){ ix/=m; iy/=m; }
 
     // forces on the hips: player effort, gravity, swing
-    let ax=ix*1500, ay=iy*1500*(feet.length?1:.6)+(feet.length?110+90*this.lv.steep:480);
+    this.stretch(dt);
+    let ax=ix*1500-(feet.length?this.twist*60:0), ay=iy*1500*(feet.length?1:.6)+(feet.length?110+90*this.lv.steep:480);
     if(this.drag>=0&&this.limbs[this.drag].mode==='drag'){           // reaching pulls the body a little
       const r=root(b,this.drag),dx=this.cur.x-r.x,dy=this.cur.y-r.y,d=Math.hypot(dx,dy);
       const f=this.late?900:280; if(d>len(this.drag)){ ax+=dx/d*f; ay+=dy/d*f; }
@@ -276,16 +295,21 @@ class Sim {
     // limbs only stretch so far
     on=this.on();
     for(let n=0;n<12;n++) for(const l of on){
-      const a=this.anchor(l),r=root(b,l.i),dx=a.x-r.x,dy=a.y-r.y,d=Math.hypot(dx,dy),e=d-len(l.i);
+      const a=this.anchor(l),r=root(b,l.i),dx=a.x-r.x,dy=a.y-r.y,d=Math.hypot(dx,dy),e=d-this.len(l.i);
       if(e>0){ b.x+=dx/d*e; b.y+=dy/d*e; }
       const q=legFix(b,l.i,a.x,a.y); if(q){ b.x-=q.x*.03; b.y-=q.y*.03; }          // a folded leg eases the hips up off the foot
     }
+    for(const l of on) if(this.ext[l.i]>0){ const a=this.anchor(l),r=root(b,l.i); this.ext[l.i]=clamp(Math.hypot(a.x-r.x,a.y-r.y)-len(l.i),this.ext[l.i],isHand(l.i)?SHRUG:TIP); }      // still hanging at full stretch: it cannot relax yet
     b.y=Math.min(b.y,FLOOR-30);
     b.vx=clamp((b.x-px)/dt,-600,600); b.vy=clamp((b.y-py)/dt,-600,600);
     let worst=null,we=10;
-    for(const l of on){ const a=this.anchor(l),r=root(b,l.i),e=Math.hypot(a.x-r.x,a.y-r.y)-len(l.i); if(e>we){we=e;worst=l;} }
+    for(const l of on){ const a=this.anchor(l),r=root(b,l.i),e=Math.hypot(a.x-r.x,a.y-r.y)-this.len(l.i); if(e>we){we=e;worst=l;} }
     if(worst){ this.release(worst); this.events.push(['slip','Overstretched!',worst]); }
 
+    // toes: how long they last depends on the foothold and the lean
+    for(const l of this.on()) if(!isHand(l.i)){ const t=this.tip(l.i),i=l.i;
+      this.skid[i]=t>.4?this.skid[i]+(t-.4)/.6*(this.holds[l.hold].t==='f'?.4:.2)*strain(this.lv.steep)*dt:Math.max(0,this.skid[i]-dt);
+      if(this.skid[i]>1){ this.skid.fill(0); this.release(l); this.ext[i]=0; this.events.push(['slip','Toes slipped!',l]); break; } }
     // grip and pump
     on=this.on(); const ws=this.weights(on); shareLoad(ws,cx);
     this.limbs.forEach(l=>{l.load=0;l.stress=0;}); ws.forEach(c=>c.l.load=c.load);
@@ -296,7 +320,8 @@ class Sim {
            st     how much the forearm has left right now; drains above a threshold, recovers below it
            max    ceiling on st; every hard effort lowers it, and only a proper rest brings it back */
         l.q=quality(h.t,h.x,h.y,r,h.a);
-        l.stress=l.load*strain(this.lv.steep)*(1+.75*bend)/(CAP[h.t]*l.q)+Math.abs(this.out)*.004+Math.hypot(ix,iy)*.04;
+        const far=this.strainUp(); if(h.t!=='j') l.q*=1-.15*far;            // the angle on the hold gets worse at full stretch
+        l.stress=l.load*strain(this.lv.steep)*(1+.75*bend)*(1+.3*far)/(CAP[h.t]*l.q)+Math.abs(this.out)*.004+Math.hypot(ix,iy)*.04;
         if(l.stress>.45){ const d=(l.stress-.45)*.2*dt; l.st-=d; l.max=Math.max(.4,l.max-d*.35); }
         else l.st+=(.45-l.stress)*(h.t==='j'?.42:.22)*dt;                 // jugs are rests
         if(l.st<=0){ l.st=.25; this.release(l); this.events.push(['slip','Pumped out!',l]); }
@@ -535,7 +560,7 @@ function rate(lv,before,after,m){
   if(before.every((h,i)=>h===after[i])) return null;        // put it back where it was
   const a=movesLeft(lv,before),b=movesLeft(lv,after),lost=a===null||b===null||a<0?0:b<0?9:b+1-a;
   if(lost>=2) return 'blunder';
-  if(m.held<=2||m.grip<.25||m.swing>.35) return 'risky';
+  if(m.held<=2||m.grip<.25||m.swing>.35||(m.far>.9&&m.type!=='j')) return 'risky';
   if(lost>=1) return 'solid';
   return m.hand&&(m.span>135||(m.type!=='j'&&m.span>95))?'buff':'good';
 }
@@ -555,7 +580,7 @@ class Ragdoll {
     sim.limbs.forEach(l=>{ const r=root(b,l.i); add((r.x+l.x)/2+side(l.i)*24,(r.y+l.y)/2); add(l.x,l.y); });
   }
   frame(){ const [h,c]=this.P,d=Math.hypot(c.x-h.x,c.y-h.y)||1; return {ux:(c.x-h.x)/d,uy:(c.y-h.y)/d}; }
-  root(i){ const {ux,uy}=this.frame(),p=this.P[isHand(i)?1:0],w=side(i)*(isHand(i)?20:12); return {x:p.x-uy*w,y:p.y+ux*w}; }
+  root(i){ const {ux,uy}=this.frame(),p=this.P[isHand(i)?1:0],t=this.limp?0:this.twist||0,w=side(i)*(isHand(i)?20:12)*(1-.3*Math.max(0,-t*side(i)))+t*(isHand(i)?4:-3); return {x:p.x-uy*w,y:p.y+ux*w}; }
   joint(i,r,e){
     const {ux,uy}=this.frame(),lift=clamp(((e.x-r.x)*ux+(e.y-r.y)*uy+45)/80,0,1);          // the knee comes up as the foot does
     let [o,u,z]=isHand(i)?BEND.arm:BEND.leg.map((v,n)=>v+(BEND.high[n]-v)*lift); const L=len(i)/2,dx=e.x-r.x,dy=e.y-r.y,d=Math.hypot(dx,dy)||.01,ax=dx/d,ay=dy/d;
@@ -565,11 +590,11 @@ class Ragdoll {
     n=Math.hypot(px,py,z)||1; this.way[i]=[px/n,py/n,z/n]; const h=Math.sqrt(Math.max(0,L*L-d*d/4)); return {x:(r.x+e.x)/2+px/n*h,y:(r.y+e.y)/2+py/n*h};
   }
   step(dt,sim){
-    const P=this.P,b=sim.b;
+    const P=this.P,b=sim.b; this.twist=sim.state==='climb'?sim.twist:0;
     if(sim.state==='fall'&&!this.limp){ this.limp=true; this.ease=0; this.bones=[0,1,2,3].map(i=>{ const r=this.root(i),j=P[3+i*2],e=P[4+i*2]; return [Math.hypot(j.x-r.x,j.y-r.y),Math.hypot(e.x-j.x,e.y-j.y)]; }); }
     if(this.limp) this.ease=Math.min(1,this.ease+dt*3);        // foreshortened bones open out gradually
     P.forEach((p,n)=>{
-      const ax=0,ay=1500,i=n>2?(n-3)>>1:-1,on=i>=0&&!this.limp&&['on','drag','flag'].includes(sim.limbs[i].mode);
+      const ay=1500,i=n>2?(n-3)>>1:-1,ax=i>1&&!this.limp&&sim.state==='climb'&&sim.limbs[i].mode==='free'?sim.sway()*1100:0,on=i>=0&&!this.limp&&['on','drag','flag'].includes(sim.limbs[i].mode);
       const k=this.limp?.998:on?.94:.992, vx=(p.x-p.px)*k, vy=(p.y-p.py)*k; p.px=p.x; p.py=p.y; p.x+=vx+ax*dt*dt; p.y+=vy+ay*dt*dt;
     });
     if(!this.limp){
@@ -735,6 +760,7 @@ const LEARN={
     ['Look before you climb','Trace the route with your eyes and plan which hand goes where. It saves strength later.'],
     ['Straight arms','A bent arm works all the time. Hang straight and let your bones hold you, then bend only to move.'],
     ['Legs push, arms steer','Move your feet up first, then stand up to reach. If a hold feels too far, your feet are probably too low.'],
+    ['Stretch when you must','Going up on your toes gives a little extra height, but tiptoes slip sooner and the hand that stays on tires faster. Grab the hold and settle back down.'],
     ['Shift your hips, then reach','Put your weight over the foot that is staying on. The other hand or foot then comes off easily.'],
     ['Stop the barn door','If you start to swing open like a door, lean back over your holds, or stick a free leg out to the side as a counterweight.'],
     ['Rest before you need it','Shake out on the good holds, not when your arms are already gone.'],
@@ -878,7 +904,7 @@ function pollPad(){
 /* Holds the limb could really take, nearest first to a point */
 function padHolds(l,p,extra){
   const r=root(sim.b,l.i);
-  return sim.holds.map((h,k)=>({h,k,d:Math.hypot(h.x-p.x,h.y-p.y)})).filter(({h,k})=>Math.hypot(h.x-r.x,h.y-r.y)<=len(l.i)+extra&&sim.takes(l,k)&&legOK(sim.b,l.i,h.x,h.y,13+extra)).sort((a,b)=>a.d-b.d);
+  return sim.holds.map((h,k)=>({h,k,d:Math.hypot(h.x-p.x,h.y-p.y)})).filter(({h,k})=>Math.hypot(h.x-r.x,h.y-r.y)<=sim.len(l.i)+extra&&sim.takes(l,k)&&legOK(sim.b,l.i,h.x,h.y,13+extra)).sort((a,b)=>a.d-b.d);
 }
 /* On-screen help: each hand and foot wears its button, and a prompt walks through the first few moves */
 const LABELS=['LB','RB','LT','RT']; let padPlaced=0;
@@ -945,7 +971,7 @@ function padTick(dt){
     if(near&&near.d<40) v*=AIM.slow;
     c.x+=ux*v*dt; c.y+=uy*v*dt;
   } else if(near&&near.d<AIM.magnet){ const f=Math.min(1,7*dt); c.x+=(near.h.x-c.x)*f; c.y+=(near.h.y-c.y)*f; }
-  const r=root(sim.b,padLimb),d=Math.hypot(c.x-r.x,c.y-r.y),L=len(padLimb)+25; if(moving&&d>L){ c.x=r.x+(c.x-r.x)*L/d; c.y=r.y+(c.y-r.y)*L/d; }
+  const r=root(sim.b,padLimb),d=Math.hypot(c.x-r.x,c.y-r.y),L=sim.len(padLimb)+25; if(moving&&d>L){ c.x=r.x+(c.x-r.x)*L/d; c.y=r.y+(c.y-r.y)*L/d; }
   sim.moveDrag(c);
 }
 
@@ -1090,7 +1116,7 @@ function hint(){
     const p=planHips(sim.lv,at,i,k); if(p&&(!best||v*3+p.cost<best.s)) best={s:v*3+p.cost,i,k,p};
   });
   if(!best) return null; const {i,k,p}=best,h=sim.holds[k],from=L[i],r=root(b,i); spot={h,t:0};
-  if(Math.hypot(h.x-r.x,h.y-r.y)>len(i)){              // cannot reach it from here: say how to move first
+  if(Math.hypot(h.x-r.x,h.y-r.y)>sim.len(i)){              // cannot reach it from here: say how to move first
     const dx=p.x-b.x,dy=p.y-b.y; if(Math.abs(dx)>18||Math.abs(dy)>18) return Math.abs(dx)>Math.abs(dy)?(dx<0?'Hips left!':'Hips right!'):(dy<0?'Stand up tall!':'Get low!');
   }
   if(k===sim.lv.top) return at[1-i]===k&&isHand(i)?'Match it!':isHand(i)?'Go for the top!':name(i)+' way up!';
@@ -1256,16 +1282,16 @@ function drawDoll(shadow,front=false){ if(style==='real') return drawReal(shadow
     if(!flat) cloth(FELT,0,0,0);
     g.lineCap='round'; g.lineWidth=4; g.strokeStyle=g.fillStyle=C(mix([222,214,200],[206,150,130],pump)); if(!fist){ g.beginPath(); g.moveTo(-1,(i?-1:1)*4); g.lineTo(4,(i?-1:1)*7.6); g.stroke(); g.beginPath(); g.ellipse(grip?3:5,0,grip?7:9,6.2,0,0,7); g.fill(); if(!flat) cloth(FELT,0,0,0); } stitch([[-5,-6],[-5,6]],'rgba(70,52,40,.6)',1.2);
     g.restore();
-    const up=Math.max(0,((e.x-r.x)*ux+(e.y-r.y)*uy)/ARM), sh={x:r.x+ux*6*up,y:r.y+uy*6*up};         // the shoulder rises with a raised arm
+    const up=Math.max(0,((e.x-r.x)*ux+(e.y-r.y)*uy)/ARM), lift=6*up+(doll.limp||party?0:sim.ext[i]*.8),sh={x:r.x+ux*lift,y:r.y+uy*lift};         // the shoulder rises with a raised arm
     seg(j,w,8.6,5.6,fore); seg(sh,j,10.4,8,skin); { const t=Math.atan2(j.y-sh.y,j.x-sh.x),X=-Math.sin(t)*7,Y=Math.cos(t)*7; stitch([[j.x-X,j.y-Y],[j.x+X,j.y+Y]],'rgba(74,48,34,.62)'); button(sh.x+(j.x-sh.x)*.1,sh.y+(j.y-sh.y)*.1,4.6,'#8d7a62',t); }
     if(front&&party&&side(i)===-party.dir&&party.reach>.2){ g.fillStyle=C(mix([222,214,200],[206,150,130],pump)); g.beginPath(); g.arc(e.x,e.y,8.5,0,7); g.fill(); }      // fist
   } };
   if(!front) arms();
   for(const i of [2,3]){ // legs
-    const r=doll.root(i),j=P[3+i*2],e=P[4+i*2],sa=Math.atan2(e.y-j.y,e.x-j.x),S=side(i),loose=doll.limp||(party&&party.air?party.t<party.land:sim.limbs[i].mode!=='on');
+    const r=doll.root(i),j=P[3+i*2],e=P[4+i*2],sa=Math.atan2(e.y-j.y,e.x-j.x),S=side(i),loose=doll.limp||(party&&party.air?party.t<party.land:sim.limbs[i].mode!=='on'),tip=loose||party?0:sim.tip(i);
     // toes turn out the way the knee does; the ankle keeps the foot between square to the shin and pointed
-    const a=sa-S*clamp(S*Math.atan2(Math.sin(sa-(S>0?.3:Math.PI-.3)),Math.cos(sa-(S>0?.3:Math.PI-.3))),loose?.5:.65,loose?.8:1.75), an={x:e.x-Math.cos(a)*6-Math.cos(sa)*3,y:e.y-Math.sin(a)*6-Math.sin(sa)*3},cu=toward(j,an,.86), la=Math.atan2(j.y-r.y,j.x-r.x);
-    g.save(); g.translate(e.x,e.y); g.rotate(a); g.fillStyle=C(party&&party.air?sim.lv.color:'#191a1d'); g.beginPath(); g.moveTo(-9,-5.5); g.quadraticCurveTo(2,-7,11,-2.5); g.quadraticCurveTo(14,1.5,10,4.5); g.quadraticCurveTo(0,6.5,-9,5.5); g.quadraticCurveTo(-13,0,-9,-5.5); g.fill(); if(!shadow){ cloth(FELT,0,0,0); stitch([[-9,3.6],[0,4.4],[9,3]],'rgba(226,214,192,.6)',1.1); g.fillStyle=sim.lv.color; g.fillRect(-9,-2,5,4); } g.restore();
+    const a=sa-S*clamp(S*Math.atan2(Math.sin(sa-(S>0?.3:Math.PI-.3)),Math.cos(sa-(S>0?.3:Math.PI-.3))),loose?.5:.65,loose?.8:1.75-1.35*tip), an={x:e.x-Math.cos(a)*(6+11*tip)-Math.cos(sa)*3,y:e.y-Math.sin(a)*(6+11*tip)-Math.sin(sa)*3},cu=toward(j,an,.86), la=Math.atan2(j.y-r.y,j.x-r.x);
+    g.save(); g.translate(e.x,e.y); g.rotate(a); g.translate(-9*tip,tip&&(Math.random()-.5)*6*Math.max(0,sim.skid[i]-.4)); g.fillStyle=C(party&&party.air?sim.lv.color:'#191a1d'); g.beginPath(); g.moveTo(-9,-5.5); g.quadraticCurveTo(2,-7,11,-2.5); g.quadraticCurveTo(14,1.5,10,4.5); g.quadraticCurveTo(0,6.5,-9,5.5); g.quadraticCurveTo(-13,0,-9,-5.5); g.fill(); if(!shadow){ cloth(FELT,0,0,0); stitch([[-9,3.6],[0,4.4],[9,3]],'rgba(226,214,192,.6)',1.1); g.fillStyle=sim.lv.color; g.fillRect(-9,-2,5,4); } g.restore();
     seg(cu,an,5.4,4.8,C('rgb(190,130,96)')); seg(j,cu,10,7.4,C('#2f4d80'),WEAVE); seg(r,j,14.4,10.4,C('#365a94'),WEAVE);
     if(!shadow){ const X=-Math.sin(la),Y=Math.cos(la); stitch([[r.x+X*S*8,r.y+Y*S*8],[j.x+X*S*6,j.y+Y*S*6]],'rgba(206,196,176,.42)');       // side seam, a knee patch and old chalk
       g.save(); g.translate(j.x,j.y); g.rotate(la); g.fillStyle=mix([216,92,66],[236,176,58],i%2); g.fillRect(-6.5,-6,13,12); g.beginPath(); g.rect(-6.5,-6,13,12); cloth(WEAVE,0,0,.8); g.restore(); { const c=Math.cos(la),n=Math.sin(la),q=(u,v)=>[j.x+c*u-n*v,j.y+n*u+c*v]; stitch([q(-5.6,-5),q(5.6,-5),q(5.6,5),q(-5.6,5),q(-5.6,-5)],'rgba(222,210,186,.66)',1.1); }
@@ -1370,7 +1396,7 @@ function drawReal(shadow,front){
     const r=doll.root(i),j=P[3+i*2],e=P[4+i*2],pump=clamp(1-sim.limbs[i].st,0,1),S=side(i),fore=REAL.skin.map((v,n)=>v+([196,84,64][n]-v)*pump*.75|0);
     const fist=front&&party&&S===-party.dir&&party.reach>.2, grip=fist||(!doll.limp&&sim.limbs[i].mode==='on'), hold=grip&&!fist&&sim.holds[sim.limbs[i].hold], fa=Math.atan2(e.y-j.y,e.x-j.x);
     let a=fa; if(hold){ const [X,Y]=PULL[hold.t]; a=turnTo(fa,Math.atan2(-Y,-X)+hold.a,.85); }
-    const w={x:e.x-Math.cos(a)*8.5,y:e.y-Math.sin(a)*8.5},up=Math.max(0,((e.x-r.x)*ux+(e.y-r.y)*uy)/ARM),sh={x:r.x+ux*6*up,y:r.y+uy*6*up};
+    const w={x:e.x-Math.cos(a)*8.5,y:e.y-Math.sin(a)*8.5},up=Math.max(0,((e.x-r.x)*ux+(e.y-r.y)*uy)/ARM),lift=6*up+(doll.limp||party?0:sim.ext[i]*.8),sh={x:r.x+ux*lift,y:r.y+uy*lift};
     if(!fist) realHand(e,a,i,fore,pump,grip,false);
     limb(j,w,[[0,6.6,6.4],[.22,8.8,7.4],[.5,7.4,6.6],[.8,4.9,4.8],[1,4.2,4.2]],fore,SKIN_DARK,PORES,S,L=>{ blob(L*.3,-S*2,L*.3,4,'255,232,206',.2); g.lineCap='round'; g.strokeStyle='rgba(84,30,16,.16)'; g.lineWidth=2; g.beginPath(); g.moveTo(L*.12,S*1); g.quadraticCurveTo(L*.5,-S*1.4,L*.94,0); g.stroke();
       if(pump>.3){ g.strokeStyle=`rgba(96,44,70,${(pump-.3)*.5})`; g.lineWidth=1.1; g.beginPath(); g.moveTo(L*.1,S*3); g.quadraticCurveTo(L*.4,S*5,L*.62,S*1.4); g.quadraticCurveTo(L*.8,-S,L,S); g.moveTo(L*.42,S*4); g.quadraticCurveTo(L*.6,-S*2,L*.85,-S*2); g.stroke(); } });      // veins stand out on tired arms
@@ -1379,10 +1405,10 @@ function drawReal(shadow,front){
   } };
   if(!front) arms();
   for(const i of [2,3]){
-    const r=doll.root(i),j=P[3+i*2],e=P[4+i*2],sa=Math.atan2(e.y-j.y,e.x-j.x),S=side(i),loose=doll.limp||(party&&party.air?party.t<party.land:sim.limbs[i].mode!=='on'),w=S>0?.3:Math.PI-.3;
-    const a=sa-S*clamp(S*Math.atan2(Math.sin(sa-w),Math.cos(sa-w)),loose?.5:.65,loose?.8:1.75),an={x:e.x-Math.cos(a)*6-Math.cos(sa)*3,y:e.y-Math.sin(a)*6-Math.sin(sa)*3},cu=toward(j,an,.88),la=Math.atan2(j.y-r.y,j.x-r.x),bend=Math.abs(Math.atan2(Math.sin(sa-la),Math.cos(sa-la)));
+    const r=doll.root(i),j=P[3+i*2],e=P[4+i*2],sa=Math.atan2(e.y-j.y,e.x-j.x),S=side(i),loose=doll.limp||(party&&party.air?party.t<party.land:sim.limbs[i].mode!=='on'),tip=loose||party?0:sim.tip(i),w=S>0?.3:Math.PI-.3;
+    const a=sa-S*clamp(S*Math.atan2(Math.sin(sa-w),Math.cos(sa-w)),loose?.5:.65,loose?.8:1.75-1.35*tip),an={x:e.x-Math.cos(a)*(6+11*tip)-Math.cos(sa)*3,y:e.y-Math.sin(a)*(6+11*tip)-Math.sin(sa)*3},cu=toward(j,an,.88),la=Math.atan2(j.y-r.y,j.x-r.x),bend=Math.abs(Math.atan2(Math.sin(sa-la),Math.cos(sa-la)));
     limb(cu,an,[[0,4.6,4.4],[1,4,4]],REAL.skin,SKIN_DARK,PORES,S);
-    g.save(); g.translate(e.x,e.y); g.rotate(a); const sole=()=>smooth([[-12,-1],[-10,-5.4],[-3,-6],[5,-5.4],[11,-3.4],[14,.6],[11.6,4],[4,5],[-3,4.6],[-10,5],[-12,2]]);
+    g.save(); g.translate(e.x,e.y); g.rotate(a); g.translate(-9*tip,tip&&(Math.random()-.5)*6*Math.max(0,sim.skid[i]-.4)); const sole=()=>smooth([[-12,-1],[-10,-5.4],[-3,-6],[5,-5.4],[11,-3.4],[14,.6],[11.6,4],[4,5],[-3,4.6],[-10,5],[-12,2]]);
     if(shadow){ sole(); g.fillStyle=SHADE; g.fill(); } else { const K=party&&party.air?rgbOf(sim.lv.color):[44,48,56];            // climbing shoe: rubber rand and sole around a suede upper, two straps
       sole(); let q=g.createLinearGradient(0,-6,0,6); q.addColorStop(0,'#3a3b3f'); q.addColorStop(.4,'#1c1d20'); q.addColorStop(1,'#08090a'); g.fillStyle=q; g.fill(); smooth([[-9,-2.6],[-6,-4.8],[2,-4.6],[8,-2.8],[9.6,0],[5,2],[-3,2.4],[-8.6,2]]); q=g.createLinearGradient(0,-5,0,3); q.addColorStop(0,tone(K,.2,CLOTH_DARK)); q.addColorStop(1,tone(K,-.45,CLOTH_DARK)); g.fillStyle=q; g.fill(); g.fillStyle=fabric(g,KNIT); g.fill();
       g.strokeStyle='#d8d2c6'; g.lineWidth=.6; g.setLineDash([1.2,.9]); g.stroke(); g.setLineDash([]); g.lineCap='butt'; for(const x of [-2.4,2.2]){ g.strokeStyle=tone(rgbOf(sim.lv.color),-.1,CLOTH_DARK); g.lineWidth=2.4; g.beginPath(); g.moveTo(x,-4.9); g.lineTo(x+.8,2.2); g.stroke(); } g.strokeStyle='rgba(255,255,255,.2)'; g.lineWidth=.7; g.beginPath(); g.moveTo(-9.5,-4.8); g.quadraticCurveTo(2,-6.4,11,-3); g.stroke(); blob(11,1,4,3,'240,236,228',.22); } g.restore();
@@ -1491,7 +1517,7 @@ function draw(){
   g=gw; g.setTransform(1,0,0,1,0,0); g.drawImage(wallCv,0,0); g.setTransform(scale,0,0,scale,ox,oy);
   const l=sim.drag>=0?sim.limbs[sim.drag]:null;
   if(l&&l.mode==='drag'&&mode==='play'){ // reachable holds lift out of the wall; brighter means a better grip from here
-    const r=root(sim.b,l.i),n=sim.nearHold(l); sim.holds.forEach((h,k)=>{ if(Math.hypot(h.x-r.x,h.y-r.y)>len(l.i)||(isHand(l.i)&&h.t==='f')||!legOK(sim.b,l.i,h.x,h.y)) return; const q=isHand(l.i)?quality(h.t,h.x,h.y,r,h.a):1; holdPath(g,h); g.lineWidth=k===n?4.5:2.5; g.strokeStyle=`rgba(255,255,255,${k===n?1:.2+q*.6})`; g.stroke(); });
+    const r=root(sim.b,l.i),n=sim.nearHold(l); sim.holds.forEach((h,k)=>{ if(Math.hypot(h.x-r.x,h.y-r.y)>sim.len(l.i)||(isHand(l.i)&&h.t==='f')||!legOK(sim.b,l.i,h.x,h.y)) return; const q=isHand(l.i)?quality(h.t,h.x,h.y,r,h.a):1; holdPath(g,h); g.lineWidth=k===n?4.5:2.5; g.strokeStyle=`rgba(255,255,255,${k===n?1:.2+q*.6})`; g.stroke(); });
   } else if(mode==='play'&&sim.state==='climb'){
     const i=aim(mouse); sim.limbs.forEach(m=>{ const intro=!sim.moved&&lvl===0&&isHand(m.i)?.35+.35*Math.sin(sim.t*3.5):0,a=m.i===i||m.i===sim.drag?.9:intro; if(a>0){ g.beginPath(); g.arc(m.x,m.y,16,0,7); g.lineWidth=2; g.strokeStyle=`rgba(255,255,255,${a})`; g.stroke(); } });
   }

@@ -12,6 +12,7 @@ A small bouldering demo with a ragdoll climber. Every wall is generated on the s
 - Put both hands on the taped top hold to finish, then enjoy the celebration and your send card (click, **Enter** or **A** skips ahead)
 - Top a wall on your first try for a **flash**: the whole crowd rushes in
 - Pick a grade on the title screen: **V0, V2, V4 or V6** (keys 1 to 4)
+- Reach high with a hand and the climber goes up on tiptoes, then stretches the shoulder. It costs grip: tiptoes can slip (they tremble first), soonest on small footholds and steep walls, and the other hand tires faster. A free leg swings out to balance
 - Every wall is graded after it is built, mostly from its hardest move (harder the more the wall leans), plus a little for how tiring it is. V0 walls are all jugs. The icons in the corner show the grade, the lean, the hold at the crux and how tiring it is. Your send card names the crux. The grades are an estimate; the weights are in `gradeWall`, ready to tune against real climbers
 - **Menu** slides the title buttons away for a clear view of the wall, or brings them back (**up / down** on the keyboard or a controller)
 - Stuck? The crowd shouts what to do next
@@ -34,7 +35,23 @@ The title, closing message and grades and number of walls are in `CLUB` near the
 
 ## Roadmap
 
-- **A body that helps itself.** Moving one limb makes the rest of the body react: the hips counterbalance a reach, the free leg swings out, the other shoulder and hip turn in, and the planted leg pushes
-- **Stretching and tiptoes.** Reaching high lifts the heels first and then stretches the body, for a little extra height
-- **Both cost something.** On tiptoes a foot holds less and can slip, worst on small footholds and steep walls. Stretching far loads the hand that stays on, tires it faster and weakens its grip on slopers and sidepulls. Wall reach, ratings and grades have to account for all of this
-- **Grades checked by real climbers.** Have experienced climbers grade about 20 walls without seeing ours, then tune the weights in `gradeWall`
+In this order, because each step builds on the one before.
+
+1. **Good feet**
+   - The climber stands on the toe of the shoe, never the middle of the foot, and the heel turns as the hips move
+   - Every hold gets its own grip for feet: jugs and big edges are solid, small chips less so, slopers depend on friction. Angle and lean change it
+   - Learn says you can stand on any hold of your colour
+2. **Using the wall**
+   - Smearing: put a foot on blank wall below you and it holds by friction. It carries a little weight, needs a low heel and pressure into the wall, and slides if you push sideways or wait too long
+   - A foot placed far out to the side still flags for balance, as it does now
+   - Palming: press a hand flat on the wall for balance. It cannot be pulled on
+   - Both fade quickly as the wall leans toward you
+3. **Slabs**: walls that lean away from you. The game has none, and they are where smearing and palming matter most
+   - The wall tilts back on screen, the weight goes onto the feet, and the arms hardly tire
+   - The hard part becomes balance and friction: small footholds, smears and poor handholds
+   - Slabs can turn up at any grade, with their own corner icon and their own scoring, because lean can no longer be what makes them hard
+4. **Walls that ask for it**: some climbs need a high step, a hand and foot on the same hold, a smear, a foot swap or a tiptoe reach. For now every wall can be climbed without stretching
+5. **Regrade**: teach the solver, the hints and `gradeWall` about all of this, then replace the ready-made walls
+6. **Steep wall moves**: heel hooks first (the leg pulls and takes weight off the arms), then drop knees, then toe hooks
+7. **Practice drills**: quiet feet (place a foot once and do not move it), straight arms, flagging
+8. **Grades checked by real climbers**: experienced climbers grade about 20 walls without seeing ours, then the weights in `gradeWall` are tuned
