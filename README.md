@@ -7,7 +7,7 @@ A small bouldering demo with a ragdoll climber. Every wall is generated on the s
 - **Drag** hands and feet onto holds of the same colour as the start hold
 - **Drag the hips** (or press **W A S D**) to shift body weight. Let go and they hold that lean until your next hand or foot lands
 - On a touchscreen, one finger can hold the hips while another moves a hand or foot. Touching empty wall moves the hips too
-- Let an arm hang to shake it out. Straight arms and big holds tire you less
+- Let an arm hang to shake it out. Strength comes back quickly at first, then ever slower, and hard effort leaves you a little weaker for the rest of the climb. Straight arms and big holds tire you less. The numbers are in `REST`
 - Keep at least **two points of contact** or you fall
 - Put both hands on the taped top hold to finish, then enjoy the celebration and your send card (click, **Enter** or **A** skips ahead)
 - Top a wall on your first try for a **flash**: the whole crowd rushes in
@@ -15,7 +15,7 @@ A small bouldering demo with a ragdoll climber. Every wall is generated on the s
 - Reach high with a hand and the climber goes up on tiptoes, then stretches the shoulder. It costs grip: tiptoes can slip (they tremble first), soonest on small footholds and steep walls, and the other hand tires faster. A free leg swings out to balance
 - Feet grip differently on each hold. Jugs and big footholds are solid, small ones less so, and a sloper only holds while your hips are over it. A foot on a poor hold trembles before it slides off. While you move a foot, brighter outlines mean better footing. The numbers are in `FEET`
 - Blank wall works too. Let go of a foot below you to **smear**: it carries a little weight for a few seconds. Out to the side it **flags** for balance. Let go of a hand out to the side to **palm**, which steadies you but cannot be pulled on. Anywhere else the arm hangs and rests. A label shows which one you will get. Smears and palms fade as the wall leans, and the steepest walls allow neither
-- Every wall is graded after it is built, mostly from its hardest move (harder the more the wall leans), plus a little for how tiring it is. V0 walls are all jugs. The icons in the corner show the grade, the lean, the hold at the crux and how tiring it is. Your send card names the crux. The grades are an estimate; the weights are in `gradeWall`, ready to tune against real climbers
+- Every wall is graded after it is built, mostly from its hardest move (harder the more the wall leans), plus a little for how tiring it is. Poor handholds, long reaches, pulling, poor footing, balance and bunched-up positions all count. Take it as give or take one grade. V0 walls are all jugs. The icons in the corner show the grade, the lean, the hold at the crux and how tiring it is. Your send card names the crux. The grades are an estimate; the weights are in `WEIGH` and `gradeWall`, ready to tune against real climbers
 - Holds of one type differ in **size and slope**: a big friendly sloper can be easier than a small sloping jug. You can see it on the hold, its name says so, and it counts for hands, feet and the grade. The numbers are in `goodness`
 - **Lean** does not follow the grade closely. An easy wall can overhang on big holds, and a hard one can be close to vertical. The spread is in `tiltFor`
 - About half the walls **start** another way than both hands on one big hold: a hold for each hand (one strip of tape under each), both hands on a sidepull with your feet off to the side, or both hands on a poor hold. Your arms do not tire until your first move. The list is `OPENINGS`, and `STARTS` sets how many
@@ -66,7 +66,7 @@ In this order, because each step builds on the one before. Several steps come fr
    - Done: holds vary in size and slope, not just type, so an easy wall can have a big friendly sloper and a hard one a good hold with a hard move
    - Done: split, side-on and harder starts, so not every climb begins with both hands on one big hold
    - Done: volumes: large shapes on the wall to stand on, press against and climb around
-5. **Regrade**: teach the solver, the hints and `gradeWall` about all of this, then replace the ready-made walls
+5. **Regrade** (done): teach the solver, the hints and `gradeWall` about all of this, then replace the ready-made walls
    - Score each hold by its size and slope instead of a fixed order of types
    - Count foothold size, balance and awkward positions, not just grip, pull and reach
    - Slower, more realistic recovery: shaking out brings back less, and takes longer. It changes how tiring every wall is, so it belongs with the regrade

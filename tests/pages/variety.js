@@ -9,7 +9,7 @@ ok('a friendly sloper beats a small sloping jug',arm('s',1.22,-1)>arm('j',.75,1)
 const G=(z,k)=>footGrip('j',0,0,0,z,{x:20,y:-100},.2,k); ok('feet care about size and slope',G(1.3,0)>G(.75,0)&&G(1,-1)>G(1,1));
 ok('names say what stands out',nameOf({t:'s',z:1.2,k:-.8})==='Friendly sloper'&&nameOf({t:'c',z:.8,k:0})==='Small crimp'&&nameOf({t:'j',z:1,k:.8})==='Sloping jug'&&nameOf({t:'j',z:1,k:0})==='Jug');
 ok('bigger holds are drawn bigger',sizeOf({t:'c',z:1.3})[0]>sizeOf({t:'c',z:.8})[0]*1.5); { const m=mirror(LEVELS.find(l=>l.holds[1][5])); ok('mirrored walls keep size and slope',m.holds[1].length===6&&m.holds[1][5]!==undefined); }
-{ const l=JSON.parse(JSON.stringify(LEVELS[0])); load(l); ok('walls saved before sizes are ordinary',sim.holds[0].z===1&&sim.holds[0].k===0); }
+{ const l=JSON.parse(JSON.stringify(LEVELS[0])); l.holds=l.holds.map(h=>h.slice(0,4)); load(l); ok('walls saved before sizes are ordinary',sim.holds[0].z===1&&sim.holds[0].k===0); }
 let bad=0,cap=''; const pick=LEVELS.filter(l=>l.holds.some(h=>h[5])); for(const st of ['real','doll']){ setStyle(st); for(const l of pick){ load(l); draw(); signs.hold||bad++; } } ok('draws in both styles, with a corner icon',!bad);
 load({...pick[2]}); watch(); let n=0; while(sim.state==='climb'&&n++<120*70){ tick(1/120); cap+=caption.text+'|'; } ok('Show me how climbs one',sim.state==='win'); ok('and names its holds',/big|small|sloping|friendly|poor/.test(cap),[...new Set(cap.split('|'))][3]);
 }catch(e){out.push('ERROR '+e.stack)}
