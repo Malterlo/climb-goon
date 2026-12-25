@@ -35,12 +35,14 @@ The title, closing message and grades and number of walls are in `CLUB` near the
 
 ## Roadmap
 
-In this order, because each step builds on the one before.
+In this order, because each step builds on the one before. Several steps come from checking the game against studies, setters' guides and coaches. No source gives wall angle, hold size or move length for each grade, so those numbers stay our own estimates until step 8.
 
 1. **Good feet**
    - The climber stands on the toe of the shoe, never the middle of the foot, and the heel turns as the hips move
    - Every hold gets its own grip for feet: jugs and big edges are solid, small chips less so, slopers depend on friction. Angle and lean change it
-   - Learn says you can stand on any hold of your colour
+   - Done: Learn says you can stand on any hold of your colour
+   - Done: V0 and V2 walls have spare footholds, because beginners look for one for each foot
+   - Footholds come in sizes: big on V0, smaller and fewer as the grade goes up
 2. **Using the wall**
    - Smearing: put a foot on blank wall below you and it holds by friction. It carries a little weight, needs a low heel and pressure into the wall, and slides if you push sideways or wait too long
    - A foot placed far out to the side still flags for balance, as it does now
@@ -50,8 +52,16 @@ In this order, because each step builds on the one before.
    - The wall tilts back on screen, the weight goes onto the feet, and the arms hardly tire
    - The hard part becomes balance and friction: small footholds, smears and poor handholds
    - Slabs can turn up at any grade, with their own corner icon and their own scoring, because lean can no longer be what makes them hard
-4. **Walls that ask for it**: some climbs need a high step, a hand and foot on the same hold, a smear, a foot swap or a tiptoe reach. For now every wall can be climbed without stretching
+4. **More variety at every grade**: some climbs need a high step, a hand and foot on the same hold, a smear, a foot swap or a tiptoe reach. For now every wall can be climbed without stretching
+   - Lean stops following the grade so closely: easy overhangs on big holds, and hard walls that hardly lean
+   - Holds vary in size and slope, not just type, so an easy wall can have a big friendly sloper and a hard one a good hold with a hard move
+   - Volumes: large shapes on the wall to stand on, press against and climb around
 5. **Regrade**: teach the solver, the hints and `gradeWall` about all of this, then replace the ready-made walls
-6. **Steep wall moves**: heel hooks first (the leg pulls and takes weight off the arms), then drop knees, then toe hooks
+   - Score each hold by its size and slope instead of a fixed order of types
+   - Count foothold size, balance and awkward positions, not just grip, pull and reach
+   - Show a grade as an estimate, give or take one. Climbers grading the same board problem match exactly less than half the time
+6. **Steep wall and dynamic moves**: heel hooks first (the leg pulls and takes weight off the arms), then drop knees, then toe hooks
+   - Jumps to a hold, from about V3 up
 7. **Practice drills**: quiet feet (place a foot once and do not move it), straight arms, flagging
-8. **Grades checked by real climbers**: experienced climbers grade about 20 walls without seeing ours, then the weights in `gradeWall` are tuned
+   - Learn gains the beginner topics it still lacks: gripping too hard, flagging, quiet and precise feet, smearing, heel hooks, and climbing down on any big hold
+8. **Grades checked by real climbers**: experienced climbers grade about 20 walls without seeing ours, then the weights in `gradeWall` are tuned, lean and tiredness first

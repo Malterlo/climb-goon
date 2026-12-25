@@ -401,7 +401,8 @@ const SHAPES={
    1. pick a line across the wall and place a few well spaced handholds along it (4 to 8 in all)
    2. vary the steps so it never climbs like a ladder, and turn each hold toward the body
    3. put the hardest hold in the middle of the climb, never on the last move
-   4. climb it, adding a foothold only where the next hand move is impossible without one */
+   4. climb it, adding a foothold only where the next hand move is impossible without one
+   5. on the easier grades, go back and give each foot something to stand on: see spareFeet */
 function buildWall(d,seed,want){
   const rnd=rng(seed%2147483646+1); for(let i=0;i<5;i++) rnd();
   const R=(a,b)=>a+rnd()*(b-a), names=Object.keys(SHAPES), shape=want||names[seed%names.length], flip=rnd()<.5;
@@ -467,7 +468,21 @@ function buildWall(d,seed,want){
     if(!reachWith(i,n)) return null; last=i;
   }
   if(!reachWith(1-last,N)) return null;
-  const used=new Set([...lv.start,...lv.beta.map(b=>b[1])]); if(H.some((h,k)=>!used.has(k))) return null;      // no spare holds
+  const used=new Set([...lv.start,...lv.beta.map(b=>b[1])]); if(H.some((h,k)=>!used.has(k))) return null;      // nothing left over from a foot move that came to nothing
+  return lv;
+}
+/* Beginners look for a hold for each foot, so on V0 and V2 every stance on the way up gets one under each
+   side of the body, unless something is there already. The climb itself, and so its grade, stays the same. */
+function spareFeet(lv){
+  if(lv.v>=3) return lv; const H=lv.holds,at=lv.start.slice(),near=58+12*lv.v; let left=lv.v<1?6:4;
+  for(const [i,k] of [[0,lv.start[0]],...lv.beta]){
+    at[i]=k; if(!isHand(i)) continue; const mx=(H[at[0]][1]+H[at[1]][1])/2,hy=(H[at[0]][2]+H[at[1]][2])/2;
+    for(const f of [2,3]){
+      const X=mx+side(f)*42,Y=Math.min(672,hy+150); if(!left||H.some(h=>Math.hypot(h[1]-X,h[2]-Y)<near)) continue;
+      let best=null; for(const dx of [0,-18,18,-36,36]) for(const dy of [0,-20,20,40]){
+        const x=X+dx,y=Y+dy; if(x<90||x>1190||y>690||H.some(h=>Math.hypot(h[1]-x,h[2]-y)<=(h[0]==='f'?58:66))) continue;
+        H.push(['f',x,y,0]); const q=planHips(lv,at,f,H.length-1); H.pop(); const c=q&&q.cost+Math.hypot(dx,dy)/60; if(q&&q.cost<=1&&(!best||c<best.c)) best={x,y,c}; }
+      if(best){ H.push(['f',Math.round(best.x),Math.round(best.y),0]); left--; } } }
   return lv;
 }
 /* lazy = the same climb with no weight shifting; a good wall should defeat it */
@@ -477,10 +492,12 @@ function climbable(lv,lazy=false,pause=0){
   if(pause) lv.low=low; return s.state==='win'&&(lazy||low>(pause?.08:.25));
 }
 function neighbours(lv,d){ // the other colours on the wall are proper routes as well, not scattered holds
-  const out=[],cols=COLORS.filter(c=>c!==lv.color),names=Object.keys(SHAPES); let s=lv.seed%99991+3,n=0;
-  for(let k=0;k<80&&n<3;k++){ s=(s*16807)%2147483647; const o=buildWall(clamp(d+(s%5-2)*.12,.05,.9),s,names[s%names.length]); if(!o) continue;
-    const H=o.holds.filter(h=>[...lv.holds,...out].every(q=>Math.hypot(q[1]-h[1],q[2]-h[2])>74)&&!(h[2]>540&&(Math.abs(h[1]-240)<90||Math.abs(h[1]-1040)<90))); if(H.length<o.holds.length*.6) continue;
-    H.forEach(h=>out.push([...h,cols[n%cols.length]])); n++; }
+  const out=[],cols=COLORS.filter(c=>c!==lv.color),names=Object.keys(SHAPES),L=LEVELS.length; let s=lv.seed%99991+3,n=0;
+  const fit=(H,gap,most)=>{ const F=H.filter(h=>[...lv.holds,...out].every(q=>Math.hypot(q[1]-h[1],q[2]-h[2])>gap)&&!(h[2]>540&&(Math.abs(h[1]-240)<90||Math.abs(h[1]-1040)<90))); if(F.length<H.length*most) return;
+    F.forEach(h=>out.push([...h,cols[n%cols.length]])); n++; };
+  for(let k=0;k<80&&n<3;k++){ s=(s*16807)%2147483647; const o=buildWall(clamp(d+(s%5-2)*.12,.05,.9),s,names[s%names.length]); if(o) fit(o.holds,74,.6); }
+  // never fewer than two: fill up from the ready-made walls, either way round, less fussy each time through
+  for(const [gap,most] of [[74,.6],[70,.5],[64,.4],[60,.3]]) for(let k=0;k<L*2&&n<2;k++){ const l=LEVELS[(k+s)%L]; fit(k<L?l.holds:l.holds.map(([t,x,y,a])=>[t==='r'?'l':t==='l'?'r':t,1280-x,y,-a]),gap,most); }
   return out;
 }
 /* v: the grade wanted. avoid: {not: route shapes to skip, color: the last wall's colour, right: start clear of the title} */
@@ -494,7 +511,7 @@ function makeWall(v,seed=Math.random()*2147483000|0,avoid={}){
     const g=gradeWall(lv,null,c=>pts(c,lo)<=v+near&&pts(c,hi)+TIRED*.5>=v-near); if(!(g.tired>=0)) continue; const steep=clamp(((v+EASY-TIRED*g.tired)/(CRUX*g.crux||1)-1)/LEAN,lo,hi);
     lv.steep=steep; const got=gradeWall(lv,g); if(!(Math.abs(got.v-v)<=near)||!climbable(lv,false,1.2)) continue; const left=lv.low; if(left<.08) continue;
     if(!climbable(lv)||(v>1.7&&climbable(lv,true))) continue;
-    delete lv.low; Object.assign(lv,{v:got.v,why:got.why,left}); lv.tries=n+1; repaint(lv); lv.others=neighbours(lv,clamp(v/7,0,.95)); return chart(lv);
+    delete lv.low; Object.assign(lv,{v:got.v,why:got.why,left}); lv.tries=n+1; repaint(lv); spareFeet(lv); lv.others=neighbours(lv,clamp(v/7,0,.95)); return chart(lv);
   }
   const same=LEVELS.filter(l=>Math.round(l.v/2)===Math.round(clamp(v,0,6)/2)),l=same.filter(l=>!not.includes(l.shape)); return repaint({...(l.length?l:same)[seed%(l.length||same.length)]});     // a spare of the same grade, in case luck runs out
 }
@@ -564,6 +581,8 @@ function rate(lv,before,after,m){
   if(lost>=1) return 'solid';
   return m.hand&&(m.span>135||(m.type!=='j'&&m.span>95))?'buff':'good';
 }
+
+LEVELS.forEach(spareFeet);
 
 /* ============ RAGDOLL ============
    Points: 0 hips, 1 chest, 2 head, then joint+end for each limb. While climbing, the
