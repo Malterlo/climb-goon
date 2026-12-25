@@ -15,6 +15,7 @@
   body { container-type:size; transform-origin:0 0; }      /* everything is measured from the body (cqw, cqh), because it lies on its side on a phone held upright */
   canvas { position:fixed; inset:0; width:100%; height:100%; }
   #wall,#upper,#head { transform-origin:0 0; will-change:transform; } #upper,#head { right:auto; bottom:auto; } #upper[hidden],#head[hidden] { display:none; } .side { width:auto; right:auto; } .side[hidden] { display:none; }
+  #stage { position:fixed; inset:0; transform-origin:0 0; }
   #c { touch-action:none; cursor:grab; }
   canvas.drag { cursor:grabbing; }
   #grit { position:fixed; inset:0; pointer-events:none; opacity:.1; }
@@ -84,9 +85,9 @@
 </style>
 </head>
 <body>
-<canvas id="sideL" class="side" aria-hidden="true" hidden></canvas><canvas id="sideR" class="side" aria-hidden="true" hidden></canvas>
+<div id="stage"><canvas id="sideL" class="side" aria-hidden="true" hidden></canvas><canvas id="sideR" class="side" aria-hidden="true" hidden></canvas>
 <canvas id="head" aria-hidden="true" hidden></canvas><canvas id="wall" aria-hidden="true"></canvas><canvas id="upper" aria-hidden="true" hidden></canvas>
-<canvas id="c" aria-label="A climbing wall. Drag the climber's hands and feet onto holds of one colour. Drag the hips, or use W A S D, to shift body weight. Game controllers work too."></canvas>
+<canvas id="c" aria-label="A climbing wall. Drag the climber's hands and feet onto holds of one colour. Drag the hips, or use W A S D, to shift body weight. Game controllers work too."></canvas></div>
 <div id="grit" aria-hidden="true"></div>
 <div id="words"><b id="big"></b><span id="small"></span><div id="shelf"><button id="handle" class="glass" aria-controls="grades" aria-expanded="true">Menu</button><div id="drawer"><div id="grades" role="group" aria-label="Difficulty and options"></div></div></div></div>
 <div id="help" role="dialog" aria-modal="true" aria-label="Learn to climb" hidden><section class="glass"><nav role="tablist"></nav><div id="page" role="tabpanel" tabindex="-1"></div></section></div>
@@ -1303,9 +1304,28 @@ function layDown(){
   sideways=upright(); [viewW,viewH]=sideways?[innerHeight,innerWidth]:[innerWidth,innerHeight]; document.documentElement.classList.toggle('lying',sideways); const b=document.body.style;
   b.width=sideways?viewW+'px':''; b.height=sideways?viewH+'px':''; b.transform=sideways?`translateX(${viewH}px) rotate(90deg)`:'';
 }
+/* The close-up. Normally all of the wall fits on the screen. A phone is too small for that, so there the picture (#stage) is enlarged until the route fills the
+   screen: as big as it goes with every hold in view, the mat at the bottom, and no hold under a corner button. It never moves during a climb.
+   close: how much bigger, and where the picture's corner goes, on the screen. Signs and messages are drawn inside onScreen(), which undoes it. */
+let close={z:1,x:0,y:0}; const CORNERS=[[0,0,200,50],[-180,0,180,64],[-118,-84,118,84]];      // the corner signs, Skip and Menu, Jump: x, y, width, height
+function small(){ return matchMedia('(pointer:coarse)').matches&&viewH<600; }
+function fit(lv){
+  close={z:1,x:0,y:0};
+  if(mode!=='title'&&small()){
+    const d=cv.width/viewW,k=scale/d,X0=ox/d,Y0=oy/d,B=lv.holds.filter(h=>h[0]!=='w').map(h=>{ const p=project(h[1],h[2]),m=Math.max(...sizeOf({t:h[0],x:h[1],y:h[2],a:h[3],z:h[4],k:h[5]}))*p.s; return [p.x-m,p.y-m,p.x+m,p.y+m].map((v,i)=>v*k+(i%2?Y0:X0)); });
+    const l=Math.min(...B.map(b=>b[0]))-45*k,t=Math.min(...B.map(b=>b[1])),q=Math.max(...B.map(b=>b[2]))+45*k,low=(HINGE+20)*k+Y0,mid=[viewW/2-165,0,330,34];      // mid: messages along the top
+    search: for(let z=1.8;z>1;z-=.02){ const w=viewW/z,h=viewH/z; if(w<q-l||h<low-t+8/z) continue;
+      for(const v of [0,.5,1]) for(const u of [.5,.3,.7,.1,.9,0,1]){ const x=clamp(q-w+(l-q+w)*u,0,viewW-w),y=clamp(low+(viewH-low)*v-h,0,viewH-h);
+        if(B.some(b=>[...CORNERS,mid].some(([cx,cy,cw,ch])=>{ const L=cx<0?viewW+cx:cx,T=cy<0?viewH+cy:cy; return (b[2]-x)*z>L&&(b[0]-x)*z<L+cw&&(b[3]-y)*z>T&&(b[1]-y)*z<T+ch; }))) continue;
+        close={z,x:-x*z,y:-y*z}; break search; } }
+  }
+  $('stage').style.transform=close.z>1?`translate(${close.x}px,${close.y}px) scale(${close.z})`:'';
+}
+function onScreen(paint,k=scale,x=ox,y=oy){ const d=cv.width/viewW,{z}=close; g.save(); g.setTransform(k/z,0,0,k/z,(x-close.x*d)/z,(y-close.y*d)/z); paint(); g.restore(); }
 function resize(){
-  layDown(); const d=Math.min(devicePixelRatio||1,1.5); cv.width=plane.width=wallCv.width=viewW*d; cv.height=plane.height=wallCv.height=viewH*d;
-  scale=Math.min(cv.width/W,cv.height/H); ox=(cv.width-W*scale)/2; oy=cv.height-H*scale; if(sim){ paintWall(); setLean(wall); }
+  layDown(); const d=Math.min(devicePixelRatio||1,small()?2:1.5);      // a phone enlarges the picture, so it is drawn finer there
+  cv.width=plane.width=wallCv.width=viewW*d; cv.height=plane.height=wallCv.height=viewH*d;
+  scale=Math.min(cv.width/W,cv.height/H); ox=(cv.width-W*scale)/2; oy=cv.height-H*scale; if(sim){ paintWall(); setLean(wall); fit(wall); }
 }
 addEventListener('resize',resize); screen.orientation?.addEventListener?.('change',resize);
 
@@ -1473,7 +1493,7 @@ function unproject(X,Y){
 function standsAt(x,y,d,body){ const up=fold&&y<fold.y,q=up?fold:lean,h=up?fold.y-y:HINGE-y; let ns=q.s,nc=q.c; if(fold&&body){ const t=clamp((fold.y+60-y)/120,0,1),e=t*t*(3-2*t),a=Math.asin(lean.s),b=Math.asin(fold.s),m=a+(b-a)*e; ns=Math.sin(m); nc=Math.cos(m); }      // body: he passes the fold smoothly, not joint by joint
   const z=(up?fold.z:0)+h*q.s+d*nc,u=(up?fold.u:0)+h*q.c-d*ns,s=EYE/(EYE-z); return {x:lean.cx+(x-lean.cx)*s,y:EYE_Y+(HINGE-u-EYE_Y)*s,s,z,ns}; }
 const rise=(x,y,d,body)=>{ const q=standsAt(x,y,d,body); return unproject(q.x,q.y); };
-function load(lv){ if(!lv.D&&mode!=='title') chart(lv); counter=drill&&mode!=='title'?new Drill(drill):null; lv.used=lv.used||{}; wall=lv; pops=[]; if(lvl===0&&attempts===1&&mode==='play') padPlaced=drops=0; taut=-1; tautA=0; sim=new Sim(lv); doll=new Ragdoll(sim); for(let i=0;i<60;i++) doll.step(1/120,sim); after=0; thudded=false; parts=[]; pid=null; hip=null; cv.classList.remove('drag'); padLimb=-1; party=null; flakes=[]; tally={}; clock=-1; watching=false; $('card').hidden=true; makeDecoys(); paintWall(); setLean(lv); }
+function load(lv){ if(!lv.D&&mode!=='title') chart(lv); counter=drill&&mode!=='title'?new Drill(drill):null; lv.used=lv.used||{}; wall=lv; pops=[]; if(lvl===0&&attempts===1&&mode==='play') padPlaced=drops=0; taut=-1; tautA=0; sim=new Sim(lv); doll=new Ragdoll(sim); for(let i=0;i<60;i++) doll.step(1/120,sim); after=0; thudded=false; parts=[]; pid=null; hip=null; cv.classList.remove('drag'); padLimb=-1; party=null; flakes=[]; tally={}; clock=-1; watching=false; $('card').hidden=true; makeDecoys(); paintWall(); setLean(lv); fit(lv); }
 let padLimb=-1;                                       // limb held by the controller
 let need=null,waited=0; function cut(fn,key=null){ if(fadeFn) return; fadeFn=fn; need=key; fadeDir=1; }          // fade to black, change scene, fade in
 /* Walls are found by background threads so play never stutters. Keys are "grade.wall". */
@@ -1770,14 +1790,14 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{ const k=e.key.toLowerCase(); if(k===' '&&leaping?.by==='key') letFly(); keys[ARROWS[k]||k]=false; });
 addEventListener('blur',()=>{ for(const k in keys) keys[k]=false; letFly(false); });
 
-const pt=e=>{ const d=cv.width/viewW,p=finger(e); return unproject((p.x*d-ox)/scale,(p.y*d-oy)/scale); };
+const pt=e=>{ const d=cv.width/viewW,p=finger(e); return unproject(((p.x-close.x)/close.z*d-ox)/scale,((p.y-close.y)/close.z*d-oy)/scale); };
 let mouse={x:-999,y:0},pid=null;
 function pick(p,bd=44){ let b=-1; sim.limbs.forEach(l=>{ const d=Math.hypot(l.x-p.x,l.y-p.y); if(d<bd){bd=d;b=l.i;} }); return b; }
 /* Dragging the hips: they follow the pointer with the same effort as W A S D. One mouse cannot hold the hips
    and move a hand, so after letting go they keep that lean until the next hand or foot lands.
    With touch, one finger can hold the hips while another moves a limb. */
 let hip=null, touch=matchMedia('(pointer:coarse)').matches;      // hip: where they should go, and the pointer (id) holding them
-const reach=n=>touch?Math.max(n,30*(cv.width/viewW)/scale):n;            // a fingertip needs about the same room on any screen
+const reach=n=>touch?Math.max(n,30*(cv.width/viewW)/scale/close.z):n;            // a fingertip needs about the same room on any screen
 const offBody=p=>{ const [h,c]=[0,1].map(n=>rise(doll.P[n].x,doll.P[n].y,depthOf(n),true)),X=c.x-h.x,Y=c.y-h.y,t=clamp(((p.x-h.x)*X+(p.y-h.y)*Y)/(X*X+Y*Y||1),0,.8); return Math.hypot(p.x-h.x-X*t,p.y-h.y-Y*t); };
 function aim(p){ // what a press here takes hold of: a limb, the hips, or -1
   const i=pick(p,reach(44)),d=i<0?1e9:Math.hypot(sim.limbs[i].x-p.x,sim.limbs[i].y-p.y),q=offBody(p); return i>=0&&(d<22||d<q+8)?i:q<reach(26)?'hips':i;
@@ -1928,7 +1948,7 @@ function drawPadHelp(){
   sim.limbs.forEach(l=>{ if(held>=0&&l.i!==held) return; const p=project(l.x,l.y),close=isHand(l.i)?a:b; pill(LABELS[l.i],p.x+side(l.i)*(close?40:32),p.y+(isHand(l.i)?-20:22),14,l.i===held?'#f5c518':'rgba(31,29,27,.85)',l.i===held?'#1f1d1b':'#fff'); });
   if(padPlaced>=4) return;
   const l=sim.limbs[held],near=l&&padHolds(l,sim.cur,3)[0], t=!l?'Hold LB, RB, LT or RT to pick a hand or foot':l.mode!=='drag'?`Keep holding ${LABELS[held]}. Push the right stick toward a hold`:near&&near.d<AIM.magnet&&near.k!==padFrom?`Let go of ${LABELS[held]} to grab it`:'Right stick: aim at a hold.  Left stick: lean closer';
-  pill(t,640,50,21,'rgba(24,20,17,.78)','#f3e9dc');
+  onScreen(()=>pill(t,640,50,21,'rgba(24,20,17,.78)','#f3e9dc'));
 }
 /* While winding up: arrows along the flight, how high the hands get at the top of it, and a power gauge. In the air: film bars and a prompt */
 const HEAT=['#ffd35c','#ffc04a','#ffab3d','#ff9434','#fb7a30','#f35f30','#e84632','#d92f38']; let film=0, wound=0;
@@ -1937,17 +1957,18 @@ function drawFilm(){
   const x0=-ox/scale,y0=-oy/scale,w=cv.width/scale,h=cv.height/scale,b=Math.min(46,h*.06)*film; g.fillStyle='#120d0a'; g.fillRect(x0,y0,w,b); g.fillRect(x0,y0+h-b,w,b);
 }
 function drawJump(){
-  const flying=mode==='play'&&sim.state==='climb'&&sim.air&&!sim.air.push,k=touch?clamp(cv.width/viewW/scale,1,1.3):1;
-  if(flying&&hints&&jumps<3&&!watching) pill(pad.using?'Aim with the right stick, A to grab':touch?'Tap a hold!':'Click a hold!',640,Math.max(-oy/scale,0)+92,30*Math.min(k,1.5),'#eeb35f','#1d1712');
+  const flying=mode==='play'&&sim.state==='climb'&&sim.air&&!sim.air.push,k=touch?clamp(cv.width/viewW/scale/close.z,.8,1.3):1,edge=[0,viewW].map(v=>((v-close.x)/close.z*cv.width/viewW-ox)/scale);      // edge: the left and right of the screen
+ 
+  if(flying&&hints&&jumps<3&&!watching) onScreen(()=>pill(pad.using?'Aim with the right stick, A to grab':touch?'Tap a hold!':'Click a hold!',640,Math.max(-oy/scale,0)+92,30*(touch?1.3:1),'#eeb35f','#1d1712'));
   if(!sim.coil||mode!=='play'){ wound=0; return; } const j=sim.shot(),b=sim.b,pw=j?Math.min(1,j.v/KICK):0,c=HEAT[Math.min(7,pw*8|0)]; wound+=(pw-wound)*.3;
   if(j){ const T=-j.uy*j.v/FLY,at=t=>project(j.x+j.ux*j.v*t,j.y+j.uy*j.v*t+.5*FLY*t*t-TORSO-40),N=clamp(Math.round(j.v*T/22),2,6),flow=sim.t*1.6%1;
     const t=project(j.x+j.ux*j.v*T,j.y+j.uy*j.v*T/2-TORSO),R=(ARM-4)*t.s; g.lineCap='butt'; g.setLineDash([12,9]); for(const [w,q] of [[8,'rgba(24,20,17,.45)'],[4,'rgba(255,244,226,.85)']]){ g.lineWidth=w; g.strokeStyle=q; g.beginPath(); g.arc(t.x,t.y,R,-Math.PI*.86,-Math.PI*.14); g.stroke(); } g.setLineDash([]);      // the hands' reach at the top
     for(let n=0;n<N;n++){ const u=(n+flow)/N,q=at(T*u),r=at(T*Math.min(1.04,u+.04)),a=Math.atan2(r.y-q.y,r.x-q.x),z=(15-5*u)*Math.sqrt(k); g.save(); g.globalAlpha=Math.min(1,u*6,(1-u)*5); g.translate(q.x,q.y); g.rotate(a); g.beginPath(); g.moveTo(z,0); g.lineTo(-z*.3,-z); g.lineTo(-z,-z); g.lineTo(-z*.1,0); g.lineTo(-z,z); g.lineTo(-z*.3,z); g.closePath(); g.lineJoin='miter'; g.lineWidth=5; g.strokeStyle='rgba(24,20,17,.85)'; g.stroke(); g.fillStyle=c; g.fill(); g.restore(); }
   }
-  const o=project(b.x,b.y),left=sim.coil.x<=0,W1=58,x=clamp(left?o.x-128*k:o.x+76*k,-ox/scale+14,(cv.width-ox)/scale-14-W1*k),full=pw>.9?Math.sin(sim.t*50)*1.6:0; g.save(); g.translate(x+full,o.y+34); g.scale(k,k); g.transform(1,0,-.16,1,0,0);      // slanted blocks, wider toward the top; it trembles near full
+  const o=project(b.x,b.y),left=sim.coil.x<=0,W1=58,x=clamp(left?o.x-128*k:o.x+76*k,edge[0]+14,edge[1]-14-W1*k),full=pw>.9?Math.sin(sim.t*50)*1.6:0; g.save(); g.translate(x+full,o.y+34); g.scale(k,k); g.transform(1,0,-.16,1,0,0);      // slanted blocks, wider toward the top; it trembles near full
   for(let n=0;n<8;n++){ const w=26+n*4,y=-n*15,on=clamp(wound*8-n+.15,0,1); g.fillStyle='rgba(24,20,17,.86)'; g.fillRect(-3,y-15,w+6,15); g.fillStyle='rgba(243,233,220,.16)'; g.fillRect(0,y-12,w,10); if(on){ g.fillStyle=HEAT[n]; g.fillRect(0,y-12,w*on,10); g.fillStyle='rgba(255,255,255,.3)'; g.fillRect(0,y-12,w*on,3); } }
   g.fillStyle='rgba(24,20,17,.86)'; g.fillRect(-3,0,32,3); g.restore();
-  if(hints&&jumps<3&&!watching) pill(j?'Let go to jump':touch?'Slide your thumb back':'Pull back, like a slingshot',o.x,o.y+(touch?92:84),touch?clamp(14*cv.width/viewW/scale,18,40):19,'rgba(24,20,17,.86)','#f3e9dc');
+  if(hints&&jumps<3&&!watching) pill(j?'Let go to jump':touch?'Slide your thumb back':'Pull back, like a slingshot',o.x,o.y+(touch?92:84),touch?clamp(14*cv.width/viewW/scale/close.z,14,40):19,'rgba(24,20,17,.86)','#f3e9dc');
 }
 let padNear=null;                                     // last hold the limb was over, and for how long since
 let padFrom=null;                                     // the hold just left: no assist back onto it
@@ -2695,13 +2716,14 @@ pool(h.x+6,HINGE+14,clamp(120-(HINGE-h.y)*.12,44,120),13,.5);
     wallShadow(body,clamp(after/.5,0,1)); body(false); drawParts();
   }
   if(party&&party.air) drawParty();
-  dress(); drawCrowd(); pops.forEach(drawPop); drawFilm(); drawSigns(); drawPanel(); drawDrill(); if(!leaping&&!sim.air) drawTag(); drawJump(); if(!leaping) drawPadHelp(); drawWatch();
-  if(keyHint>.02&&touch){ g.globalAlpha=keyHint; if(!stuck()) pill('Drag the hips to shift your weight',640,44,26,'rgba(24,20,17,.78)','#f3e9dc'); g.globalAlpha=1; }
+  dress(); drawCrowd(); pops.forEach(drawPop); onScreen(()=>{ drawFilm(); drawSigns(); drawPanel(); drawDrill(); }); if(!leaping&&!sim.air) drawTag(); drawJump(); if(!leaping) drawPadHelp(); onScreen(drawWatch);
+  if(keyHint>.02&&touch){ g.globalAlpha=keyHint; if(!stuck()) onScreen(()=>pill('Drag the hips to shift your weight',640,44,26,'rgba(24,20,17,.78)','#f3e9dc')); g.globalAlpha=1; }
   else if(keyHint>.02){ const kx=wall.holds[2][1]<640?1040:240; g.globalAlpha=keyHint*.75; g.font='400 17px Chunky,"Arial Black",Arial,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; for(const [k,x,y] of [['W',0,0],['A',-38,38],['S',0,38],['D',38,38]]){ g.strokeStyle=g.fillStyle=wall.steep>.35?'#f3e9dc':'#2a2623'; g.lineWidth=1.6; if(pad.using){ g.beginPath(); g.arc(kx,619,30,0,7); g.moveTo(kx+17,619); g.arc(kx,619,17,0,7); g.stroke(); g.fillText('L',kx,620); break; } g.beginPath(); g.rect(kx+x-16,600+y-16,32,32); g.stroke(); g.fillText(k,kx+x,601+y); } g.globalAlpha=1; }
-  g.setTransform(1,0,0,1,0,0);
+  onScreen(()=>{
   if(danger>.02){ const q=g.createRadialGradient(cv.width/2,cv.height/2,cv.height*.35,cv.width/2,cv.height/2,cv.width*.62); q.addColorStop(0,'rgba(0,0,0,0)'); q.addColorStop(1,`rgba(10,5,5,${danger*.6})`); g.fillStyle=q; g.fillRect(0,0,cv.width,cv.height); }
   if(fade>0){ g.fillStyle=`rgba(18,17,16,${fade})`; g.fillRect(0,0,cv.width,cv.height); }
   if(fade===1&&fadeFn){ const t=performance.now()/260; for(let i=0;i<3;i++){ g.fillStyle=`rgba(246,242,232,${.25+.5*Math.max(0,Math.sin(t-i))})`; g.beginPath(); g.arc(cv.width/2+(i-1)*26*scale,cv.height/2,5*scale,0,7); g.fill(); } }   // still finding a wall
+  },1,0,0);
 }
 let last=0,acc=0;
 let pace=1;                                            // slows down while he is in the air
