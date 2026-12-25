@@ -71,6 +71,7 @@
   /* the grade in the corner opens this, right under itself */
   #levels { position:fixed; inset:0; background:rgba(14,12,10,.28); } #levels[hidden],#tag[hidden],#tap[hidden] { display:none; }
   #levels .glass { position:absolute; left:16px; top:70px; padding:14px; background:rgba(24,20,17,.86); max-width:calc(100vw - 32px); } #levels h2 { padding:2px 2px 12px; } #levels .glass.ask h2 { font-size:22px; color:var(--ink); }
+  #levels p { margin:0; padding:0 2px 14px; max-width:62ch; font:17px/1.45 "Helvetica Neue",Helvetica,Arial,sans-serif; color:var(--ink); white-space:pre-line; } #levels textarea { display:block; box-sizing:border-box; width:100%; height:150px; margin-top:12px; padding:10px; border:0; border-radius:0; resize:none; font:14px/1.4 monospace; color:var(--ink); background:rgba(0,0,0,.35); } #levels textarea[hidden],#levels p[hidden],#pause button[hidden] { display:none; } #levels .glass { max-height:calc(100vh - 90px); overflow:auto; box-sizing:border-box; color-scheme:dark; } @media (max-height:460px) { #levels .glass.ask { top:8px !important; max-height:calc(100vh - 16px); } #levels p { padding-bottom:10px; font-size:15px; line-height:1.35; } #levels textarea { height:90px; } }
   #levels div div { display:flex; flex-wrap:wrap; gap:8px; } #levels button small { display:block; margin-top:7px; font:bold 14px "Helvetica Neue",Helvetica,Arial,sans-serif; text-align:left; opacity:.8; } #levels button:has(small) { text-align:left; }
   #levels button,#tap button { font-size:21px; font-family:Chunky,"Arial Black",Arial,sans-serif; font-weight:400; line-height:1; color:var(--ink); background:rgba(255,226,190,.1); border:0; padding:14px 16px; cursor:pointer; outline:0; } #levels button.on { background:var(--accent); color:#1d1712; }
   #levels button:hover:not(.on) { background:rgba(238,179,95,.3); } #levels button:focus { box-shadow:0 0 0 3px var(--ink); }
@@ -91,7 +92,7 @@
 <div id="tap" hidden><button tabindex="-1" id="tapskip">Skip</button><button tabindex="-1" id="tapmenu">Menu</button></div>
 <button tabindex="-1" id="leap" hidden>Jump</button>
 <div id="pause" role="dialog" aria-label="Paused" hidden><div class="glass"><section aria-label="Climb"><h2>Climb</h2><button data-do="resume">Resume</button><button data-do="retry">Retry</button><button data-do="watch">Show me how</button><button data-do="skip">Skip wall</button><button data-do="grade">Change grade</button></section><section aria-label="Options"><h2>Options</h2><button data-do="hints" aria-pressed="true">Hints: on</button><button data-do="music" aria-pressed="true">Music: on</button><button data-do="style" data-style>Style: Cloth doll</button></section><section aria-label="Other"><h2>Other</h2><button data-do="learn">Learn</button><button data-do="drill">Drills</button><button data-do="quit">Quit</button></section></div></div>
-<div id="levels" role="dialog" aria-modal="true" aria-labelledby="ask" hidden><div class="glass"><h2 id="ask"></h2><div></div></div></div>
+<div id="levels" role="dialog" aria-modal="true" aria-labelledby="ask" hidden><div class="glass"><h2 id="ask"></h2><p id="askmore" hidden></p><div></div><textarea id="answers" readonly hidden aria-label="Your answers"></textarea></div></div>
 <script>
 'use strict';
 /* ============ EDIT ME: the only words in the game ============ */
@@ -1157,6 +1158,11 @@ class DrillBot extends Bot {
 /* Is this wall good for the drill? The climber who shows it has to top it without a slip and pass */
 function suits(lv,kind){ const s=new Sim(lv),b=new DrillBot(s,kind,1.2),d=new Drill(kind); for(let t=0;t<110&&s.state==='climb';t+=1/120){ const [x,y]=b.input(1/120); d.step(s,1/120); s.step(1/120,x,y); for(const e of s.events.splice(0)){ if(e[0]==='slip') return false; d.see(s,e); } } return s.state==='win'&&d.passed; }
 
+/* The 20 ready-made walls that real climbers grade (open the page with #grade at the end of its address), by seed, in the order they get them:
+   two easy ones first, then mixed, so the order gives nothing away. If this list changes, change the name of the set too: answers name it. */
+const PANEL={set:'A',walls:[999193991,1619714002,947472019,770249065,32184946,1233759757,1829019405,1410215923,353118629,859798154,1690893212,1019648725,1098041121,536052524,557684284,1684738796,271805543,90920325,478774803,736713770]};
+const panelWall=n=>LEVELS.find(l=>l.seed===PANEL.walls[n]);
+
 /* ============ RAGDOLL ============
    Points: 0 hips, 1 chest, 2 head, then joint+end for each limb. While climbing, the
    simulation drives hips and chest and gripping ends are pinned; the rest swings freely.
@@ -1393,17 +1399,58 @@ function keepNext(lv){ const {D,T,...w}=lv; try{ localStorage.setItem('next',JSO
 try{ const w=JSON.parse(localStorage.getItem('next')); if(w&&w.holds&&w.beta&&w.others&&!stale('title',w)) ready.title=w; }catch{}
 function titleWall(){ const w=ready.title; delete ready.title; if(w&&!stale('title',w)) return w; return spare(LEVELS,avoid('title')); }
 const goHome=()=>{ prepare('title'); cut(toTitle,'title'); };
-function toTitle(){ mode='title'; endDrill(); words(CLUB.title,''); $('shelf').hidden=false; mark(); lvl=0; visit(titleWall()); prepareAll(); bot=showBot(sim); }
+function toTitle(){ mode='title'; panel=null; endDrill(); words(CLUB.title,''); $('shelf').hidden=false; mark(); lvl=0; visit(titleWall()); prepareAll(); bot=showBot(sim); if(invited()) panelIntro(); }
 function begin(n){ if(n===0){ usedKeys=false; totals={walls:0,flashes:0,attempts:0,time:0,skips:0,good:0,n:0,passed:0}; } enter(n); }
-function enter(n,quick){ mode='play'; bot=null; attempts=1; words('',''); $('shelf').hidden=true; lvl=n; if(drill){ const w=drillWall(drill); grade=clamp(Math.round(w.v/2),0,CLUB.grades.length-1); return visit(w); } visit(takeWall(grade+'.'+n,quick)); stock(n); }
+function enter(n,quick){ mode='play'; bot=null; attempts=1; words('',''); $('shelf').hidden=true; lvl=n; if(panel){ onWall={t:0,seen:false}; return visit({...panelWall(n)}); } if(drill){ const w=drillWall(drill); grade=clamp(Math.round(w.v/2),0,CLUB.grades.length-1); return visit(w); } visit(takeWall(grade+'.'+n,quick)); stock(n); }
 /* Practice drills: a short run of easy ready-made walls. drill: which one, or ''. counter: the count for this try */
 let drill='',counter=null,homeGrade=0; const runLength=()=>drill?CLUB.drillWalls:CLUB.walls;      // homeGrade: the grade to go back to afterwards
 function endDrill(){ if(drill){ drill=''; grade=homeGrade; } }
 function drillWall(kind){
   const Q=LEVELS.filter(l=>l.v<=2.6&&!l.jump&&DRILLS[kind].fits(l)),a={...avoid(''),right:false}; let w=null; for(let n=0;n<12;n++){ w=spare(Q,a); if(suits(w,kind)) break; } return w;
 }
+/* Real climbers grade 20 walls, without seeing what the game thinks. Only for people with the link: the page address with #grade at the end.
+   When someone finishes, their answers go to the Google Form in FORM. They also stay in this browser, with a text to copy in case that fails. tools/compare-grades.js reads those texts.
+   panel: null, or {me, a}. a has one answer per wall: {g: grade or null, top, tries, t: seconds, seen: watched Show me how} */
+let panel=null,onWall={t:0,seen:false},askedAt=0; const PANEL_ASKS=['intro','me','rate','done'], invited=()=>location.hash==='#grade';
+const oldPanel=()=>{ try{ const q=JSON.parse(localStorage.getItem('panel')); return q&&q.set===PANEL.set&&Array.isArray(q.a)?q:null; }catch{ return null; } };
+const savePanel=()=>{ try{ localStorage.setItem('panel',JSON.stringify(panel)); }catch{} };
+const panelText=q=>`Chalk Up grades, set ${q.set}, climbs ${q.me}, id ${q.id}\n`+q.a.map((w,n)=>`${n+1}: ${w.g===null?'?':'V'+w.g+(w.g===9?'+':'')}, ${w.top?'topped':'not topped'}, ${w.tries} ${w.tries===1?'try':'tries'}, ${w.t}s${w.seen?', watched':''}`).join('\n');
+const FORM={url:'https://docs.google.com/forms/d/e/1FAIpQLSctmhKO0ejFGbAn1e-NXOCi7HBJEUSPwEj05waVEbtLN8cESQ/formResponse',field:'entry.1699057139'};
+/* Answers wait in a list until they have gone out, so being offline loses nothing. The browser cannot tell us what the form replied, only that it was reached. */
+const unsent=()=>{ try{ const q=JSON.parse(localStorage.getItem('panel-unsent')); return Array.isArray(q)?q:[]; }catch{ return []; } }, setUnsent=q=>{ try{ localStorage.setItem('panel-unsent',JSON.stringify(q)); }catch{} };
+let sending=null,online=()=>location.protocol==='https:';                       // a copy opened from a folder sends nothing
+function flushAnswers(more){
+  if(more) setUnsent([...unsent().filter(t=>t!==more),more]); if(!online()) return Promise.resolve(false); if(sending) return sending.then(()=>unsent().length?flushAnswers():true);
+  return sending=(async()=>{ for(const t of unsent()){ try{ await fetch(FORM.url,{method:'POST',mode:'no-cors',credentials:'omit',body:new URLSearchParams({[FORM.field]:t})}); setUnsent(unsent().filter(q=>q!==t)); }catch{ return false; } } return true; })().finally(()=>sending=null);
+}
+/* Several people can share one computer: finished answers are kept, and copied together */
+const kept=()=>{ try{ const q=JSON.parse(localStorage.getItem('panel-kept')); return Array.isArray(q)?q:[]; }catch{ return []; } };
+function panelNext(q){ try{ if(q&&q.a.length) localStorage.setItem('panel-kept',JSON.stringify([...kept(),panelText(q)])); localStorage.removeItem('panel'); }catch{} panel=null; panelIntro(); }
+function panelAsk(kind,...a){ askedAt=performance.now(); openBox('skip'); choose(kind,...a); }
+function panelIntro(){
+  if(unsent().length) flushAnswers();
+  const q=oldPanel(),n=q?q.a.length:0,all=PANEL.walls.length; if(n>=all) return panelDone(q);
+  const fresh=()=>choose('me','What do you usually climb?',['V0 to V2','V3 to V4','V5 to V6','V7 or harder'].map(me=>[me,()=>{ panel={set:PANEL.set,me,id:Math.random().toString(36).slice(2,8),a:[]}; savePanel(); panelGo(); }]),0,'Your hardest grade on a normal day in the gym.');
+  panelAsk('intro',`Grade ${all} walls`,n?[[`Go on at wall ${n+1}`,()=>{ panel=q; panelGo(); }],['Get my answers so far',()=>panelDone(q)],['Someone new',()=>panelNext(q)]]:[['Start',fresh],...(kept().length?[['Get the answers',()=>panelDone(null)]]:[])],0,'Thank you for helping! Climb each wall, then pick the grade you would give it in a gym.\n\nJudge the holds, the angle and the moves, not how hard the game is to control. If you cannot top a wall, skip it and give your best guess.\n\nStop whenever you like, this device remembers where you were. When you finish, your grades, tries and times are sent to the person who made this game. No name is asked for.');
+}
+function panelGo(){ pause(false); drill=''; cut(()=>{ if(panel) begin(panel.a.length); }); }
+function panelRate(top){
+  if(choosing||fadeFn) return; const n=panel.a.length,give=g=>()=>{ if(performance.now()-askedAt<350) return; panel.a.push({g,top,tries:attempts,t:Math.round(onWall.t),seen:onWall.seen}); savePanel(); if(panel.a.length<PANEL.walls.length) return panelGo(); panelDone(panel,panelText(panel)); };      // too soon after opening is a click meant for something else
+  const list=[...Array(10)].map((_,g)=>['V'+g+(g===9?'+':''),give(g)]); list.push(['Not sure',give(null)]); if(!top) list.push(['Keep climbing',()=>pause(false)]);
+  panelAsk('rate',`Wall ${n+1}: what grade would you give it?`,list,list.length-1,top?'':'Not topped. Give your best guess.');
+}
+function panelDone(q,fresh){      // fresh: a text to send now
+  const K=kept(),some=!q||q.a.length<PANEL.walls.length,many=K.length+(q?1:0)>1; $('answers').value=[...K,...(q?[panelText(q)]:[])].join('\n\n');
+  panelAsk('done',!q?'Answers so far':some?`${q.a.length} of ${PANEL.walls.length} walls graded`:'All done, thank you!',[['Copy',()=>{ const t=$('answers'),b=choices()[0],said=ok=>{ b.textContent=ok?'Copied!':'Select it and copy'; if(!ok){ t.focus(); t.select(); } }; if(navigator.clipboard?.writeText) navigator.clipboard.writeText(t.value).then(()=>said(true),()=>said(false)); else { t.focus(); t.select(); let ok=false; try{ ok=document.execCommand('copy'); }catch{} said(ok); } }],...(some&&q?[['Send these',()=>panelDone(q,panelText(q))]]:[]),...(some?[['Back',()=>panelIntro()]]:[['Next climber',()=>panelNext(q)]])],0,''); const say=t=>{ if(choosing==='done'){ $('askmore').hidden=false; $('askmore').textContent=t; } },waiting=fresh||unsent().length;
+  if(!waiting) return say(some?'Not sent yet.':'Your answers have been sent. This is a copy for you.'); say('Sending your answers...'); flushAnswers(fresh).then(ok=>say(ok?'Your answers have been sent. This is a copy for you.':'Could not send your answers. Please copy this and send it to the person who gave you the link'+(many?'. Everyone who climbed on this device is in here.':'.')));
+}
+addEventListener('hashchange',()=>{ if(invited()&&!panel) goHome(); });
+function drawPanel(){ // instead of the corner icons: which wall, and how far it leans
+  if(!panel||mode!=='play') return; const f=Math.max(1,.72/(scale*innerWidth/cv.width)),t=`Wall ${Math.min(lvl+1,PANEL.walls.length)} of ${PANEL.walls.length}`,d=Math.round(wall.steep*50),l=d<0?`${-d}° slab`:d<3?'Vertical':`${d}° overhang`; g.save(); g.translate(-ox/scale+16*f,-oy/scale+16*f); g.scale(f,f); g.font='400 18px Chunky,"Arial Black",Arial,sans-serif'; g.textBaseline='middle'; g.textAlign='left'; const a=g.measureText(t).width,b=g.measureText(l).width;
+  g.fillStyle='rgba(24,20,17,.82)'; g.fillRect(0,0,a+b+42,36); g.fillStyle='#f3e9dc'; g.fillText(t,13,19); g.fillStyle='#eeb35f'; g.fillText(l,a+29,19); g.restore();
+}
 function startDrill(kind){ if(fadeFn) return; if(!drill) homeGrade=grade; sfx('go'); cut(()=>{ if(!drill) homeGrade=grade; drill=kind; begin(0); }); }
-function openDrills(){ if(!(mode==='play'||mode==='title')||fadeFn||helpOn||choosing) return; openBox('drill'); choose('drill','Practice drills',Object.entries(DRILLS).map(([k,d])=>[d.name,()=>pickDrill(k),d.short]),Math.max(0,Object.keys(DRILLS).indexOf(drill))); }
+function openDrills(){ if(panel||!(mode==='play'||mode==='title')||fadeFn||helpOn||choosing) return; openBox('drill'); choose('drill','Practice drills',Object.entries(DRILLS).map(([k,d])=>[d.name,()=>pickDrill(k),d.short]),Math.max(0,Object.keys(DRILLS).indexOf(drill))); }
 function pickDrill(k){ const go=()=>{ pause(false); startDrill(k); }; if(mode==='title'||drill||!partway()) return go(); choose('ask','Stop this run for a drill?',[['Start the drill',go],['Keep climbing',()=>pause(false)]],0); }
 /* While you climb, the next wall is found first, then a spare for skipping this one, and a second spare where there are threads to
    spare. The spare has the key of the wall you are on. One that was never needed moves along with you if its grade still fits. */
@@ -1412,7 +1459,7 @@ function stock(n){
   if(n+1<CLUB.walls) prepare(grade+'.'+(n+1)); prepare(key); if(finders.length>2) prepare(key+'.2'); prepare('title');
 }
 /* Skip wall: a new wall of the same grade in the same spot. It costs nothing, and it is not a send. */
-function skip(){ if(mode!=='play'||fadeFn) return; sfx('go'); const key=grade+'.'+lvl; cut(()=>{ if(mode!=='play') return; totals.skips++; enter(lvl,true); },drill||ready[key]||ready[key+'.2']?null:key); }
+function skip(){ if(mode!=='play'||fadeFn) return; if(panel) return panelRate(sim.state==='win'&&!watching); sfx('go'); const key=grade+'.'+lvl; cut(()=>{ if(mode!=='play') return; totals.skips++; enter(lvl,true); },drill||ready[key]||ready[key+'.2']?null:key); }
 function start(q){ if(mode==='title') newRun(q); }
 function newRun(q){ if(fadeFn) return; sfx('go'); drill=''; grade=q; mark(); prepare(q+'.0'); cut(()=>begin(0),q+'.0'); }
 /* The title menu is a drawer, open the first time and then however it was left. Up opens it, down puts it away. */
@@ -1435,7 +1482,7 @@ function moveKind(lv,at,i,k){
   if(i<2) return s[1-i]!==k&&(s[2]===k||s[3]===k)?'match':null; return s[5-i]===k?'swap':s[0]===k||s[1]===k?'match':MOVES.high(H,at,s,i)?'high':null;
 }
 let watching=false, caption={n:-1,text:''};
-function watch(){ if(mode!=='play'||!wall.beta||!wall.beta.length) return; if(sim.moved&&!watching) attempts++; load(wall); bot=drill&&drill!=='feet'?new DrillBot(sim,drill,1.2):showBot(sim,1.2); watching=true; caption={n:-1,text:''}; }
+function watch(){ if(mode!=='play'||!wall.beta||!wall.beta.length) return; onWall.seen=true; if(sim.moved&&!watching) attempts++; load(wall); bot=drill&&drill!=='feet'?new DrillBot(sim,drill,1.2):showBot(sim,1.2); watching=true; caption={n:-1,text:''}; }
 const stopWatch=()=>cut(()=>load(wall));
 function watchTick(){
   if(bot.step!==caption.step){ caption.step=bot.step; const f=bot.f%2?'right':'left',o=bot.f%2?'left':'right'; if(bot.step==='hang') caption.text='Sink down and hang on a long arm'; else if(bot.step==='swing') caption.text=`Stand on your ${o} foot, stretch your ${f} leg out to the side`; else if(bot.step==='back') caption.text=`Now put your ${f} foot back`; else caption.n=-1; }
@@ -1451,7 +1498,7 @@ function drawWatch(){
   if(mode!=='play'||sim.state==='fall') return; const dark='rgba(24,20,17,.82)';
   if(watching){ pill(sim.state==='win'?'Your turn!':caption.text,640,44,23,dark,'#f3e9dc'); if(sim.state==='climb') pill(`Move ${Math.min(bot.n+1,wall.beta.length)} of ${wall.beta.length}. ${pad.using?'Press A':'Click or press Enter'} to try it yourself`,640,82,13,dark,'#eeb35f'); }
   else if(toast>0) pill('Hints '+(hints?'on':'off'),640,44,19,dark,'#f3e9dc');
-  else if(stuck()) pill(pad.using?'Stuck? X shows you how, View skips this wall':touch?'Stuck? Try Menu or Skip':'Stuck? V shows you how, K skips this wall',640,44,touch?clamp(14*cv.width/innerWidth/scale,19,46):19,dark,'#f3e9dc');
+  else if(stuck()) pill(pad.using?'Stuck? X shows you how, View '+(panel?'to grade it anyway':'skips this wall'):touch?'Stuck? Try Menu or Skip':'Stuck? V shows you how, K '+(panel?'to grade it anyway':'skips this wall'),640,44,touch?clamp(14*cv.width/innerWidth/scale,19,46):19,dark,'#f3e9dc');
 }
 function ending(){ mode='end'; after=0; $('shelf').hidden=true; words(CLUB.endTitle,CLUB.endText);
   if(drill){ const D=DRILLS[drill]; return showCard(`${D.name}, all ${runLength()} walls`,'Drill done!',[[D.stat,D.goal?totals.good:`${totals.good} of ${totals.n}`],['Nailed',`${totals.passed} of ${totals.walls}`],['Time',clockText(totals.time)]],[],'right','Try it on easy climbs in the gym too.'); }
@@ -1461,25 +1508,25 @@ function ending(){ mode='end'; after=0; $('shelf').hidden=true; words(CLUB.endTi
 let paused=false; const menu=[...document.querySelectorAll('#pause button')];
 function pause(on){
   if(on&&(mode!=='play'||fadeFn||choosing)) return; choosing=''; $('levels').hidden=true; if(on!==paused) sfx(on?'open':'shut'); paused=on; idle=0; $('pause').hidden=!on; for(const k in keys) keys[k]=false;
-  if(on) menu[0].focus(); else document.activeElement.blur();
+  if(on){ for(const b of menu){ const d=b.dataset.do; if(d==='grade'||d==='drill') b.hidden=!!panel; if(d==='skip') b.textContent=panel?'Cannot top it':'Skip wall'; } menu[0].focus(); } else document.activeElement.blur();
 }
 const inMenu=()=>menu.includes(document.activeElement)?document.activeElement:menu[0];
 /* Left and right step between the groups, and stay on about the same row */
-function menuSide(d){ const G=[...document.querySelectorAll('#pause section')].map(q=>[...q.querySelectorAll('button')]),b=inMenu(),i=G.findIndex(q=>q.includes(b)),to=G[(i+d+G.length)%G.length]; to[Math.min(G[i].indexOf(b),to.length-1)].focus(); }
+function menuSide(d){ const G=[...document.querySelectorAll('#pause section')].map(q=>[...q.querySelectorAll('button:not([hidden])')]),b=inMenu(),i=G.findIndex(q=>q.includes(b)),to=G[(i+d+G.length)%G.length]; to[Math.min(G[i].indexOf(b),to.length-1)].focus(); }
 /* Change grade: click the grade in the corner, press C, or use the pause menu. The climb waits, and a run you are partway through asks first. */
 let choosing='',viaMenu=false;                       // '' shut, 'pick' the grades, 'ask' are you sure
 const choices=()=>[...$('levels').querySelectorAll('button')], partway=()=>lvl>0||attempts>1||sim.moved&&!watching;
-function choose(kind,title,list,at){ choosing=kind; $('ask').textContent=title; $('ask').parentNode.classList.toggle('ask',kind==='ask'); const box=$('ask').nextElementSibling; box.replaceChildren(...list.map(([name,fn,more],i)=>{ const b=document.createElement('button'); b.textContent=name; if(more){ const m=document.createElement('small'); m.textContent=more; b.append(m); } b.classList.toggle('on',i===at&&(kind!=='drill'||!!drill)); if(kind==='pick'&&i===at) b.setAttribute('aria-current','true'); b.onclick=()=>{ wake(); fn(); }; return b; })); choices()[at].focus(); }
+function choose(kind,title,list,at,text=''){ choosing=kind; $('askmore').textContent=text; $('askmore').hidden=!text; $('answers').hidden=kind!=='done'; $('ask').textContent=title; $('ask').parentNode.classList.toggle('ask',kind!=='pick'&&kind!=='drill'); const box=$('levels').querySelector('.glass div'); box.replaceChildren(...list.map(([name,fn,more],i)=>{ const b=document.createElement('button'); b.textContent=name; if(more){ const m=document.createElement('small'); m.textContent=more; b.append(m); } b.classList.toggle('on',i===at&&(kind!=='drill'||!!drill)); if(kind==='pick'&&i===at) b.setAttribute('aria-current','true'); b.onclick=()=>{ wake(); fn(); }; return b; })); choices()[at].focus({preventScroll:true}); $('ask').parentNode.scrollTop=0; }
 let boxFrom='grade'; function openBox(from){ boxFrom=from; viaMenu=paused; if(!paused) sfx('open'); paused=true; idle=0; for(const k in keys) keys[k]=false; $('pause').hidden=true; $('levels').hidden=false; }
-function openGrades(){ if(mode!=='play'||fadeFn||helpOn||choosing) return; openBox('grade'); choose('pick','Grade',CLUB.grades.map((G,q)=>[G.name,()=>pickGrade(q)]),grade); }
-function closeGrades(){ if(!choosing) return; const back=viaMenu; if(!back) return pause(false); choosing=''; $('levels').hidden=true; $('pause').hidden=false; menu.find(b=>b.dataset.do===boxFrom).focus(); }
+function openGrades(){ if(panel||mode!=='play'||fadeFn||helpOn||choosing) return; openBox('grade'); choose('pick','Grade',CLUB.grades.map((G,q)=>[G.name,()=>pickGrade(q)]),grade); }
+function closeGrades(){ if(!choosing) return; if(PANEL_ASKS.includes(choosing)){ if(choosing==='rate'&&mode==='play') pause(false); return; } const back=viaMenu; if(!back) return pause(false); choosing=''; $('levels').hidden=true; $('pause').hidden=false; menu.find(b=>b.dataset.do===boxFrom).focus(); }
 function pickGrade(q){ if(q===grade&&!drill) return closeGrades(); prepare(q+'.0'); const go=()=>{ pause(false); newRun(q); }; if(!partway()) return go(); const n=CLUB.grades[q].name; choose('ask',`Start a new ${n} run?`,[['Start '+n,go],['Keep climbing',()=>pause(false)]],0); }
 const chooseMove=d=>{ const all=choices(); all[(all.indexOf(document.activeElement)+d+all.length)%all.length].focus(); };
 $('levels').onclick=e=>{ if(e.target===$('levels')) closeGrades(); };
 $('tag').onclick=()=>{ wake(); openGrades(); }; $('tapskip').onclick=()=>{ wake(); skip(); }; { const b=$('leap'); b.onpointerdown=e=>{ e.preventDefault(); wake(); windUp(e.pointerId); if(leaping?.by===e.pointerId){ leaping.x=e.clientX; leaping.y=e.clientY; b.setPointerCapture(e.pointerId); } }; b.onpointermove=e=>{ if(leaping?.by===e.pointerId){ leaping.dx=e.clientX-leaping.x; leaping.dy=e.clientY-leaping.y; } }; b.onpointerup=e=>{ if(leaping?.by===e.pointerId) letFly(); }; b.onpointercancel=e=>{ if(leaping?.by===e.pointerId) letFly(false); }; b.oncontextmenu=e=>e.preventDefault(); }
 $('tapmenu').onclick=()=>{ wake(); pause(true); };
 /* The buttons that lie over the wall: the grade in the corner, and Skip and Menu for touch */
-let tagAt=''; function dress(){ const on=mode==='play'&&!paused&&!fadeFn,a=!(on&&wall.v!==undefined),b=!(on&&touch); if($('tag').hidden!==a) $('tag').hidden=a; if($('tap').hidden!==b) $('tap').hidden=$('leap').hidden=b; }
+let tagAt=''; function dress(){ const on=mode==='play'&&!paused&&!fadeFn,a=!(on&&wall.v!==undefined&&!panel),b=!(on&&touch); if($('tag').hidden!==a) $('tag').hidden=a; if($('tap').hidden!==b) $('tap').hidden=$('leap').hidden=b; }
 /* ---- Learn: what the holds and walls are, and how to climb them ----
    Written for the gym as much as for the game. [picture, name, text] or [name, text]. */
 const ROUTES={
@@ -1579,7 +1626,7 @@ const helpStep=d=>{ const n=helpTabs.length,i=(helpTabs.findIndex(b=>b.textConte
 { const b=document.createElement('button'); b.textContent='Learn'; b.className='glass'; b.onclick=()=>{ wake(); help(true); }; $('grades').append(b); }
 { const b=document.createElement('button'); b.dataset.style=''; b.className='glass'; b.onclick=()=>{ wake(); b.blur(); flipStyle(); }; $('grades').append(b); }
 menu.forEach(b=>b.onclick=()=>{ wake(); if(b.dataset.do==='learn') return help(true); if(b.dataset.do==='hints') return setHints(!hints); if(b.dataset.do==='music') return setMusic(!tuneOn); if(b.dataset.do==='style') return flipStyle(); if(b.dataset.do==='grade') return openGrades(); if(b.dataset.do==='drill') return openDrills(); pause(false); if(b.dataset.do==='skip') skip(); if(b.dataset.do==='retry') cut(retry); if(b.dataset.do==='watch') cut(watch); if(b.dataset.do==='quit') goHome(); });
-const menuMove=d=>menu[(menu.indexOf(inMenu())+d+menu.length)%menu.length].focus();
+const menuMove=d=>{ const all=menu.filter(b=>!b.hidden); all[(all.indexOf(inMenu())+d+all.length)%all.length].focus(); };
 const ARROWS={arrowup:'w',arrowleft:'a',arrowdown:'s',arrowright:'d'};
 addEventListener('keydown',e=>{
   wake(); pad.using=false; const k=e.key.toLowerCase(),m=ARROWS[k]||k;
@@ -1588,6 +1635,7 @@ addEventListener('keydown',e=>{
     else if(k==='tab'){ e.preventDefault(); const all=[...helpNav.children]; all[(all.indexOf(document.activeElement)+(e.shiftKey?-1:1)+all.length)%all.length].focus(); } return;
   }
   if(choosing){ // Tab and Enter work as on any page
+    if(e.ctrlKey||e.metaKey) return; if(choosing==='rate'&&/^\d$/.test(k)){ if(!e.repeat) choices()[+k].click(); return; }
     if(k==='escape'||k==='c'||k==='p'){ e.preventDefault(); if(!e.repeat) closeGrades(); } else if(choosing==='drill'&&choices()[k-1]&&!e.repeat) choices()[k-1].click(); else if(k==='tab'||'wasd'.includes(m)){ e.preventDefault(); chooseMove(m==='a'||m==='w'||k==='tab'&&e.shiftKey?-1:1); } else if(choosing==='pick'&&CLUB.grades[k-1]&&!e.repeat) pickGrade(k-1); else if(e.repeat) e.preventDefault(); return;
   }
   if(k==='h'&&!e.repeat&&(mode==='title'||paused)) return help(true);
@@ -1725,7 +1773,7 @@ function drawDrill(){ // the drill and its count, under the corner icons
   g.restore();
 }
 function drawSigns(size=0){
-  if(mode!=='play'||wall.v===undefined) return;
+  if(mode!=='play'||wall.v===undefined||panel&&!size) return;
   if(signs.w!==wall){ const p=1-(wall.left??1); signs={w:wall,arms:1+(p>.35)+(p>.65),hold:/foothold|feet/.test(wall.why)?'f':/balance|bunched|crossing|off the mat/.test(wall.why)?'b':Object.keys(CALLED).find(k=>wall.why.includes(CALLED[k])),slab:wall.steep<0,deg:Math.round(wall.steep*50)}; }
   const f=size||Math.max(1,.72/(scale*innerWidth/cv.width)),ink='#f3e9dc',amber='#eeb35f',dim='rgba(243,233,220,.24)',F='px Chunky,"Arial Black",Arial,sans-serif';
   g.save(); g.translate(-ox/scale+16*f,-oy/scale+16*f); g.scale(f,f); g.font='20'+F; g.textBaseline='middle'; g.textAlign='left'; const name=CLUB.grades[grade].name,a=g.measureText(name).width+(size?26:42); g.font='14'+F; const b=g.measureText(Math.abs(signs.deg)+'°').width+(signs.slab?54:50),w=a+b+(signs.hold?46:0)+44;
@@ -1833,6 +1881,7 @@ function showCard(top,title,stats,verdicts,sideName,note=''){
 const crux=w=>w.why?`Crux: ${w.why}${w.steep*50>=10?`, on a ${Math.round(w.steep*50)}° overhang`:w.steep<0?`, on a ${Math.round(-w.steep*50)}° slab`:''}`+(w.needs&&w.needs.length?`. It needs ${w.needs.slice(0,2).map(q=>MOVE_NAMES[q]).join(' and ')}`:''):'';      // what earned it the grade
 function sendCard(){
   const q=party; if(q.card) return; q.card=true; sfx('card'); q.end=q.t+4.2;
+  if(panel) return showCard(`Wall ${lvl+1} of ${PANEL.walls.length}`,'Sent!',[['Attempts',attempts],['Time',clockText(q.time)]],[],q.x<640?'right':'left','Next: your grade for it.');
   if(drill){ const D=DRILLS[drill],c=counter; q.end+=2; return showCard(`${D.name}, wall ${lvl+1} of ${runLength()}`,c.passed?'Nailed it!':'Sent!',[[D.stat,D.goal?c.good:`${c.good} of ${c.n}`],['Attempts',attempts],['Time',clockText(q.time)]],[],q.x<640?'right':'left',c.passed?'':D.tip+'.'); }
   showCard(`About ${CLUB.grades[grade].name}, wall ${lvl+1} of ${CLUB.walls}${ROUTES[wall.shape]?', '+ROUTES[wall.shape].name.toLowerCase():''}`,q.flash?'Flash!':'Sent!',[['Attempts',attempts],['Time',clockText(q.time)],['Moves',Object.values(tally).reduce((a,b)=>a+b,0)]],Object.keys(RATING).filter(k=>tally[k]),(q.x<640?'right':'left')+(q.flash?' flash':''),crux(wall));
 }
@@ -1925,13 +1974,13 @@ function tick(dt){
   padTick(dt);
   toast=Math.max(0,toast-dt); if(watching) watchTick(); if(mode==='title'||watching) [ix,iy]=bot.input(dt);
   if(mode==='play'&&clock<0&&sim.moved) clock=sim.t;
-  if(counter) counter.step(sim,dt); sim.step(dt,ix,iy); { const was=taut; taut=mode==='play'&&!watching&&sim.state==='climb'&&!leaping&&!sim.air?sim.taut(was):-1; if(taut!==was&&taut>=0) tautA=0; tautA+=((taut>=0?1:0)-tautA)*Math.min(1,dt*9); } events(); if(!party||!partyTick(dt)) doll.step(dt,sim); crowdTick(dt); after+=dt;
+  if(panel&&mode==='play'&&!watching&&sim.moved) onWall.t+=dt; if(counter) counter.step(sim,dt); sim.step(dt,ix,iy); { const was=taut; taut=mode==='play'&&!watching&&sim.state==='climb'&&!leaping&&!sim.air?sim.taut(was):-1; if(taut!==was&&taut>=0) tautA=0; tautA+=((taut>=0?1:0)-tautA)*Math.min(1,dt*9); } events(); if(!party||!partyTick(dt)) doll.step(dt,sim); crowdTick(dt); after+=dt;
   if(doll.hit>3&&!thudded){ thudded=true; sfx('mat',doll.P[0].x); chalk(doll.P[0].x,FLOOR+10,16,70); }
   if(sim.state!=='climb'){
     if(mode==='title'&&after>2) goHome();
     if(mode==='play'&&sim.state==='fall'&&after>1.9) cut(retry);
     if(watching&&sim.state==='win'&&after>1.8) stopWatch();
-    if(mode==='won'&&party.t>party.end){ if(lvl+1<runLength()) cut(()=>begin(lvl+1),drill?null:grade+'.'+(lvl+1)); else ending(); }
+    if(mode==='won'&&party.t>party.end){ if(panel) panelRate(true); else if(lvl+1<runLength()) cut(()=>begin(lvl+1),drill?null:grade+'.'+(lvl+1)); else ending(); }
     if(mode==='end'&&after>12) goHome();
   }
   parts=parts.filter(p=>(p.life-=dt*1.1)>0); parts.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.985;p.vy=p.vy*.985+.15;p.r+=dt*8;});
@@ -1940,7 +1989,7 @@ function tick(dt){
   danger+=((sim.state==='climb'&&mode==='play'&&sim.touch().length<=2?1:0)-danger)*dt*5;
   keyHint+=((mode==='play'&&lvl===0&&!usedKeys&&!watching&&hints?1:0)-keyHint)*dt*3;
   fade=clamp(fade+fadeDir*dt*3.4,0,1); if(fadeFn&&fade===1&&need&&asked[need]) waited+=dt; if(fadeFn&&fade===1&&!(need&&asked[need]&&waited<3)){ need=null; waited=0; const f=fadeFn; fadeFn=null; fadeDir=-1; f(); }
-  if(mode==='play'){ idle+=dt; if(Object.values(keys).some(Boolean)||pid!==null||hip&&hip.id!==null) idle=0; if(idle>CLUB.idleSeconds){ idle=0; goHome(); } }
+  if(mode==='play'){ idle+=dt; if(Object.values(keys).some(Boolean)||pid!==null||hip&&hip.id!==null) idle=0; if(idle>CLUB.idleSeconds*(panel?8:1)){ idle=0; goHome(); } }
 }
 
 /* ============ THE CROWD ============
@@ -2462,7 +2511,7 @@ pool(h.x+6,HINGE+14,clamp(120-(HINGE-h.y)*.12,44,120),13,.5);
     wallShadow(body,clamp(after/.5,0,1)); body(false); drawParts();
   }
   if(party&&party.air) drawParty();
-  dress(); drawCrowd(); pops.forEach(drawPop); drawFilm(); drawSigns(); drawDrill(); if(!leaping&&!sim.air) drawTag(); drawJump(); if(!leaping) drawPadHelp(); drawWatch();
+  dress(); drawCrowd(); pops.forEach(drawPop); drawFilm(); drawSigns(); drawPanel(); drawDrill(); if(!leaping&&!sim.air) drawTag(); drawJump(); if(!leaping) drawPadHelp(); drawWatch();
   if(keyHint>.02&&touch){ g.globalAlpha=keyHint; if(!stuck()) pill('Drag the hips to shift your weight',640,44,26,'rgba(24,20,17,.78)','#f3e9dc'); g.globalAlpha=1; }
   else if(keyHint>.02){ const kx=wall.holds[2][1]<640?1040:240; g.globalAlpha=keyHint*.75; g.font='400 17px Chunky,"Arial Black",Arial,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; for(const [k,x,y] of [['W',0,0],['A',-38,38],['S',0,38],['D',38,38]]){ g.strokeStyle=g.fillStyle='#2a2623'; g.lineWidth=1.6; if(pad.using){ g.beginPath(); g.arc(kx,619,30,0,7); g.moveTo(kx+17,619); g.arc(kx,619,17,0,7); g.stroke(); g.fillText('L',kx,620); break; } g.beginPath(); g.rect(kx+x-16,600+y-16,32,32); g.stroke(); g.fillText(k,kx+x,601+y); } g.globalAlpha=1; }
   g.setTransform(1,0,0,1,0,0);
@@ -2472,7 +2521,7 @@ pool(h.x+6,HINGE+14,clamp(120-(HINGE-h.y)*.12,44,120),13,.5);
 }
 let last=0,acc=0;
 let pace=1;                                            // slows down while he is in the air
-function frame(t){ pollPad(); acc+=Math.min(.1,(t-last)/1000||0); last=t; if(helpOn){ idle=0; helpIdle+=Math.min(.1,acc); if(helpIdle>180) help(false); } if(paused){ idle+=acc; acc=0; if(idle>CLUB.idleSeconds){ pause(false); goHome(); } } while(acc>=1/120){ aimJump(1/120); pace+=((sim.air&&!sim.air.push&&mode==='play'?SLOW:1)-pace)*.12; tick(pace/120); acc-=1/120; } draw(); musicTick(); requestAnimationFrame(frame); }
+function frame(t){ pollPad(); acc+=Math.min(.1,(t-last)/1000||0); last=t; if(helpOn){ idle=0; helpIdle+=Math.min(.1,acc); if(helpIdle>180) help(false); } if(paused){ idle+=acc; acc=0; if(idle>(choosing&&choosing!=='pick'&&PANEL_ASKS.includes(choosing)?1e9:CLUB.idleSeconds*(panel?8:1))){ pause(false); goHome(); } } while(acc>=1/120){ aimJump(1/120); pace+=((sim.air&&!sim.air.push&&mode==='play'?SLOW:1)-pace)*.12; tick(pace/120); acc-=1/120; } draw(); musicTick(); requestAnimationFrame(frame); }
 $('grit').style.background=`url(${GRIT.toDataURL()})`; setHints(hints); setMusic(tuneOn); setStyle(style); resize(); toTitle(); requestAnimationFrame(frame); document.fonts?.load('20px Chunky');
 </script>
 </body>

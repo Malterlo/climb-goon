@@ -94,4 +94,8 @@ In this order, because each step builds on the one before. Several steps come fr
 7. **Practice drills** (done)
    - Quiet feet (place a foot once and do not move it), straight arms, flagging, each with a count and a climber who shows it
    - Learn has the beginner topics it lacked: gripping too hard, flagging, quiet and precise feet, and climbing down on any big hold
-8. **Grades checked by real climbers**: experienced climbers grade about 20 walls without seeing ours, then the weights in `gradeWall` are tuned, lean and tiredness first
+8. **Grades checked by real climbers** (under way)
+   - Done: a grading page. Send climbers the link with `#grade` at the end: https://malterlo.github.io/climb-goon/#grade. Everyone climbs the same 20 walls in the same mixed order, without seeing the game's grade, and picks their own. When they finish, their answers go to the Google Form in `FORM` by themselves, and only its owner can read them. If that fails there is a text to copy, and it is tried again next time. Several people can share one device
+   - Done: `node tools/compare-grades.js answers.txt` compares the answers (the form's spreadsheet, downloaded as CSV) with the game: wall by wall, and by lean, grade and tiredness
+   - Next: at least five experienced climbers do it, then the weights in `gradeWall` are tuned, lean and tiredness first
+   - Do not change the 20 walls (`PANEL`) while people are grading
