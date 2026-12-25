@@ -792,6 +792,9 @@ const SHAPES={
    3. put the hardest hold in the middle of the climb, never on the last move
    4. climb it, adding a foothold only where the next hand move is impossible without one
    5. on the easier grades, go back and give each foot something to stand on: see spareFeet */
+/* No hold may cross the fold, sides included: gyms bolt them to one face or the other. h as in a wall's holds; HALF: about half the height and width of each kind, and how far it sticks out. */
+const HALF={v:[74,60,26],w:[11,15,0],j:[19,30,16],c:[9,27,9],s:[27,38,13],f:[10,13,8],r:[29,13,15],l:[29,13,15]};
+function crossesFold([t,,y,a=0,z=1],lo,f){ const [hh,w,d]=HALF[t],R=(hyp(hh*Math.cos(a),w*Math.sin(a))*1.12+7)*z,T=Math.tan((y<f.y?f.steep:lo)*50*Math.PI/180)*d*z*1.2; return y-R-Math.max(0,T)<f.y&&y+(t==='v'?74*z+7:R)+Math.max(0,-T)>f.y; }
 const isSteep=lv=>lv.steep>=.695;                      // 35 degrees or more
 /* The biggest and smallest a handhold can be. On a steep wall they are bigger, most of all on V0. */
 const kindly=(v,steep)=>steep>=.695?clamp(1-v/5,0,1):0, biggest=(t,v,steep)=>(t==='s'?1.22:1.3)+.2*kindly(v,steep), smallest=(v,steep)=>.75+.45*kindly(v,steep);
@@ -1224,7 +1227,7 @@ class Ragdoll {
     sim.limbs.forEach(l=>{ const r=root(b,l.i); add((r.x+l.x)/2+side(l.i)*24,(r.y+l.y)/2); add(l.x,l.y); });
   }
   frame(){ const [h,c]=this.P,d=hyp(c.x-h.x,c.y-h.y)||1; return {ux:(c.x-h.x)/d,uy:(c.y-h.y)/d}; }
-  root(i){ const {ux,uy}=this.frame(),p=this.P[isHand(i)?1:0],t=this.limp?0:this.twist||0,w=side(i)*(isHand(i)?20:12)*(1-.3*Math.max(0,-t*side(i)))*(this.limp||!this.knee?1:1-.4*Math.max(this.knee[2],this.knee[3]))+t*(isHand(i)?4:-3); return {x:p.x-uy*w,y:p.y+ux*w}; }
+  root(i){ const {ux,uy}=this.frame(),p=this.P[isHand(i)?1:0],t=this.limp?0:this.twist||0,w=side(i)*(isHand(i)?20:12)*(1-.3*Math.max(0,-t*side(i)))*(this.limp||!this.knee?1:1-.4*Math.max(this.knee[2],this.knee[3]))+t*(isHand(i)?4:-3); return {x:p.x-uy*w,y:p.y+ux*w,z:p.z}; }
   joint(i,r,e){
     const {ux,uy}=this.frame(),lift=clamp(((e.x-r.x)*ux+(e.y-r.y)*uy+45)/80,0,1);          // the knee comes up as the foot does
     let [o,u,z]=isHand(i)?BEND.arm:BEND.leg.map((v,n)=>v+(BEND.high[n]-v)*lift); if(!isHand(i)&&this.knee&&this.knee[i]>.01) [o,u,z]=[o,u,z].map((v,n)=>v+(BEND.drop[n]-v)*this.knee[i]); if(!isHand(i)&&this.feet[i-2].toe>.01) [o,u,z]=[o,u,z].map((v,n)=>v+(BEND.toe[n]-v)*this.feet[i-2].toe); const L=len(i)/2,dx=e.x-r.x,dy=e.y-r.y,d=hyp(dx,dy)||.01,ax=dx/d,ay=dy/d;
@@ -1455,8 +1458,9 @@ function unproject(X,Y){
   const s=EYE/(EYE-h*lean.s); return {x:lean.cx+(X-lean.cx)/s,y:HINGE-h}; }
 /* Depth. standsAt(x,y,d) is where the eye sees a point d in front of the wall at (x,y), on the screen; rise() is the spot on the wall behind it, as the eye sees it.
    On an overhang whatever sticks out hangs lower than its place on the wall, on a slab it stands higher. */
-function standsAt(x,y,d){ const up=fold&&y<fold.y,q=up?fold:lean,h=up?fold.y-y:HINGE-y,z=(up?fold.z:0)+h*q.s+d*q.c,u=(up?fold.u:0)+h*q.c-d*q.s,s=EYE/(EYE-z); return {x:lean.cx+(x-lean.cx)*s,y:EYE_Y+(HINGE-u-EYE_Y)*s,s}; }
-const rise=(x,y,d)=>{ const q=standsAt(x,y,d); return unproject(q.x,q.y); };
+function standsAt(x,y,d,body){ const up=fold&&y<fold.y,q=up?fold:lean,h=up?fold.y-y:HINGE-y; let ns=q.s,nc=q.c; if(fold&&body){ const t=clamp((fold.y+60-y)/120,0,1),e=t*t*(3-2*t),a=Math.asin(lean.s),b=Math.asin(fold.s),m=a+(b-a)*e; ns=Math.sin(m); nc=Math.cos(m); }      // body: he passes the fold smoothly, not joint by joint
+  const z=(up?fold.z:0)+h*q.s+d*nc,u=(up?fold.u:0)+h*q.c-d*ns,s=EYE/(EYE-z); return {x:lean.cx+(x-lean.cx)*s,y:EYE_Y+(HINGE-u-EYE_Y)*s,s,z,ns}; }
+const rise=(x,y,d,body)=>{ const q=standsAt(x,y,d,body); return unproject(q.x,q.y); };
 function load(lv){ if(!lv.D&&mode!=='title') chart(lv); counter=drill&&mode!=='title'?new Drill(drill):null; lv.used=lv.used||{}; wall=lv; pops=[]; if(lvl===0&&attempts===1&&mode==='play') padPlaced=drops=0; taut=-1; tautA=0; sim=new Sim(lv); doll=new Ragdoll(sim); for(let i=0;i<60;i++) doll.step(1/120,sim); after=0; thudded=false; parts=[]; pid=null; hip=null; cv.classList.remove('drag'); padLimb=-1; party=null; flakes=[]; tally={}; clock=-1; watching=false; $('card').hidden=true; makeDecoys(); paintWall(); setLean(lv); }
 let padLimb=-1;                                       // limb held by the controller
 let need=null,waited=0; function cut(fn,key=null){ if(fadeFn) return; fadeFn=fn; need=key; fadeDir=1; }          // fade to black, change scene, fade in
@@ -1481,8 +1485,8 @@ let line=[]; function pump(){ line=line.filter(k=>asked[k]); let busy=finders.re
 function prepare(key){ if(ready[key]&&stale(key,ready[key])) delete ready[key]; if(finders.length&&!ready[key]&&!asked[key]){ asked[key]=JSON.stringify(avoid(key)); line.push(key); } pump(); }
 const prepareAll=()=>[CLUB.pick+'.0','title',...[...CLUB.grades.keys()].map(q=>q+'.0')].forEach(prepare);
 const FOLDS=[{seed:947472019,shape:"traverse",color:"#f5c518",steep:0,start:[0,0,6,7],top:5,beta:[[2,7],[1,1],[0,1],[3,8],[1,2],[0,2],[2,8],[1,3],[3,9],[2,9],[1,4],[0,4],[3,10],[1,5],[0,5]],holds:[["j",300,415,0,1.18,-1],["s",390,373,-0.08,1.22,-1],["j",507,404,-0.02,1.11,-0.45],["c",607,337,-0.03,1.02,-0.15],["j",700,387,0,1.14,-1],["j",794,356,0.09,1.23,-0.69],["f",247,632,0,1.18],["f",336,617,0,1.3],["f",490,561,0,1.17],["f",632,512,0,1.11],["f",784,497,0,1.25],["f",387,544,0,1.3]],needs:[],left:null,v:2.01,why:"holding the crimp",fold:{y:470,steep:0.7}},
-  {seed:300052249,shape:"hook",color:"#2f9a5b",steep:0,start:[0,0,6,7],top:5,beta:[[3,8],[2,8],[1,1],[2,9],[3,9],[0,2],[3,10],[2,10],[1,3],[0,3],[1,4],[3,11],[2,11],[1,5],[0,5]],holds:[["j",448,455,0,1.08,-0.33],["j",513,336,0.48,1.16,-0.86],["s",411,267,-0.54,1.07,-1],["j",574,264,0.28,1.3,-1],["c",663,246,-0.02,1.06,-0.74],["j",752,206,0.12,1.15,-0.62],["f",407,668,0,1.14],["f",492,671,0,1.11],["f",514,583,0,1.26],["f",406,514,0,1.18],["f",522,424,0,1.24],["f",702,404,0,1.21],["f",616,414,0,1.12],["f",794,356,0,1.1]],needs:[],left:null,v:2.06,why:"a long reach to the big jug",fold:{y:300,steep:0.8}},
-  {seed:726794449,shape:"diagonal",color:"#8353c0",steep:0.8,start:[0,0,6,7],top:5,beta:[[0,1],[2,8],[3,8],[1,2],[2,9],[0,3],[3,1],[1,3],[3,9],[2,10],[3,10],[0,4],[1,4],[2,11],[0,5],[3,3],[1,5]],holds:[["l",867,455,0,1.16,-0.59],["j",770,401,-0.07,1.41,-1],["c",721,299,0.07,1.32,-1],["j",630,309,0.04,1.31,-1],["j",549,187,0.01,1.35,-1],["j",464,153,-0.06,1.25,-0.09],["f",760,672,0,1.2],["f",844,671,0,1.17],["f",734,562,0,1.16],["f",657,481,0,1.14],["f",547,430,0,1.13],["f",435,332,0,1.14],["f",909,605,0,1.2],["f",631,398,0,1.13],["f",549,320,0,1.18]],open:"side",v:1.91,why:"pulling hard off the big jug",left:null,needs:[],fold:{y:370,steep:0}}], trying=()=>location.hash==='#fold'&&FOLDS.length, folded=n=>JSON.parse(JSON.stringify(FOLDS[n%FOLDS.length]));      // TRIAL walls, only with #fold in the address
+  {seed:300052249,shape:"hook",color:"#2f9a5b",steep:0,start:[0,0,6,7],top:5,beta:[[3,8],[2,8],[1,1],[2,9],[3,9],[0,2],[3,10],[2,10],[1,3],[0,3],[1,4],[3,11],[2,11],[1,5],[0,5]],holds:[["j",448,455,0,1.08,-0.33],["j",513,342,0.48,1.16,-0.86],["s",411,261,-0.54,1.07,-1],["j",574,264,0.28,1.3,-1],["c",663,246,-0.02,1.06,-0.74],["j",752,206,0.12,1.15,-0.62],["f",407,668,0,1.14],["f",492,671,0,1.11],["f",514,583,0,1.26],["f",406,514,0,1.18],["f",522,424,0,1.24],["f",702,404,0,1.21],["f",616,414,0,1.12],["f",794,356,0,1.1]],needs:[],left:null,v:2.06,why:"a long reach to the big jug",fold:{y:305,steep:0.8}},
+  {seed:726794449,shape:"diagonal",color:"#8353c0",steep:0.8,start:[0,0,6,7],top:5,beta:[[0,1],[2,8],[3,8],[1,2],[2,9],[0,3],[3,1],[1,3],[3,9],[2,10],[3,10],[0,4],[1,4],[2,11],[0,5],[3,3],[1,5]],holds:[["l",867,455,0,1.16,-0.59],["j",770,419,-0.07,1.41,-1],["c",721,299,0.07,1.32,-1],["j",630,309,0.04,1.31,-1],["j",549,187,0.01,1.35,-1],["j",464,153,-0.06,1.25,-0.09],["f",760,672,0,1.2],["f",844,671,0,1.17],["f",734,562,0,1.16],["f",657,481,0,1.14],["f",547,430,0,1.13],["f",435,332,0,1.14],["f",909,605,0,1.2],["f",631,398,0,1.13],["f",549,320,0,1.18]],open:"side",v:1.91,why:"pulling hard off the big jug",left:null,needs:[],fold:{y:355,steep:0}}], trying=()=>location.hash==='#fold'&&FOLDS.length, folded=n=>JSON.parse(JSON.stringify(FOLDS[n%FOLDS.length]));      // TRIAL walls, only with #fold in the address
 function takeWall(key,quick){ if(trying()) return folded(+key.split('.')[1]||0); for(const k of [key,key+'.2']){ const w=ready[k]; delete ready[k]; if(w&&!stale(k,w)) return w; } if(!finders.length&&!quick) return makeWall(level(key),undefined,{...avoid(key),ms:2500});
   const v=level(key); return spare(LEVELS.filter(l=>Math.round(l.v/2)===Math.round(v/2)),avoid(key)); }
 const mirror=l=>({...l,start:[1,0,3,2].map(i=>l.start[i]),beta:l.beta.map(([i,k])=>[i>3?i:i^1,k]),...(l.jump?{jump:{...l.jump,at:[1,0,3,2].map(i=>l.jump.at[i]),feet:[l.jump.feet[1],l.jump.feet[0]]}}:{}),holds:l.holds.map(([t,x,y,a,z,s])=>[t==='r'?'l':t==='l'?'r':t,1280-x,y,-a,z,s])});
@@ -1761,7 +1765,7 @@ function pick(p,bd=44){ let b=-1; sim.limbs.forEach(l=>{ const d=Math.hypot(l.x-
    With touch, one finger can hold the hips while another moves a limb. */
 let hip=null, touch=matchMedia('(pointer:coarse)').matches;      // hip: where they should go, and the pointer (id) holding them
 const reach=n=>touch?Math.max(n,30*(cv.width/innerWidth)/scale):n;            // a fingertip needs about the same room on any screen
-const offBody=p=>{ const [h,c]=[0,1].map(n=>rise(doll.P[n].x,doll.P[n].y,depthOf(n))),X=c.x-h.x,Y=c.y-h.y,t=clamp(((p.x-h.x)*X+(p.y-h.y)*Y)/(X*X+Y*Y||1),0,.8); return Math.hypot(p.x-h.x-X*t,p.y-h.y-Y*t); };
+const offBody=p=>{ const [h,c]=[0,1].map(n=>rise(doll.P[n].x,doll.P[n].y,depthOf(n),true)),X=c.x-h.x,Y=c.y-h.y,t=clamp(((p.x-h.x)*X+(p.y-h.y)*Y)/(X*X+Y*Y||1),0,.8); return Math.hypot(p.x-h.x-X*t,p.y-h.y-Y*t); };
 function aim(p){ // what a press here takes hold of: a limb, the hips, or -1
   const i=pick(p,reach(44)),d=i<0?1e9:Math.hypot(sim.limbs[i].x-p.x,sim.limbs[i].y-p.y),q=offBody(p); return i>=0&&(d<22||d<q+8)?i:q<reach(26)?'hips':i;
 }
@@ -2170,6 +2174,8 @@ const SIZE={v:[58,16],w:[15,11],j:[30,19],c:[27,9],s:[38,27],f:[13,10],r:[13,29]
 function makeDecoys(){
   if(!wall.others) wall.others=neighbours({...wall,seed:wall.seed||(Math.random()*9999|0)},.4);
   decoys=wall.others.map(([t,x,y,a,c,z=1,k=0])=>({t,x,y,a,c,z,k}));
+  if(wall.fold){ const kept=[]; for(const h of decoys){ const y0=h.y,on=y=>crossesFold([h.t,h.x,y,h.a,h.z],wall.steep,wall.fold); // slide a hold off the fold, the shorter way, or leave it out
+    for(let d=0;d<=70;d+=2){ const y=[y0-d,y0+d].find(y=>!on(y)&&(!d||[...wall.holds.map(q=>[q[1],q[2]]),...decoys.filter(q=>q!==h).map(q=>[q.x,q.y])].every(([X,Y])=>hyp(X-h.x,Y-y)>58))); if(y!==undefined){ h.y=y; kept.push(h); break; } } } decoys=kept; }
 }
 const volPts=h=>{ const C=Math.cos(h.a||0),S=Math.sin(h.a||0); return [...volume(h.z,h.k),[0,VOL[1]*(h.z||1)*.24]].map(([u,v])=>[h.x+u*C-v*S,h.y+u*S+v*C]); };      // its corners, then the peak where the faces meet
 function facePath(c,h,q){ const P=peaked(h),top=P.pop(),i=q.face==='top'?0:q.face==='under'?2:q.S>0?1:P.length-1; c.beginPath(); c.moveTo(...P[i]); c.lineTo(...P[(i+1)%P.length]); c.lineTo(...top); c.closePath(); }      // the face of volume h that the spot q is on
@@ -2289,10 +2295,10 @@ function paintWall(){
   paintHead(big);
   for(const h of [...decoys,...sim.holds]) if(!footOnly(h.t)){ const [A,B]=sizeOf(h); smudge(c,h.x+(rnd()-.5)*14,h.y-B*.5,A*1.9,B*1.7,.34,rnd); if(rnd()<.45) streaks(c,h.x-10+(rnd()-.5)*A,h.y+B+4,.3,rnd); }
   for(let i=0;i<16;i++){ const x=x0+rnd()*(x1-x0),y=130+rnd()*530; smudge(c,x,y,24+rnd()*36,18+rnd()*26,.26,rnd); if(i%2) streaks(c,x-8,y,.32,rnd); }      // old slaps and slips
-  marks.forEach(m=>oldMark(c,m)); light(.8);
+  marks.forEach(m=>oldMark(c,m)); light(.8); if(wall.fold) foldEdge(c,x0,x1);
   decoys.forEach(h=>{ paintHold(c,h,h.c,false); chalkHold(c,h,.2); }); sim.holds.forEach(h=>{ if(h.t==='w') return scuff(c,h); paintHold(c,h,sim.lv.color,true); chalkHold(c,h,.1); });
   sim.holds.forEach((h,k)=>{ for(let n=1;n<=Math.min(LAYERS,wall.used[k]||0);n++) layer(c,h,n); }); { const [a,b]=sim.lv.start; if(a===b) tape(c,sim.holds[a],2); else for(const k of [a,b]) tape(c,sim.holds[k],3); if(sim.lv.open==='sit'){ const h=sim.holds[a],y=h.y-sizeOf(h)[1]-20; c.fillStyle='#ddd6c6'; c.fillRect(h.x-21,y-10,42,20); c.fillStyle='#2a221c'; c.font='400 14px Chunky,"Arial Black",Arial,sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText('SIT',h.x,y+1); } } tape(c,sim.holds[sim.lv.top],1);
-  let q=c.createLinearGradient(0,y0,0,745); light(.25); if(wall.fold) foldEdge(c,x0,x1); q.addColorStop(0,`rgba(15,12,10,${Math.max(0,.1+s*.25)})`); q.addColorStop(.75,'rgba(15,12,10,0)'); c.fillStyle=q; c.fillRect(x0,y0,x1-x0,H-y0);
+  let q=c.createLinearGradient(0,y0,0,745); light(.25); q.addColorStop(0,`rgba(15,12,10,${Math.max(0,.1+s*.25)})`); q.addColorStop(.75,'rgba(15,12,10,0)'); c.fillStyle=q; c.fillRect(x0,y0,x1-x0,H-y0);
   q=c.createRadialGradient(640,360,260,640,360,Math.max(760,(x1-x0)*.62)); q.addColorStop(0,'rgba(246,240,228,.1)'); q.addColorStop(.4,'rgba(0,0,0,0)'); q.addColorStop(1,'rgba(10,8,8,.62)'); c.fillStyle=q; c.fillRect(x0,y0,x1-x0,H-y0);
   q=c.createLinearGradient(0,690,0,745); q.addColorStop(0,'rgba(0,0,0,0)'); q.addColorStop(1,'rgba(0,0,0,.35)'); c.fillStyle=q; c.fillRect(x0,690,x1-x0,55);
 q=c.createLinearGradient(0,y0,0,y0+16); q.addColorStop(0,'rgba(214,200,174,.8)'); q.addColorStop(.3,'rgba(120,78,40,.7)'); q.addColorStop(1,'rgba(0,0,0,0)'); if(s>.02&&headCv.hidden){ c.fillStyle=q; c.fillRect(x0,y0,x1-x0,16); }      // top lip of the wall
@@ -2316,11 +2322,12 @@ function cloth(t,x,y,a){ g.save(); g.globalAlpha*=t===WEAVE?.5:.85; g.translate(
 function stitch(pts,col='rgba(240,228,206,.62)',w=1.3){ if(flat) return; g.save(); g.setLineDash([3.6,2.8]); g.lineCap='butt'; g.lineWidth=w; g.strokeStyle=col; g.beginPath(); pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y)); g.stroke(); g.restore(); }
 function button(x,y,rad,col,a=0){ if(flat) return; g.save(); g.translate(x,y); g.rotate(a); g.fillStyle='rgba(0,0,0,.3)'; g.beginPath(); g.arc(.6,1.2,rad+.4,0,7); g.fill(); g.fillStyle=col; g.beginPath(); g.arc(0,0,rad,0,7); g.fill(); g.strokeStyle='rgba(0,0,0,.28)'; g.lineWidth=.9; g.beginPath(); g.arc(0,0,rad*.7,0,7); g.stroke(); g.fillStyle='rgba(20,14,10,.75)'; for(const k of [-1,1]){ g.beginPath(); g.arc(k*rad*.27,0,rad*.17,0,7); g.fill(); } g.restore(); }
 function yarn(w,h,col,seed,down=0){ if(flat) return; const rnd=rng(seed+9); g.lineCap='round'; for(let i=0;i<44;i++){ const x=(i/43-.5)*2*w,k=1-(x/w)**2; g.strokeStyle=rnd()<.5?col:'rgba(15,10,8,.3)'; g.lineWidth=.5+rnd()*.6; g.beginPath(); g.moveTo(x*.25,-h*.95); g.quadraticCurveTo(x*1.15,-h*.6,x*.98,(down-h*.05)*k+rnd()*3); g.stroke(); } }
+const glaze=(q,F)=>{ for(const s of [-1,-.7,-.35,0,.35,.7,1]){ const L=F(s)-.93; q.addColorStop((s+1)/2,L>0?`rgba(255,240,216,${Math.min(.3,L*.75)})`:`rgba(20,12,6,${Math.min(.6,-L*.85)})`); } };
 function seg(a,b,ra,rb,col,mat=FELT){ // tapered, softly shaded limb segment
   const t=Math.atan2(b.y-a.y,b.x-a.x),n=t+Math.PI/2; g.beginPath(); g.arc(a.x,a.y,ra,n,n+Math.PI); g.arc(b.x,b.y,rb,n+Math.PI,n+Math.PI*2); g.closePath(); g.fillStyle=col; g.fill();
   if(flat) return; cloth(mat,a.x,a.y,t);
   const m={x:(a.x+b.x)/2,y:(a.y+b.y)/2},r=Math.max(ra,rb); let nx=Math.cos(n),ny=Math.sin(n); if(nx+ny<0){nx=-nx;ny=-ny;}
-  const q=g.createLinearGradient(m.x-nx*r,m.y-ny*r,m.x+nx*r,m.y+ny*r); q.addColorStop(0,'rgba(255,240,220,.07)'); q.addColorStop(.5,'rgba(0,0,0,0)'); q.addColorStop(1,'rgba(20,12,6,.36)'); g.fillStyle=q; g.fill(); g.strokeStyle='rgba(28,18,10,.3)'; g.lineWidth=1; g.stroke();
+  const F=shine(a,b); if(F){ nx=Math.cos(n); ny=Math.sin(n); } const q=g.createLinearGradient(m.x-nx*r,m.y-ny*r,m.x+nx*r,m.y+ny*r); if(F) glaze(q,F); else { q.addColorStop(0,'rgba(255,240,220,.07)'); q.addColorStop(.5,'rgba(0,0,0,0)'); q.addColorStop(1,'rgba(20,12,6,.36)'); } g.fillStyle=q; g.fill(); g.strokeStyle='rgba(28,18,10,.3)'; g.lineWidth=1; g.stroke();
 }
 let flat=false;
 /* Soft shadows. The light is up and to the left. Whatever touches the wall has its shadow right behind
@@ -2336,14 +2343,30 @@ function softShadow(paint,dx,dy,a,soft=1){
   for(const [al,bl,o] of [[a,26*soft,1],[a*.75,7*soft,0]]){ f.save(); f.shadowColor=SHADE; f.globalAlpha=al; f.shadowBlur=bl*z; f.shadowOffsetX=w*2+dx*o*z; f.shadowOffsetY=dy*o*z; f.drawImage(shCv,0,0,w,h,-w*2,0,w/2,h/2); f.restore(); }
   g.save(); g.setTransform(1,0,0,1,0,0); g.imageSmoothingEnabled=true; g.imageSmoothingQuality='high'; g.drawImage(shFar,0,0,w/2,h/2,qx*2,qy*2,w*2,h*2); g.restore();
 }
+/* Light on the climber. A lamp hangs from the ceiling, up to the left and out in the room. Each limb is a round bar with a real direction, also toward and
+   away from the eye, so its bright side moves as it turns, and changes as he climbs nearer the lamp. A wall that leans over him keeps the light off, most
+   near the top, and the mats throw a little back up. shine() gives the brightness across a limb, s from -1 to 1, or null when he is not on the wall. */
+const LAMP={x:40,y:-300,z:640}; let stage=null;
+function shine(a,b){
+  if(!stage) return null; const k=stage.k,dx=b.x-a.x,dy=b.y-a.y,dz=(b.z-a.z)||0,f=hyp(dx,dy)||1,l=hyp(f,dz),c=dx/f,s=dy/f,S=dz/l,C=f/l,X=(a.x+b.x)/2*k,Y=(a.y+b.y)/2*k,Z=((a.z||0)+dz/2)*k;
+  let lx=LAMP.x-X,ly=LAMP.y-Y,lz=LAMP.z-Z; const L=Math.sqrt(lx*lx+ly*ly+lz*lz); lx/=L; ly/=L; lz/=L; const high=clamp((HINGE-Y)/HINGE,0,1),over=Math.max(0,stage.lean),power=clamp((950/L)**.8,.72,1.35)*(1-over*(.18+.3*high))*(1+.15*Math.max(0,-stage.lean)),mat=.16*(1-high);
+  const side=-s*lx+c*ly,front=-c*S*lx-s*S*ly+C*lz; return t=>{ const q=Math.sqrt(1-t*t),n=t*side+q*front,down=t*c-q*s*S; return .24+power*1.2*Math.max(0,(n+.1)/1.1)+mat*Math.max(0,down); };
+}
+function headLight(p,R){ // the head is a ball: bright toward the lamp, dark on the far side
+  if(!stage) return; const k=stage.k,X=LAMP.x-p.x*k,Y=LAMP.y-p.y*k,Z=LAMP.z-(p.z||0)*k,L=Math.sqrt(X*X+Y*Y+Z*Z),x=X/L,y=Y/L,dim=Math.max(0,stage.lean)*.22,q=g.createRadialGradient(p.x+x*R*.75,p.y+y*R*.75,R*.1,p.x+x*R*.3,p.y+y*R*.3,R*1.55);
+  q.addColorStop(0,`rgba(255,238,212,${.26-dim*.6})`); q.addColorStop(.4,'rgba(255,238,212,0)'); q.addColorStop(.55,`rgba(16,9,5,${dim*.6})`); q.addColorStop(1,`rgba(16,9,5,${.5+dim*.5})`); g.fillStyle=q; g.beginPath(); g.ellipse(p.x,p.y,R*.93,R*1.06,Math.atan2(p.y-doll.P[1].y,p.x-doll.P[1].x)+Math.PI/2,0,7); g.fill();
+}
 /* The climber is not painted on the wall: every joint is put where the eye sees it, at its own distance from the wood, and he is drawn there upright. Hands and
    feet are on the holds; the chest, the head and above all the hips hang out. u: 1 on the wall, fading to 0 as a fall takes him down to the mat. */
 const depthOf=n=>{ const H=doll.off; if(n<3) return [7+13*H,13+5*H,19+5*H][n]; const i=(n-3)>>1; return (n-3)%2?(planted(sim.limbs[i])?0:8):isHand(i)?9:6+6*H; };
-const hipSpot=()=>standsAt(doll.P[0].x,doll.P[0].y,depthOf(0));
+const hipSpot=()=>standsAt(doll.P[0].x,doll.P[0].y,depthOf(0),true);
 function standOut(u,paint){
-  const P=doll.P,k=1+(standsAt(P[1].x,P[1].y,depthOf(1)).s-1)*u,flatFeet=doll.limp||!!party; g.save(); g.scale(k,k);
-  doll.P=P.map((p,n)=>{ const f=!flatFeet&&n>=8&&n%2===0?doll.feet[(n-8)/2]:{x:0,y:0},x=p.x+f.x,y=p.y+f.y,q=standsAt(x,y,depthOf(n)); return {x:(x+(q.x-x)*u)/k-f.x,y:(y+(q.y-y)*u)/k-f.y}; });
-  try{ paint(); } finally{ doll.P=P; g.restore(); }
+  const P=doll.P,k=1+(standsAt(P[1].x,P[1].y,depthOf(1),true).s-1)*u,flatFeet=doll.limp||!!party; g.save(); g.scale(k,k);
+  doll.P=P.map((p,n)=>{ const f=!flatFeet&&n>=8&&n%2===0?doll.feet[(n-8)/2]:{x:0,y:0},x=p.x+f.x,y=p.y+f.y,q=standsAt(x,y,depthOf(n),true); return {x:(x+(q.x-x)*u)/k-f.x,y:(y+(q.y-y)*u)/k-f.y,z:q.z*u/k}; });
+  { const [h,c,q]=doll.P,{ux,uy}=(({x,y},b)=>{ const l=hyp(b.x-x,b.y-y)||1; return {ux:(b.x-x)/l,uy:(b.y-y)/l}; })(P[0],P[1]),L=hyp(c.x-h.x,c.y-h.y)||1,n=Math.max(25,31*L/TORSO),on=doll.limp?0:u;      // the neck carries on from the back, whatever the wall behind it does; the head may still sway
+    q.x+=(c.x+(c.x-h.x)/L*n+(P[2].x-P[1].x-31*ux)/k-q.x)*on; q.y+=(c.y+(c.y-h.y)/L*n+(P[2].y-P[1].y-31*uy)/k-q.y)*on; }
+  { const q=standsAt(P[1].x,P[1].y,depthOf(1),true); stage={k,lean:q.ns*u}; }
+  try{ paint(); } finally{ doll.P=P; stage=null; g.restore(); }
 }
 function withDepth(dx,dy,paint){                      // draws the doll with every point slid by how far it is off the wall. Hips held out by a bent leg slide furthest
   const P=doll.P, on=i=>planted(sim.limbs[i]), H=doll.off,off=n=>n===0?1+1.3*H:n===1?1+.7*H:n===2?1.2+.6*H:(n-3)%2?(on((n-3)>>1)?.12:.6):(on((n-3)>>1)?.62+(n>6?.3*H:.2*H):.8);
@@ -2362,19 +2385,19 @@ function footPose(i){
   const e=flatOut?p:{x:p.x+f.x,y:p.y+f.y},sa=Math.atan2(e.y-j.y,e.x-j.x),out=.3+(flatOut?0:f.turn),w=S>0?out:Math.PI-out;
   // toes turn out the way the knee does; the ankle keeps the foot between square to the shin and pointed
   let a=sa-S*clamp(S*Math.atan2(Math.sin(sa-w),Math.cos(sa-w)),loose?.5:.65,loose?.8:1.75-1.35*tip); const k=6+9*on+2*tip,up=S>0?-.95:Math.PI+.95; if(!flatOut&&f.heel>.01) a+=Math.atan2(Math.sin(up-a),Math.cos(up-a))*f.heel; if(!flatOut&&f.toe>.01){ const q=sa-S*1.5; a+=Math.atan2(Math.sin(q-a),Math.cos(q-a))*f.toe; }
-  return {j,e,a,sa,S,back:9*on,shake:loose?0:(Math.random()-.5)*6*Math.max(0,sim.skid[i]-.4),an:{x:e.x-Math.cos(a)*k-Math.cos(sa)*3,y:e.y-Math.sin(a)*k-Math.sin(sa)*3}};
+  return {j,e,a,sa,S,back:9*on,shake:loose?0:(Math.random()-.5)*6*Math.max(0,sim.skid[i]-.4),an:{x:e.x-Math.cos(a)*k-Math.cos(sa)*3,y:e.y-Math.sin(a)*k-Math.sin(sa)*3,z:p.z}};
 }
 function drawDoll(shadow,front=false){ if(style==='real') return drawReal(shadow,front); // seen from behind: hands, then arms, legs, torso, and the back of the head on top
-  flat=shadow; const C=c=>shadow?SHADE:c, P=doll.P,{ux,uy}=doll.frame(),at=(p,u,v)=>({x:p.x+ux*u-uy*v,y:p.y+uy*u+ux*v}),h=P[0],c=P[1],hd=P[2], toward=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
+  flat=shadow; const C=c=>shadow?SHADE:c, P=doll.P,{ux,uy}=doll.frame(),at=(p,u,v)=>({x:p.x+ux*u-uy*v,y:p.y+uy*u+ux*v}),h=P[0],c=P[1],hd=P[2], toward=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t});
   const arms=()=>{ for(const i of [0,1]){
     const r=doll.root(i),j=P[3+i*2],e=P[4+i*2],pump=1-sim.limbs[i].st,skin=C('rgb(204,142,104)'),fore=C(mix([204,142,104],[188,74,58],pump));
     const fist=front&&party&&side(i)===-party.dir&&party.reach>.2, grip=fist||(!doll.limp&&sim.limbs[i].mode==='on'&&!sim.limbs[i].push), hold=grip&&!fist&&sim.holds[sim.limbs[i].hold], fa=Math.atan2(e.y-j.y,e.x-j.x);
     let a=fa; if(hold){ const [X,Y]=PULL[hold.t]; a=turnTo(fa,Math.atan2(-Y,-X)+hold.a,.85); }      // fingers go over the edge; a wrist only bends so far
-    const w={x:e.x-Math.cos(a)*8,y:e.y-Math.sin(a)*8}; g.save(); g.translate(e.x,e.y); g.rotate(a); g.fillStyle=C(mix([222,214,200],[206,150,130],pump)); g.beginPath(); g.ellipse(-2,0,8,6.4,0,0,7); g.fill();
+    const w={x:e.x-Math.cos(a)*8,y:e.y-Math.sin(a)*8,z:e.z}; g.save(); g.translate(e.x,e.y); g.rotate(a); g.fillStyle=C(mix([222,214,200],[206,150,130],pump)); g.beginPath(); g.ellipse(-2,0,8,6.4,0,0,7); g.fill();
     if(!flat) cloth(FELT,0,0,0);
     g.lineCap='round'; g.lineWidth=4; g.strokeStyle=g.fillStyle=C(mix([222,214,200],[206,150,130],pump)); if(!fist){ g.beginPath(); g.moveTo(-1,(i?-1:1)*4); g.lineTo(4,(i?-1:1)*7.6); g.stroke(); g.beginPath(); g.ellipse(grip?3:5,0,grip?7:9,6.2,0,0,7); g.fill(); if(!flat) cloth(FELT,0,0,0); } stitch([[-5,-6],[-5,6]],'rgba(70,52,40,.6)',1.2);
     g.restore();
-    const up=Math.max(0,((e.x-r.x)*ux+(e.y-r.y)*uy)/ARM), lift=6*up+(doll.limp||party?0:sim.ext[i]*.8),sh={x:r.x+ux*lift,y:r.y+uy*lift};         // the shoulder rises with a raised arm
+    const up=Math.max(0,((e.x-r.x)*ux+(e.y-r.y)*uy)/ARM), lift=6*up+(doll.limp||party?0:sim.ext[i]*.8),sh={x:r.x+ux*lift,y:r.y+uy*lift,z:r.z};         // the shoulder rises with a raised arm
     seg(j,w,8.6,5.6,fore); seg(sh,j,10.4,8,skin); { const t=Math.atan2(j.y-sh.y,j.x-sh.x),X=-Math.sin(t)*7,Y=Math.cos(t)*7; stitch([[j.x-X,j.y-Y],[j.x+X,j.y+Y]],'rgba(74,48,34,.62)'); button(sh.x+(j.x-sh.x)*.1,sh.y+(j.y-sh.y)*.1,4.6,'#8d7a62',t); }
     if(front&&party&&side(i)===-party.dir&&party.reach>.2){ g.fillStyle=C(mix([222,214,200],[206,150,130],pump)); g.beginPath(); g.arc(e.x,e.y,8.5,0,7); g.fill(); }      // fist
   } };
@@ -2395,7 +2418,7 @@ function drawDoll(shadow,front=false){ if(style==='real') return drawReal(shadow
     const top=(u,v,U,V)=>{ g.moveTo(...pt2(c,u,v)); g.lineTo(...pt2(c,U,V)); };
     g.fillStyle='#f3ead8'; g.beginPath(); g.moveTo(...pt2(c,14,-16)); g.quadraticCurveTo(...pt2(c,-14,-13),...pt2(c,-26,-32)); g.lineTo(...pt2(h,10,-34)); g.lineTo(...pt2(h,10,34)); g.lineTo(...pt2(c,-26,32)); g.quadraticCurveTo(...pt2(c,-14,13),...pt2(c,14,16)); g.lineTo(...pt2(c,14,9)); g.quadraticCurveTo(...pt2(c,front?-26:-6,0),...pt2(c,14,-9)); g.closePath(); g.fill(); cloth(WEAVE,c.x,c.y,ta);   // racerback vest
     g.fillStyle='#365a94'; g.beginPath(); g.moveTo(...pt2(h,12,-34)); g.lineTo(...pt2(h,12,34)); g.lineTo(...pt2(h,-30,34)); g.lineTo(...pt2(h,-30,-34)); g.fill();
-    const L=at(c,-30,-27),R=at(c,-30,27),q=g.createLinearGradient(L.x,L.y,R.x,R.y); q.addColorStop(0,'rgba(255,240,220,.05)'); q.addColorStop(.35,'rgba(0,0,0,0)'); q.addColorStop(1,'rgba(24,14,8,.38)'); g.fillStyle=q; g.fillRect(h.x-140,h.y-140,280,280);
+    const L=at(c,-30,-27),R=at(c,-30,27),q=g.createLinearGradient(L.x,L.y,R.x,R.y),F=shine(c,h); if(F) glaze(q,s=>F(-s)); else { q.addColorStop(0,'rgba(255,240,220,.05)'); q.addColorStop(.35,'rgba(0,0,0,0)'); q.addColorStop(1,'rgba(24,14,8,.38)'); } g.fillStyle=q; g.fillRect(h.x-140,h.y-140,280,280);
     { const n=at(c,2,0); pool(n.x+4,n.y+5,27,21,front?.3:.42); }                    // the head shades the shoulders
     stitch([pt2(c,-12,0),pt2(h,14,0)],'rgba(88,70,54,.6)'); stitch([pt2(h,14.5,-19),pt2(h,14.5,19)],'rgba(88,70,54,.6)'); for(const v of [-1,1]) stitch([pt2(c,12,v*13),pt2(c,-12,v*17),pt2(c,-25,v*25)],'rgba(88,70,54,.5)',1.1);
     g.lineCap='round'; g.strokeStyle='rgba(40,20,10,.16)'; g.lineWidth=4; if(!front){ g.beginPath(); top(-8,0,-52,0); g.stroke(); } g.lineWidth=3; if(!front) for(const s of [-1,1]){ g.beginPath(); g.moveTo(...pt2(c,-6,s*9)); g.quadraticCurveTo(...pt2(c,-20,s*8),...pt2(c,-25,s*17)); g.stroke(); }
@@ -2404,7 +2427,7 @@ function drawDoll(shadow,front=false){ if(style==='real') return drawReal(shadow
   }
   seg(at(c,4,0),toward(c,hd,.62),8,7,C('rgb(190,130,98)'));
   const a=Math.atan2(hd.y-c.y,hd.x-c.x)+Math.PI/2; g.save(); g.translate(hd.x,hd.y); g.rotate(a); g.scale(1.2,1.2);
-  if(shadow) woolHead(true,front); else sprite('wig'+(front?1:0),40,48,20,26,()=>woolHead(false,front)); g.restore(); if(front) arms();
+  if(shadow) woolHead(true,front); else sprite('wig'+(front?1:0),40,48,20,26,()=>woolHead(false,front)); g.restore(); if(!shadow) headLight(hd,17.5); if(front) arms();
 }
 function woolHead(shadow,front){ const C=c=>shadow?SHADE:c;
   g.fillStyle=C('rgb(200,140,104)'); for(const s of [-1,1]){ g.beginPath(); g.ellipse(s*13.4,3,2.8,4.6,0,0,7); g.fill(); } g.beginPath(); g.ellipse(0,3,12.6,14.5,0,0,7); g.fill(); if(!shadow) cloth(FELT,0,0,0);
@@ -2427,7 +2450,8 @@ const SKIN_DARK=[74,26,14], CLOTH_DARK=[10,12,20], tone=(c,k,dark)=>k>=0?mix(c,[
 const KNIT=tile(96,(k,r,n)=>{ for(let y=0;y<n;y+=1.5) for(let x=0;x<n;x+=1.5){ k.fillStyle=r()<.5?`rgba(255,255,255,${r()*.09})`:`rgba(0,0,0,${r()*.13})`; k.fillRect(x,y,1,1.5); } });
 const PORES=tile(96,(k,r,n)=>{ for(let i=0;i<2600;i++){ k.fillStyle=r()<.45?`rgba(255,226,200,${r()*.1})`:`rgba(96,30,12,${r()*.12})`; k.fillRect(r()*n,r()*n,1+r(),1+r()); } });
 // colour across a rounded form: k is how squarely its positive side faces the light
-function lit(x0,y0,x1,y1,k,c,dark){ const q=g.createLinearGradient(x0,y0,x1,y1); for(const s of [-1,-.85,-.6,-.3,0,.3,.6,.85,1]){ const L=.3+.66*Math.sqrt(1-s*s)+.44*s*k+(Math.abs(s)>.95?.07:0); q.addColorStop((s+1)/2,tone(c,L>1?(L-1)*.8:(L-1)*.82,dark)); } return q; }
+function lit(x0,y0,x1,y1,k,c,dark){                  // k: how far the light is to one side, or a function from shine()
+  const q=g.createLinearGradient(x0,y0,x1,y1); for(const s of [-1,-.85,-.6,-.3,0,.3,.6,.85,1]){ const L=typeof k==='function'?Math.min(1.3,k(s)):.3+.66*Math.sqrt(1-s*s)+.44*s*k+(Math.abs(s)>.95?.07:0); q.addColorStop((s+1)/2,tone(c,L>1?(L-1)*.8:(L-1)*.82,dark)); } return q; }
 const blobs=new Map(); function blob(x,y,rx,ry,c,a){                    // a soft spot of colour: one picture per colour, stretched to fit, as dozens are drawn every frame
   const id=''+c; let s=blobs.get(id); if(!s){ s=document.createElement('canvas'); s.width=s.height=64; const k=s.getContext('2d'),q=k.createRadialGradient(32,32,0,32,32,32); q.addColorStop(0,`rgba(${c},1)`); q.addColorStop(.5,`rgba(${c},.5)`); q.addColorStop(1,`rgba(${c},0)`); k.fillStyle=q; k.fillRect(0,0,64,64); blobs.set(id,s); }
   const was=g.globalAlpha; g.globalAlpha=was*a; g.drawImage(s,x-rx,y-ry,rx*2,ry*2); g.globalAlpha=was;
@@ -2441,7 +2465,7 @@ function limb(a,b,prof,c,dark,tex,S,detail){
   const t=Math.atan2(b.y-a.y,b.x-a.x),L=Math.hypot(b.x-a.x,b.y-a.y)||1,w=Math.max(...prof.map(p=>Math.max(p[1],p[2]))),f=prof[0],l=prof[prof.length-1];
   g.save(); g.translate(a.x,a.y); g.rotate(t); smooth([[-f[1]*.9,0],...prof.map(p=>[p[0]*L,-S*p[1]]),[L+l[1]*.7,0],...prof.map(p=>[p[0]*L,S*p[2]]).reverse()]);
   if(flat){ g.fillStyle=SHADE; g.fill(); g.restore(); return; }
-  g.fillStyle=lit(0,-w,0,w,.5*Math.sin(t)-.86*Math.cos(t),c,dark); g.fill(); g.fillStyle=fabric(g,tex); g.fill(); if(detail){ g.globalCompositeOperation='source-atop'; detail(L); } g.restore();
+  g.fillStyle=lit(0,-w,0,w,shine(a,b)||.5*Math.sin(t)-.86*Math.cos(t),c,dark); g.fill(); g.fillStyle=fabric(g,tex); g.fill(); if(detail){ g.globalCompositeOperation='source-atop'; detail(L); } g.restore();
 }
 // things that never change shape are painted once, sharp enough for this screen, then reused
 const sprites=new Map(); function sprite(key,w,h,cx,cy,paint){
@@ -2496,12 +2520,12 @@ function sheet(cs,paint){
 }
 function drawReal(shadow,front){ if(shadow) paintReal(true,front); else sheet(bodyCv,()=>paintReal(false,front)); }
 function paintReal(shadow,front){
-  flat=shadow; const P=doll.P,{ux,uy}=doll.frame(),h=P[0],c=P[1],hd=P[2],toward=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t}),D=Math.hypot(c.x-h.x,c.y-h.y);
+  flat=shadow; const P=doll.P,{ux,uy}=doll.frame(),h=P[0],c=P[1],hd=P[2],toward=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t}),D=Math.hypot(c.x-h.x,c.y-h.y);
   const arms=()=>{ for(const i of [0,1]){
     const r=doll.root(i),j=P[3+i*2],e=P[4+i*2],pump=clamp(1-sim.limbs[i].st,0,1),S=side(i),fore=REAL.skin.map((v,n)=>v+([196,84,64][n]-v)*pump*.75|0);
     const fist=front&&party&&S===-party.dir&&party.reach>.2, grip=fist||(!doll.limp&&sim.limbs[i].mode==='on'&&!sim.limbs[i].push), hold=grip&&!fist&&sim.holds[sim.limbs[i].hold], fa=Math.atan2(e.y-j.y,e.x-j.x);
     let a=fa; if(hold){ const [X,Y]=PULL[hold.t]; a=turnTo(fa,Math.atan2(-Y,-X)+hold.a,.85); }
-    const w={x:e.x-Math.cos(a)*8.5,y:e.y-Math.sin(a)*8.5},up=Math.max(0,((e.x-r.x)*ux+(e.y-r.y)*uy)/ARM),lift=6*up+(doll.limp||party?0:sim.ext[i]*.8),sh={x:r.x+ux*lift,y:r.y+uy*lift};
+    const w={x:e.x-Math.cos(a)*8.5,y:e.y-Math.sin(a)*8.5,z:e.z},up=Math.max(0,((e.x-r.x)*ux+(e.y-r.y)*uy)/ARM),lift=6*up+(doll.limp||party?0:sim.ext[i]*.8),sh={x:r.x+ux*lift,y:r.y+uy*lift,z:r.z};
     if(!fist) realHand(e,a,i,fore,pump,grip,false);
     limb(j,w,[[0,6.6,6.4],[.22,8.8,7.4],[.5,7.4,6.6],[.8,4.9,4.8],[1,4.2,4.2]],fore,SKIN_DARK,PORES,S,L=>{ blob(L*.3,-S*2,L*.3,4,'255,232,206',.2); g.lineCap='round'; g.strokeStyle='rgba(84,30,16,.16)'; g.lineWidth=2; g.beginPath(); g.moveTo(L*.12,S*1); g.quadraticCurveTo(L*.5,-S*1.4,L*.94,0); g.stroke();
       if(pump>.3){ g.strokeStyle=`rgba(96,44,70,${(pump-.3)*.5})`; g.lineWidth=1.1; g.beginPath(); g.moveTo(L*.1,S*3); g.quadraticCurveTo(L*.4,S*5,L*.62,S*1.4); g.quadraticCurveTo(L*.8,-S,L,S); g.moveTo(L*.42,S*4); g.quadraticCurveTo(L*.6,-S*2,L*.85,-S*2); g.stroke(); } });      // veins stand out on tired arms
@@ -2522,7 +2546,7 @@ function paintReal(shadow,front){
   }
   if(!shadow&&!front) pool(h.x-ux*8,h.y-uy*8,28,18,.3);
   // torso in its own frame: x across the shoulders, y down the spine, the hips at y=D
-  const kx=.5*uy-.86*ux, torso=()=>{ g.save(); g.transform(-uy,ux,-ux,-uy,c.x,c.y); const body=()=>{ g.beginPath(); g.moveTo(-7,-15); g.bezierCurveTo(-10,-8,-20,-8,-26.6,1); g.bezierCurveTo(-28,14,-22,26,-17,D-23); g.quadraticCurveTo(-16.4,D-9,-20,D+3); g.quadraticCurveTo(-18,D+12,0,D+12); g.quadraticCurveTo(18,D+12,20,D+3); g.quadraticCurveTo(16.4,D-9,17,D-23); g.bezierCurveTo(22,26,28,14,26.6,1); g.bezierCurveTo(20,-8,10,-8,7,-15); g.closePath(); };
+  const spine=shine(c,h),kx=spine?s=>spine(-s):.5*uy-.86*ux, torso=()=>{ g.save(); g.transform(-uy,ux,-ux,-uy,c.x,c.y); const body=()=>{ g.beginPath(); g.moveTo(-7,-15); g.bezierCurveTo(-10,-8,-20,-8,-26.6,1); g.bezierCurveTo(-28,14,-22,26,-17,D-23); g.quadraticCurveTo(-16.4,D-9,-20,D+3); g.quadraticCurveTo(-18,D+12,0,D+12); g.quadraticCurveTo(18,D+12,20,D+3); g.quadraticCurveTo(16.4,D-9,17,D-23); g.bezierCurveTo(22,26,28,14,26.6,1); g.bezierCurveTo(20,-8,10,-8,7,-15); g.closePath(); };
   body(); if(shadow){ g.fillStyle=SHADE; g.fill(); } else {
     g.fillStyle=lit(-28,0,28,0,kx,REAL.skin,SKIN_DARK); g.fill(); g.fillStyle=fabric(g,PORES); g.fill(); g.globalCompositeOperation='source-atop';
     if(front){ for(const s of [-1,1]){ g.strokeStyle='rgba(90,36,20,.35)'; g.lineWidth=1.5; g.beginPath(); g.moveTo(s*3,-6); g.quadraticCurveTo(s*12,-9,s*23,-3); g.stroke(); blob(s*12,-9,9,2.4,'255,232,206',.28); } }
@@ -2537,8 +2561,8 @@ function paintReal(shadow,front){
   } g.restore(); }; if(shadow) torso(); else sheet(torsoCv,torso);
   if(!shadow){ g.save(); g.transform(-uy,ux,-ux,-uy,h.x,h.y); for(const s of [-1,1]) blob(s*11,8,10,9,REAL.legs.map(v=>v*.98|0),.75); g.restore(); }       // no hard edge where the legs join
   if(!shadow&&!front){ g.save(); g.transform(-uy,ux,-ux,-uy,h.x,h.y); const K=rgbOf(sim.lv.color); blob(2,5,12,12,'0,0,0',.4); g.beginPath(); g.moveTo(-6.6,-7); g.lineTo(6.6,-7); g.lineTo(6,6); g.quadraticCurveTo(0,10.5,-6,6); g.closePath(); g.fillStyle=lit(-7,0,7,0,kx,K,CLOTH_DARK); g.fill(); g.fillStyle=fabric(g,KNIT); g.fill(); g.fillStyle='rgba(12,12,16,.75)'; g.fillRect(-6.8,-6,13.6,2.6); g.fillStyle='#d9d4ca'; g.beginPath(); g.ellipse(0,-7.4,6.8,2.6,0,0,7); g.fill(); g.fillStyle='#f6f3ec'; g.beginPath(); g.ellipse(-1,-7.8,4.4,1.6,0,0,7); g.fill(); crease(.35,-3,-2,-1,3,-3,7); g.restore(); }
-  const nk={x:c.x+ux*5,y:c.y+uy*5}; limb(nk,toward(c,hd,.72),[[0,8.2,8.2],[.5,6.8,6.8],[1,6.8,6.8]],REAL.skin,SKIN_DARK,PORES,1,L=>{ if(front) return blob(L*.9,0,L*.7,8,'60,20,10',.5); for(const s of [-1,1]) blob(L*.4,s*3,L*.7,2.4,'255,228,200',.16); blob(L*.4,0,L*.7,1.6,'84,30,16',.3); });
-  g.save(); g.translate(hd.x,hd.y); g.rotate(Math.atan2(hd.y-c.y,hd.x-c.x)+Math.PI/2); g.scale(1.08,1.08); if(shadow){ g.fillStyle=SHADE; g.beginPath(); g.ellipse(0,0,14,17,0,0,7); g.fill(); } else sprite('me'+(front?1:0),48,64,24,24,()=>realHead(`rgb(${REAL.skin})`,REAL.hair,0,front)); g.restore();
+  const nk={x:c.x+ux*5,y:c.y+uy*5,z:c.z}; limb(nk,toward(c,hd,.72),[[0,8.2,8.2],[.5,6.8,6.8],[1,6.8,6.8]],REAL.skin,SKIN_DARK,PORES,1,L=>{ if(front) return blob(L*.9,0,L*.7,8,'60,20,10',.5); for(const s of [-1,1]) blob(L*.4,s*3,L*.7,2.4,'255,228,200',.16); blob(L*.4,0,L*.7,1.6,'84,30,16',.3); });
+  g.save(); g.translate(hd.x,hd.y); g.rotate(Math.atan2(hd.y-c.y,hd.x-c.x)+Math.PI/2); g.scale(1.08,1.08); if(shadow){ g.fillStyle=SHADE; g.beginPath(); g.ellipse(0,0,14,17,0,0,7); g.fill(); } else sprite('me'+(front?1:0),48,64,24,24,()=>realHead(`rgb(${REAL.skin})`,REAL.hair,0,front)); g.restore(); if(!shadow) headLight(hd,15.5);
   if(front) arms();
 }
 function realBody(p){ // someone in the crowd, from behind: a cotton T-shirt with weight to it
@@ -2641,7 +2665,7 @@ function draw(){
   standOut(1,()=>drawDoll(false));
   if(mode==='play'&&!watching&&sim.state==='climb'){ // the hips can be dragged too
     const held=hip&&hip.id!==null,a=held?.95:sim.drag<0&&aim(mouse)==='hips'?.8:keyHint*(.4+.35*Math.sin(sim.t*3.5)),q=hipSpot(); if(a>.02){ g.lineWidth=2.5; g.strokeStyle=`rgba(255,255,255,${a})`; g.beginPath(); g.arc(q.x,q.y,25,0,7); g.stroke(); }
-    if(held&&Math.hypot(hip.x-sim.b.x,hip.y-sim.b.y)>18){ g.strokeStyle='rgba(255,255,255,.4)'; g.beginPath(); { const t=standsAt(hip.x,hip.y,depthOf(0)); g.arc(t.x,t.y,12,0,7); }; g.stroke(); }                    // asking for more than the arms and legs allow
+    if(held&&Math.hypot(hip.x-sim.b.x,hip.y-sim.b.y)>18){ g.strokeStyle='rgba(255,255,255,.4)'; g.beginPath(); { const t=standsAt(hip.x,hip.y,depthOf(0),true); g.arc(t.x,t.y,12,0,7); }; g.stroke(); }                    // asking for more than the arms and legs allow
   }
   }
   if(!down&&taut>=0&&canDrop()){                       // the stretched foot, which can be let go
