@@ -75,8 +75,9 @@ In this order, because each step builds on the one before. Several steps come fr
 6. **Steep wall and dynamic moves**
    - Done: heel hooks: the leg pulls and takes weight off the arms
    - Done: sit starts: a new body position, on steep walls
+   - Foot release: the stretched foot is highlighted, and a right-click lets it go. Works on every wall, and the jump builds on it
    - Drop knees, then toe hooks
-   - Jumps to a hold, from about V3 up
+   - Jumps to a hold, from about V3 up, with a charged jump: hold Space, sink the hips, release. Last because it is the hardest: the test climber has to learn to jump too
 7. **Practice drills**: quiet feet (place a foot once and do not move it), straight arms, flagging
    - Learn gains the beginner topics it still lacks: gripping too hard, flagging, quiet and precise feet, smearing, heel hooks, and climbing down on any big hold
 8. **Grades checked by real climbers**: experienced climbers grade about 20 walls without seeing ours, then the weights in `gradeWall` are tuned, lean and tiredness first
