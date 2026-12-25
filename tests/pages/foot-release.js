@@ -1,0 +1,16 @@
+// expects 20
+cv.setPointerCapture=()=>{}; localStorage.removeItem('hints'); const at=p=>{ const q=project(p.x,p.y),d=cv.width/innerWidth; return {clientX:(q.x*scale+ox)/d,clientY:(q.y*scale+oy)/d}; };
+const ev=(t,id,p,type='mouse',o={})=>cv.dispatchEvent(new PointerEvent('pointer'+t,{pointerId:id,pointerType:type,...at(p),...o})), ms=(t,button,buttons,p)=>cv.dispatchEvent(new MouseEvent('mouse'+t,{button,buttons,...at(p)}));
+const go=(n,x=0,y=0)=>{ for(let i=0;i<n;i++){ keys.d=x>0; keys.a=x<0; keys.w=y<0; tick(1/120); } keys.d=keys.a=keys.w=false; };
+const setup=()=>{ mode='play'; bot=null; pollPad=()=>{}; hints=true; $('shelf').hidden=true; words('',''); fadeFn=null; fade=0; fadeDir=-1; load(LEVELS[0]); go(60); }, off={x:640,y:120};
+try{
+setup(); ok('no ring at rest',taut===-1); go(150,1); const f=taut; ok('pushing away rings the stretched foot',f>=2&&tautA>.8,f+' '+tautA.toFixed(2)); const far=Math.hypot(sim.limbs[f].x-sim.b.x,sim.limbs[f].y-sim.b.y); ok('and it is the one further away',far>=Math.hypot(sim.limbs[5-f].x-sim.b.x,sim.limbs[5-f].y-sim.b.y)); draw();
+const x0=sim.b.x; ms('down',2,2,off); ok('right-click lets it go',sim.limbs[f].mode==='free'&&sim.on().length===3,sim.limbs[f].mode); go(60,1); ok('the hips get further',sim.b.x>x0+4,(sim.b.x-x0).toFixed(1)); go(200); ok('no fall, no blunder',sim.state==='climb'&&!pops.some(p=>p.k==='blunder'));
+setup(); { const l=sim.limbs[2]; ms('down',2,2,l); ok('right-click on a foot takes that one off',l.mode==='free'&&sim.limbs[3].mode==='on'); ms('down',2,2,sim.limbs[3]); ok('both feet can go',sim.on().length===2&&sim.limbs[3].mode==='free'); go(20); ok('hanging on two hands is allowed',sim.state==='climb'); ok('never below two points',!sim.drop(2)&&!sim.drop(3)&&!sim.drop(0)&&sim.on().length===2); }
+setup(); ms('down',2,2,off); ok('nothing stretched, nothing happens',sim.on().length===4); sim.release(sim.limbs[1]); sim.release(sim.limbs[2]); ok('the last foot stays if one hand is all there is',!sim.drop(3)&&sim.limbs[3].mode==='on');
+setup(); { const h=sim.limbs[1]; ev('down',1,h); ev('move',1,{x:h.x+60,y:h.y-90}); go(60,1); const t=taut; ms('down',2,3,{x:h.x+60,y:h.y-90}); ok('works in the middle of a reach',t>=2&&sim.limbs[t].mode==='free'&&sim.drag===1&&h.mode==='drag',t+' '+sim.drag); ms('up',0,2,h); ok('the hand lets go even with the right button down',pid===null); }
+setup(); ev('down',1,off,'mouse',{button:2}); ok('a right-click never grabs or starts anything',pid===null&&!hip); { const e=new MouseEvent('contextmenu',{cancelable:true}); cv.dispatchEvent(e); ok('no browser menu',e.defaultPrevented); }
+setup(); go(150,1); { const i=taut,l=sim.limbs[i]; ev('down',7,l,'touch'); ev('up',7,l,'touch'); ok('a tap on the ringed foot lets it go',i>=2&&l.mode==='free',i+' '+l.mode); setup(); ev('down',7,sim.limbs[2],'touch'); ev('up',7,sim.limbs[2],'touch'); ok('a tap on a resting foot does not',sim.limbs[2].mode==='on'); }
+setup(); go(150,1); watching=true; dropFoot(); ok('not while watching',sim.on().length===4); watching=false; let bad=0; for(const st of ['real','doll']){ setStyle(st); for(const t of [true,false]){ touch=t; taut=3; tautA=1; draw(); if(g0.globalAlpha!==1) bad++; } } ok('draws in both styles',!bad);
+}catch(e){out.push('ERROR '+e.stack)}
+document.body.innerHTML='<pre>'+out.join('\n')+'</pre>';

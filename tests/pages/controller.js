@@ -1,4 +1,4 @@
-// expects 18
+// expects 19
 try{
  run(40); const g=grade; tap(15); ok('dpad grade',grade===g+1); tap(14); ok('dpad back',grade===g);
  ready[grade+'.0']=LEVELS[0]; tap(0); delete asked[grade+'.0']; run(60); ok('A starts',mode==='play',mode);
@@ -6,7 +6,7 @@ try{
  const x=sim.b.x; G.axes[0]=-1; run(20); G.axes[0]=0; ok('left stick hips',sim.b.x<x-5,(sim.b.x-x).toFixed(1)); load(LEVELS[0]); run(30);
  B(6,.3); run(5); ok('light trigger ignored',sim.drag===-1); B(6,1); run(5); ok('LT = left foot, still on',sim.drag===2&&sim.limbs[2].mode==='on'); B(6,.4); run(1); ok('hysteresis',padLimb===2); B(6,0); run(2); ok('released on hold',sim.limbs[2].hold===LEVELS[0].start[2]&&sim.drag===-1);
  for(const [b,i] of [[4,0],[5,1],[7,3]]){B(b,1);run(2);ok('button '+b,sim.drag===i);B(b,0);run(2);}
- B(9,1);run(1);B(9,0);ok('start pauses',paused);run(1);tap(13);ok('menu down',document.activeElement===menu[1]);tap(1);ok('B resumes',!paused);
+ B(9,1);run(1);B(9,0);ok('start pauses',paused);run(1);tap(13);ok('menu down',document.activeElement===menu[1]);tap(1);ok('B resumes',!paused); load(LEVELS[0]); run(30); G.axes[0]=1; run(150); { const f=taut; tap(1); ok('B lets the stretched foot go',f>=2&&sim.limbs[f].mode!=='on',f); } G.axes[0]=0; load(LEVELS[0]); run(20);
  // plays every spare level: sticks steered with aiming error
  for(const err of [0,.35,-.35]) for(let L=PART;L<PART+1;L++){
   load(LEVELS[L]); run(20); let n=0,t=0,bad=0; const bt=[4,5,6,7];

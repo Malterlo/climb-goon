@@ -6,6 +6,7 @@ A small bouldering demo with a ragdoll climber. Every wall is generated on the s
 
 - **Drag** hands and feet onto holds of the same colour as the start hold
 - **Drag the hips** (or press **W A S D**) to shift body weight. Let go and they hold that lean until your next hand or foot lands
+- A foot that holds you back, because its leg is stretched out straight, gets a **yellow ring**. **Right-click** anywhere to let it go, even in the middle of a reach, or right-click either foot to take that one off. On a touchscreen, tap the ringed foot. `TAUT` sets how straight the leg has to be
 - On a touchscreen, one finger can hold the hips while another moves a hand or foot. Touching empty wall moves the hips too
 - Let an arm hang to shake it out. Strength comes back quickly at first, then ever slower, and hard effort leaves you a little weaker for the rest of the climb. Straight arms and big holds tire you less. The numbers are in `REST`
 - Keep at least **two points of contact** or you fall
@@ -35,6 +36,7 @@ A small bouldering demo with a ragdoll climber. Every wall is generated on the s
 
 - **Left stick** shifts body weight
 - Hold **LB / RB** for the left / right hand, **LT / RT** for the left / right foot. Aim with the **right stick** and let go to place it, with a little aim assist
+- **B** lets the stretched foot go
 - **Start** pause, **Y** retry, **A** confirm, **D-pad** or left stick for menus
 
 Each move is rated against the best one available: Buff move, Good beta, Solid, Risky or Blunder.
@@ -75,7 +77,7 @@ In this order, because each step builds on the one before. Several steps come fr
 6. **Steep wall and dynamic moves**
    - Done: heel hooks: the leg pulls and takes weight off the arms
    - Done: sit starts: a new body position, on steep walls
-   - Foot release: the stretched foot is highlighted, and a right-click lets it go. Works on every wall, and the jump builds on it
+   - Done: foot release: the stretched foot is highlighted, and a right-click lets it go. Works on every wall, and the jump builds on it
    - Drop knees, then toe hooks
    - Jumps to a hold, from about V3 up, with a charged jump: hold Space, sink the hips, release. Last because it is the hardest: the test climber has to learn to jump too
 7. **Practice drills**: quiet feet (place a foot once and do not move it), straight arms, flagging

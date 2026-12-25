@@ -271,6 +271,7 @@ const SMEAR=.5, PALM=.55, bare=steep=>Math.max(0,1-1.7*steep), planted=l=>l.mode
    off: the arm hangs and shakes. jug, hold: resting on it with little weight. palm: pressing on the wall. deep: how fast hard
    effort wears off, which only a hanging arm does. No study gives numbers for a climb this short, so these are estimates. */
 const REST={off:.13, jug:.34, hold:.11, palm:.05, deep:.01};
+const TAUT=.97;                                         // a leg this close to full length counts as stretched, and its foot can be let go
 const leanFor=(hx,x)=>clamp((hx-x)/260,-.5,.5);
 
 class Sim {
@@ -319,6 +320,17 @@ class Sim {
     return {x:h.x+(o?side(l.i)*11:0),y:h.y};
   }
   release(l,mode='free'){ l.mode=mode; l.hold=null; }
+  /* The foot that holds the hips back: the one whose leg is stretched out straight, or -1. was: the foot already picked keeps it a little longer, so the ring does not flicker. */
+  taut(was=-1){
+    let best=-1,top=0; for(const l of this.on()) if(!isHand(l.i)&&l.i!==this.drag){ const a=this.anchor(l),r=root(this.b,l.i),q=hyp(a.x-r.x,a.y-r.y)/this.len(l.i)+(l.i===was?.03:0); if(q>TAUT&&q>top){ top=q; best=l.i; } }
+    return best;
+  }
+  /* Lets a foot come off on purpose. Refused if it would leave fewer than two points of contact. */
+  drop(i){
+    const l=this.limbs[i]; if(this.state!=='climb'||!l||isHand(i)||!planted(l)||this.drag===i) return false;
+    if(this.touch().length<3||!this.on().some(m=>m!==l)){ this.events.push(['no']); return false; }
+    this.release(l); this.ext[i]=0; this.skid[i]=0; this.moved=true; if(this.before) this.before[i]=null; this.events.push(['drop',{x:l.x,y:l.y},l]); return true;
+  }
   startDrag(i,p){ if(this.state!=='climb') return; if(this.late) this.miss(); this.drag=i; this.cur={...p}; this.grab={...p}; }
   moveDrag(p){
     this.cur={...p}; const l=this.limbs[this.drag]; if(!l) return;
@@ -937,7 +949,7 @@ function setLean(lv){
 }
 function project(x,y){ const h=HINGE-y,s=EYE/(EYE-h*lean.s); return {x:lean.cx+(x-lean.cx)*s,y:EYE_Y+(HINGE-h*lean.c-EYE_Y)*s,s}; }
 function unproject(X,Y){ const h=(HINGE-Y)/(lean.c-(Y-EYE_Y)/EYE*lean.s),s=EYE/(EYE-h*lean.s); return {x:lean.cx+(X-lean.cx)/s,y:HINGE-h}; }
-function load(lv){ if(!lv.D&&mode!=='title') chart(lv); lv.used=lv.used||{}; wall=lv; pops=[]; if(lvl===0&&attempts===1&&mode==='play') padPlaced=0; sim=new Sim(lv); doll=new Ragdoll(sim); for(let i=0;i<60;i++) doll.step(1/120,sim); after=0; thudded=false; parts=[]; pid=null; hip=null; cv.classList.remove('drag'); padLimb=-1; party=null; flakes=[]; tally={}; clock=-1; watching=false; $('card').hidden=true; makeDecoys(); paintWall(); setLean(lv); }
+function load(lv){ if(!lv.D&&mode!=='title') chart(lv); lv.used=lv.used||{}; wall=lv; pops=[]; if(lvl===0&&attempts===1&&mode==='play') padPlaced=drops=0; taut=-1; tautA=0; sim=new Sim(lv); doll=new Ragdoll(sim); for(let i=0;i<60;i++) doll.step(1/120,sim); after=0; thudded=false; parts=[]; pid=null; hip=null; cv.classList.remove('drag'); padLimb=-1; party=null; flakes=[]; tally={}; clock=-1; watching=false; $('card').hidden=true; makeDecoys(); paintWall(); setLean(lv); }
 let padLimb=-1;                                       // limb held by the controller
 let need=null,waited=0; function cut(fn,key=null){ if(fadeFn) return; fadeFn=fn; need=key; fadeDir=1; }          // fade to black, change scene, fade in
 /* Walls are found by background threads so play never stutters. Keys are "grade.wall". */
@@ -1048,6 +1060,7 @@ const LEARN={
     ['Legs push, arms steer','Move your feet up first, then stand up to reach. If a hold feels too far, your feet are probably too low.'],
     ['Stretch when you must','Going up on your toes gives a little extra height, but tiptoes can slip sooner and the hand that stays on may tire faster. Grab the hold and settle back down.'],
     ['High step','Bring your hips in and to the side, lift the foot high, then rock your weight over it and stand up.'],
+    ['Let a foot go','If one leg is stretched out straight and you still cannot reach, that foot may be holding you back. Put your weight on the other foot, let the stretched one come off, and use the loose leg for balance. Then find it a closer foothold, because your arms work harder while it hangs.'],
     ['Sit start','Some climbs begin sitting on the mat, with your hands and feet already on the start holds. Sit close to the wall, set your feet, and keep your arms long. Then push with your legs as you pull, so you lift off under control. Do not push off the mat with a hand or foot. Rules differ a little between gyms, so ask at yours. Here the tape says SIT, and sitting back down ends the try.'],
     ['Heel hook','On a steep wall, put your heel on a good hold out to the side, about hip height or higher, and pull with the back of your leg. It takes weight off your arms. Here it happens by itself when a foot lands on such a hold. In the gym, warm up first and build up slowly, because heel hooks can hurt the knee and hamstring. Know how you will get the heel off, and stop if anything hurts.'],
     ['Swap feet','To trade feet on a small hold, make room for the second foot, bring it in close, then ease the first one off. Keep some weight on your hands while you switch.'],
@@ -1142,11 +1155,23 @@ function hipInput(){
   return [clamp((hip.x-b.x)*.06-b.vx*.01,-1,1),clamp((hip.y-b.y)*.06-b.vy*.01,-1,1)];
 }
 const letGo=()=>{ if(hip&&hip.id===null) hip=null; };
-cv.addEventListener('pointerdown',e=>{
-  touch=e.pointerType==='touch';
+/* Letting a foot go: right-click the foot, or anywhere for the stretched one, also in the middle of a reach. On a touchscreen tap the stretched foot; on a controller press B. */
+let taut=-1,tautA=0,drops=0,mouseId=1,tapped=null;      // taut: the stretched foot. tautA: how bright its ring is. drops: feet let go so far, so the label can stop
+const canDrop=()=>mode==='play'&&!paused&&!watching&&!helpOn&&sim.state==='climb';
+function dropFoot(p=null){
+  if(!canDrop()) return; let i=taut; if(p&&sim.drag<0) for(const l of sim.limbs.slice(2)) if(planted(l)&&Math.hypot(l.x-p.x,l.y-p.y)<34) i=l.i;
+  if(i>=0&&sim.drop(i)){ drops++; taut=-1; }
+}
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+// with one mouse button down, the browser reports the other one only as a mouse event, not a pointer event
+cv.addEventListener('mousedown',e=>{ if(touch) return; if(e.button===2){ wake(); dropFoot(pt(e)); } else if(e.button===0&&e.buttons&2&&pid===null&&!(hip&&hip.id!==null)) press({pointerId:mouseId,pointerType:'mouse',button:0,clientX:e.clientX,clientY:e.clientY}); });
+cv.addEventListener('mouseup',e=>{ if(!touch&&e.button===0&&e.buttons&2) up({pointerId:mouseId}); });
+const press=e=>{
+  if(e.button>0){ mouseId=e.pointerId; return; }
+  touch=e.pointerType==='touch'; if(!touch) mouseId=e.pointerId;
   if(mode==='play'&&!paused&&!watching&&sim.state==='climb'&&padLimb<0&&(pid!==null||hip&&hip.id!==null)){       // a second finger takes whatever the first one has not
     const p=pt(e); if(!touch) return; if(pid!==null){ if(!hip||hip.id===null) holdHips(e,p); return; }
-    const i=pick(p,reach(44)); if(i>=0){ mouse=p; pid=e.pointerId; cv.setPointerCapture(pid); sim.startDrag(i,p); } return;
+    const i=pick(p,reach(44)); if(i>=0){ mouse=p; pid=e.pointerId; cv.setPointerCapture(pid); tapped=i===taut?i:null; sim.startDrag(i,p); } return;
   }
   wake(); mouse=pt(e);
   if(mode==='title') return start(grade);
@@ -1155,10 +1180,11 @@ cv.addEventListener('pointerdown',e=>{
   if(paused||mode!=='play'||pid!==null||padLimb>=0) return;
   if(watching) return stopWatch();
   if(sim.state==='fall'){ if(after>.6) cut(retry); return; }
-  const i=aim(mouse); if(i==='hips'||(i<0&&touch)) return holdHips(e,mouse); if(i<0) return; pid=e.pointerId; cv.setPointerCapture(pid); cv.classList.add('drag'); sim.startDrag(i,mouse);
-});
+  const i=aim(mouse); if(i==='hips'||(i<0&&touch)) return holdHips(e,mouse); if(i<0) return; pid=e.pointerId; cv.setPointerCapture(pid); cv.classList.add('drag'); tapped=touch&&i===taut?i:null; sim.startDrag(i,mouse);
+};
+cv.addEventListener('pointerdown',press);
 cv.addEventListener('pointermove',e=>{ idle=0; if(hip&&e.pointerId===hip.id){ const p=pt(e); hip.x=p.x-hip.ox; hip.y=p.y-hip.oy; if(Math.hypot(hip.x-sim.b.x,hip.y-sim.b.y)>10) usedKeys=true; return; } if(pid!==null&&e.pointerId!==pid) return; mouse=pt(e); if(pid!==null) sim.moveDrag(mouse); });
-const up=e=>{ if(hip&&e.pointerId===hip.id){ hip.id=null; if(pid===null) cv.classList.remove('drag'); return; } if(e.pointerId!==pid) return; pid=null; if(!hip||hip.id===null) cv.classList.remove('drag'); if(sim.drag>=0) sim.endDrag(); };
+const up=e=>{ if(hip&&e.pointerId===hip.id){ hip.id=null; if(pid===null) cv.classList.remove('drag'); return; } if(e.pointerId!==pid) return; pid=null; if(!hip||hip.id===null) cv.classList.remove('drag'); const tap=tapped!==null&&tapped===sim.drag&&sim.limbs[tapped].mode==='on'?tapped:-1; tapped=null; if(sim.drag>=0) sim.endDrag(); if(tap>=0&&e.type!=='pointercancel'&&canDrop()&&sim.drop(tap)){ drops++; taut=-1; } };
 cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
 
 /* ---- controller: left stick moves the hips, right stick moves the held limb ----
@@ -1190,7 +1216,7 @@ function pollPad(){
   } else if(mode==='end'){ if(hit('a')&&after>1.5) goHome(); }
   else if(mode==='won'){ if(hit('a')) skipParty(); }
   else if(mode==='play'){
-    if(hit('start')) pause(true); else if(watching){ if(hit('a')||hit('b')||hit('x')||hit('y')) stopWatch(); } else if(hit('x')) cut(watch); else if(hit('y')||(hit('a')&&sim.state==='fall'&&after>.6)) cut(retry);
+    if(hit('start')) pause(true); else if(watching){ if(hit('a')||hit('b')||hit('x')||hit('y')) stopWatch(); } else if(hit('b')) dropFoot(); else if(hit('x')) cut(watch); else if(hit('y')||(hit('a')&&sim.state==='fall'&&after>.6)) cut(retry);
   }
   pad.was=now;
 }
@@ -1220,6 +1246,7 @@ function drawSigns(size=0){
 /* Names the hold you are reaching for, or pointing at */
 let tag={h:null,a:0};
 function drawTag(){
+  if(hints&&taut>=0&&tautA>.5&&drops<3&&canDrop()){ const l=sim.limbs[taut]; label('Stretched foot',(pad.using?'B':touch?'tap it':'right-click')+' to let it go',project(l.x,l.y+20),24,(tautA-.5)*2); }
   let h=null; if(hints&&mode==='play'&&sim.state==='climb'){ const l=sim.limbs[sim.drag];
     if(l&&l.mode==='drag'){ const k=sim.nearHold(l),how=k===null&&!sim.late&&sim.nearHold(l,62,28)===null&&sim.press(l); if(k!==null) h=sim.holds[k]; else if(how&&BLANK[how]){ tag.a=0; return label(...BLANK[how],project(l.x,l.y+(isHand(l.i)?14:10)),24); } }
     else if(sim.drag<0&&aim(mouse)===-1) h=sim.holds.find(q=>q.t!=='w'&&Math.hypot(q.x-mouse.x,q.y-mouse.y)<sizeOf(q)[0]+4)||null; }
@@ -1357,6 +1384,7 @@ function events(){
   for(const [e,a,l,k,verdict] of sim.events.splice(0)){
     if(['grab','miss','press','slip','slide'].includes(e)) letGo();
     if(e==='press'){ chalk(a.x,a.y,3,20); noise(700,.12,.35); }
+    if(e==='drop'){ chalk(a.x,a.y,3,18); noise(500,.08,.3); }
     if(e==='slide'){ chalk(l.x,l.y,5,30); noise(1500,.2,.22,'bandpass'); }
     if(e==='grab'){ chalk(a.x,a.y,isHand(l.i)?9:3,26); noise(900,.09,.5); if(isHand(l.i)) leaveChalk(a,l,k); if(verdict){ pop(verdict,a); tally[verdict]=(tally[verdict]||0)+1; }
       if(verdict&&verdict!=='blunder') stall=0; if(verdict==='buff'&&mode==='play'&&Math.random()<.4) shout('buff'); }
@@ -1372,7 +1400,7 @@ function tick(dt){
   padTick(dt);
   toast=Math.max(0,toast-dt); if(watching) watchTick(); if(mode==='title'||watching) [ix,iy]=bot.input(dt);
   if(mode==='play'&&clock<0&&sim.moved) clock=sim.t;
-  sim.step(dt,ix,iy); events(); if(!party||!partyTick(dt)) doll.step(dt,sim); crowdTick(dt); after+=dt;
+  sim.step(dt,ix,iy); { const was=taut; taut=mode==='play'&&!watching&&sim.state==='climb'?sim.taut(was):-1; if(taut!==was&&taut>=0) tautA=0; tautA+=((taut>=0?1:0)-tautA)*Math.min(1,dt*9); } events(); if(!party||!partyTick(dt)) doll.step(dt,sim); crowdTick(dt); after+=dt;
   if(doll.hit>3&&!thudded){ thudded=true; noise(170,.45,1.6); chalk(doll.P[0].x,FLOOR+10,16,70); }
   if(sim.state!=='climb'){
     if(mode==='title'&&after>2) goHome();
@@ -1882,6 +1910,9 @@ function draw(){
     const held=hip&&hip.id!==null,a=held?.95:sim.drag<0&&aim(mouse)==='hips'?.8:keyHint*(.4+.35*Math.sin(sim.t*3.5)),q=doll.P[0]; if(a>.02){ g.lineWidth=2.5; g.strokeStyle=`rgba(255,255,255,${a})`; g.beginPath(); g.arc(q.x,q.y,25,0,7); g.stroke(); }
     if(held&&Math.hypot(hip.x-sim.b.x,hip.y-sim.b.y)>18){ g.strokeStyle='rgba(255,255,255,.4)'; g.beginPath(); g.arc(hip.x,hip.y,12,0,7); g.stroke(); }                    // asking for more than the arms and legs allow
   }
+  }
+  if(!down&&taut>=0&&canDrop()){                       // the stretched foot, which can be let go
+    const l=sim.limbs[taut]; g.lineWidth=7; g.strokeStyle=`rgba(29,23,18,${tautA*.75})`; g.beginPath(); g.arc(l.x,l.y,21,0,7); g.stroke(); g.lineWidth=3.5; g.strokeStyle=`rgba(245,197,24,${tautA})`; g.stroke();
   }
   if(!down) drawParts();
   g=g0; g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,cv.width,cv.height); g.setTransform(scale,0,0,scale,ox,oy); drawMat();
