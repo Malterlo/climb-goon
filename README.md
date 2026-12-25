@@ -19,9 +19,10 @@ A small bouldering demo with a ragdoll climber. Every wall is generated on the s
 - Holds of one type differ in **size and slope**: a big friendly sloper can be easier than a small sloping jug. You can see it on the hold, its name says so, and it counts for hands, feet and the grade. The numbers are in `goodness`
 - **Lean** does not follow the grade closely. An easy wall can overhang on big holds, and a hard one can be close to vertical. The spread is in `tiltFor`
 - About half the walls **start** another way than both hands on one big hold: a hold for each hand (one strip of tape under each), both hands on a sidepull with your feet off to the side, or both hands on a poor hold. Your arms do not tire until your first move. The list is `OPENINGS`, and `STARTS` sets how many
+- **Heel hooks**: on a wall that leans toward you, put a foot on a good hold out to the side at about hip height, and the heel hooks over it. The leg pulls, which takes weight off your arms. Climb too far above it and it stops being a hook. Small foot chips are too small to hook. The numbers are in `HOOK` and `heelGrip`
 - About one new wall in four has a **volume**, a big faceted shape in your colour. Stand on its top edge, or press a foot or palm against its sides, which works even on steep walls. Other holds keep clear of it. `VOLUMES` sets how many
 - About one wall in four is a **slab**, 6 to 20 degrees back from vertical, at any grade. Small footholds slide sooner there if your hips are off to one side. Slabs are graded on footing, balance, reach and holds, in `hardest`. Change how often they come up with `SLABS`
-- Many walls have a **special move** you cannot avoid: a high step, a foot swap, a hand and foot on one hold, a smear or a tiptoe reach. The send card names it, and the crowd and **Show me how** talk you through it. Black rubber scuffs on bare wall mark where a climb needs a smear. The list is `MOVES`, and `SPECIAL` sets how many walls go looking for a rare one
+- Many walls have a **special move** you cannot avoid: a high step, a foot swap, a hand and foot on one hold, a smear, a tiptoe reach or a heel hook. The send card names it, and the crowd and **Show me how** talk you through it. Black rubber scuffs on bare wall mark where a climb needs a smear. The list is `MOVES`, and `SPECIAL` sets how many walls go looking for a rare one
 - **Menu** slides the title buttons away for a clear view of the wall, or brings them back (**up / down** on the keyboard or a controller)
 - Stuck? The crowd shouts what to do next
 - **R** retry, **M** mute, **Tab** pause
@@ -71,7 +72,9 @@ In this order, because each step builds on the one before. Several steps come fr
    - Count foothold size, balance and awkward positions, not just grip, pull and reach
    - Slower, more realistic recovery: shaking out brings back less, and takes longer. It changes how tiring every wall is, so it belongs with the regrade
    - Show a grade as an estimate, give or take one. Climbers grading the same board problem match exactly less than half the time
-6. **Steep wall and dynamic moves**: heel hooks first (the leg pulls and takes weight off the arms), then drop knees, then toe hooks
+6. **Steep wall and dynamic moves**
+   - Done: heel hooks: the leg pulls and takes weight off the arms
+   - Drop knees, then toe hooks
    - Sit starts: a new body position, most common on steep walls
    - Jumps to a hold, from about V3 up
 7. **Practice drills**: quiet feet (place a foot once and do not move it), straight arms, flagging
