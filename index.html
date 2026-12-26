@@ -40,19 +40,19 @@
   #pause .glass { display:grid; grid-template-columns:repeat(3,auto); gap:0 10px; padding:16px; } #pause section { display:flex; flex-direction:column; gap:3px; } #pause h2,#levels h2 { margin:0; padding:4px 18px 8px; font-size:15px; font-family:Chunky,"Arial Black",Arial,sans-serif; font-weight:400; line-height:1; color:var(--accent); }
   #pause button { font-size:24px; font-family:Chunky,"Arial Black",Arial,sans-serif; font-weight:400; line-height:1; text-align:left; color:var(--ink); background:none; border:0; padding:15px 18px; cursor:pointer; outline:0; }
   #pause button:hover { background:rgba(238,179,95,.16); } #pause button:focus { background:var(--accent); color:#1d1712; }
-  /* title drawer: the buttons slide out from behind the Menu tab */
-  #shelf { display:flex; align-items:flex-start; margin-top:18px; } #shelf[hidden] { display:none; }
-  #handle { flex:none; display:flex; align-items:center; gap:12px; pointer-events:auto; }
-  #handle::after { content:''; width:9px; height:9px; border:solid currentColor; border-width:0 0 4px 4px; transform:translateX(3px) rotate(45deg); transition:transform .3s; }
-  #handle[aria-expanded=false]::after { transform:translateX(-3px) rotate(225deg); }
-  #drawer { overflow:hidden; padding:8px 8px 26px; margin:-8px 0 -26px; }
-  #grades { display:flex; flex-wrap:wrap; gap:8px; pointer-events:auto; transition:transform .38s cubic-bezier(.2,.8,.2,1),visibility .38s; }
-  .shut #grades { transform:translateX(calc(-100% - 24px)); visibility:hidden; }
-  @container (max-width:760px) { #shelf { flex-direction:column; } #drawer { padding:8px 8px 26px; margin:0 -8px -26px; } }
-  @media (prefers-reduced-motion:reduce) { #grades,#handle::after { transition:none; } }
-  #shelf button { font-size:23px; font-family:Chunky,"Arial Black",Arial,sans-serif; font-weight:400; line-height:1; padding:14px 18px; cursor:pointer; box-shadow:0 6px 18px rgba(0,0,0,.25); }
-  #shelf button:hover { background:rgba(24,20,17,.74); } #grades button.on { background:var(--accent); color:#1d1712; border-color:transparent; }
-  #shelf button:focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+  /* the title, most important first: Climb with how to start, then the grade, then everything else, smaller */
+  #shelf { display:flex; flex-direction:column; align-items:flex-start; gap:12px; margin-top:16px; } #shelf[hidden] { display:none; } #shelf button { font-family:Chunky,"Arial Black",Arial,sans-serif; font-weight:400; line-height:1; cursor:pointer; outline:0; pointer-events:auto; touch-action:manipulation; } #shelf button:focus-visible { outline:3px solid var(--ink); outline-offset:3px; }
+  #first { display:flex; flex-wrap:wrap; align-items:center; gap:10px 20px; } #go { font-size:32px; padding:17px 28px; border:0; color:#1d1712; background:var(--accent); box-shadow:0 5px 0 #96601f,0 14px 24px rgba(0,0,0,.4); } #go:hover { background:#f9c67c; } #go:active { transform:translateY(4px); box-shadow:0 1px 0 #96601f,0 6px 12px rgba(0,0,0,.4); }
+  /* how to start: on the mat between the two groups of people, where nothing else goes */
+  #words #starthint { position:fixed; left:50%; bottom:calc(max(4px,2cqh) + var(--sb)); translate:-50% 0; white-space:nowrap; margin:0; font-size:clamp(18px,3.4cqh,32px); font-family:Chunky,"Arial Black",Arial,sans-serif; font-weight:400; line-height:1; animation:beckon 1.8s ease-in-out infinite; } @keyframes beckon { 50% { opacity:.45; } } @media (prefers-reduced-motion:reduce) { #words #starthint { animation:none; } }
+  #level { display:flex; flex-wrap:wrap; align-items:center; margin-top:5px; pointer-events:auto; text-shadow:none; background:rgba(24,20,17,.72); } #grades { display:flex; } #grades button { font-size:21px; padding:13px 16px; min-width:58px; border:0; color:var(--ink); background:none; } #grades button:hover { background:rgba(238,179,95,.2); } #grades button.on { color:#1d1712; background:var(--accent); }
+  #words #forwho { margin:0; padding:0 16px; font-size:16px; font-weight:bold; line-height:44px; color:var(--ink); }
+  #more { display:flex; gap:8px; } #more button { font-size:17px; padding:13px 15px; border:0; color:var(--ink); background:rgba(24,20,17,.72); } #more button:hover { background:rgba(24,20,17,.92); }
+  #words:has(#shelf:not([hidden])) { bottom:auto; top:calc(6cqh + var(--st)); } body:has(#levels:not([hidden])) #words > * { visibility:hidden; }      /* the title sits top left, and steps aside for a box, which opens in the same place */
+  #starthint { text-shadow:0 1px 3px rgba(20,10,4,.9),0 2px 14px rgba(20,10,4,.8); }
+  /* showcase: the menu hidden, only the name and a small Menu button left over the wall */
+  #handle { display:none; font-size:17px; padding:13px 15px; border:0; color:var(--ink); background:rgba(24,20,17,.72); } #handle:hover { background:rgba(24,20,17,.92); } .shut #handle { display:block; } .shut > :not(#handle) { display:none !important; } #shelf:not(.shut) > div { animation:slidein .28s cubic-bezier(.2,.8,.2,1); } @keyframes slidein { from { opacity:0; translate:-24px 0; } } @media (prefers-reduced-motion:reduce) { #shelf:not(.shut) > div { animation:none; } }
+  @container (max-height:480px) { #shelf { gap:10px; margin-top:12px; } #go { font-size:27px; padding:14px 24px; } }
   #words span:empty { display:none; }
   #words span { display:block; margin-top:12px; font-size:18px; line-height:1.4; }
   #card { position:fixed; top:12cqh; width:min(340px,80cqw); padding:24px 26px 22px; pointer-events:none; font-family:"Helvetica Neue",Helvetica,Arial,sans-serif; animation:card .4s cubic-bezier(.2,.9,.3,1); }
@@ -79,6 +79,8 @@
   #pause button { white-space:nowrap; }
   @container (max-width:760px) { #pause .glass { padding:10px; gap:0 4px; } #pause button { font-size:18px; padding:13px 12px; } #pause h2 { padding:4px 12px 6px; } }
   @container (max-width:560px) { #pause .glass { grid-template-columns:1fr; gap:8px; width:min(280px,90cqw); max-height:96cqh; overflow:auto; } #pause section { gap:0; } #pause button { padding:11px 12px; } }
+  #pause .top { grid-column:1/-1; margin-bottom:12px; } #pause .top button { text-align:center; background:rgba(238,179,95,.24); } #pause .top button:focus { background:var(--accent); } #pause .quiet button { font-size:18px; padding:13px 18px; color:var(--soft); } #pause .quiet button:focus { color:#1d1712; }
+  @container (max-height:480px) { #pause .glass { padding:10px 14px; } #pause button { font-size:20px; padding:11px 14px; } #pause .quiet button { font-size:16px; padding:10px 14px; } #pause .top { margin-bottom:6px; } #pause h2 { padding:4px 14px 6px; } }
   /* the grade in the corner opens this, right under itself */
   #levels { position:fixed; inset:0; background:rgba(14,12,10,.28); } #levels[hidden],#tag[hidden],#tap[hidden] { display:none; }
   #levels .glass { position:absolute; left:calc(16px + var(--sl)); top:70px; padding:14px; background:rgba(24,20,17,.86); max-width:calc(100cqw - 32px - var(--sl) - var(--sr)); box-sizing:border-box; } #levels h2 { padding:2px 2px 12px; } #levels .glass.ask h2 { font-size:22px; color:var(--ink); }
@@ -108,14 +110,14 @@
 <canvas id="head" aria-hidden="true" hidden></canvas><canvas id="wall" aria-hidden="true"></canvas><canvas id="upper" aria-hidden="true" hidden></canvas>
 <canvas id="c" aria-label="A climbing wall. Drag the climber's hands and feet onto holds of one colour. Drag the hips, or use W A S D, to shift body weight. Game controllers work too."></canvas></div>
 <div id="grit" aria-hidden="true"></div>
-<div id="words"><b id="big"></b><span id="small"></span><div id="shelf"><button id="handle" class="glass" aria-controls="grades" aria-expanded="true">Menu</button><div id="drawer"><div id="grades" role="group" aria-label="Difficulty and options"></div></div></div></div>
+<div id="words"><b id="big"></b><span id="small"></span><div id="shelf"><div id="first"><button id="go">Climb</button></div><div id="level"><div id="grades" role="group" aria-label="Grade"></div><span id="forwho" aria-live="polite"></span></div><div id="more" role="group" aria-label="More"></div><button id="handle" aria-controls="more">Menu</button><span id="starthint"></span></div></div>
 <div id="help" role="dialog" aria-modal="true" aria-label="Learn to climb" hidden><section class="glass"><nav role="tablist"></nav><div id="page" role="tabpanel" tabindex="-1"></div></section></div>
 <div id="card" class="glass" role="status" hidden></div>
 <button id="tag" tabindex="-1" hidden></button>
 <div id="tap" hidden><button tabindex="-1" id="tapskip">Skip</button><button tabindex="-1" id="tapmenu">Menu</button></div>
 <button tabindex="-1" id="leap" hidden><b>Jump</b></button>
 <div id="zoom" role="img" aria-label="Zoom wheel: scroll up to zoom in, down to zoom out" hidden></div>
-<div id="pause" role="dialog" aria-label="Paused" hidden><div class="glass"><section aria-label="Climb"><h2>Climb</h2><button data-do="resume">Resume</button><button data-do="retry">Retry</button><button data-do="watch">Show me how</button><button data-do="skip">Skip wall</button><button data-do="grade">Change grade</button></section><section aria-label="Options"><h2>Options</h2><button data-do="hints" aria-pressed="true">Hints: on</button><button data-do="music" aria-pressed="true">Music: on</button><button data-do="style" data-style>Style: Cloth doll</button><button data-do="graphics" data-graphics>Graphics: High</button><button data-do="full" aria-pressed="true" hidden>Full screen: on</button></section><section aria-label="Other"><h2>Other</h2><button data-do="learn">Learn</button><button data-do="drill">Drills</button><button data-do="quit">Quit</button></section></div></div>
+<div id="pause" role="dialog" aria-label="Paused" hidden><div class="glass"><section class="top"><button data-do="resume">Resume</button></section><section aria-label="This wall"><h2>This wall</h2><button data-do="retry">Retry</button><button data-do="watch">Show me how</button><button data-do="skip">Skip wall</button></section><section aria-label="Go to"><h2>Go to</h2><button data-do="learn">Learn</button><button data-do="drill">Drills</button><button data-do="grade">Change grade</button><button data-do="quit">Main menu</button></section><section class="quiet" aria-label="Settings"><h2>Settings</h2><button data-do="hints" aria-pressed="true">Hints: on</button><button data-do="music" aria-pressed="true">Music: on</button><button data-do="style" data-style>Style: Cloth doll</button><button data-do="graphics" data-graphics>Graphics: High</button><button data-do="full" aria-pressed="true" hidden>Full screen: on</button></section></div></div>
 <div id="levels" role="dialog" aria-modal="true" aria-labelledby="ask" hidden><div class="glass"><h2 id="ask"></h2><p id="askmore" hidden></p><div></div><textarea id="answers" readonly hidden aria-label="Your answers"></textarea></div></div>
 <script>
 'use strict';
@@ -125,7 +127,7 @@ const CLUB = {
   endTitle: 'Now try a real one.',
   endText: 'Come and talk to us.',
   grades: [                  // the difficulty selector. v is the grade every wall is scored against; a run goes from the easy to the hard end of it
-    {name:'V0', v:0}, {name:'V2', v:2}, {name:'V4', v:4}, {name:'V6', v:6} ],
+    {name:'V0', v:0, who:'New to climbing'}, {name:'V2', v:2, who:'Climbed a few times'}, {name:'V4', v:4, who:'Climb often'}, {name:'V6', v:6, who:'Very experienced'} ],      // who: said beside it on the title
   pick: 1,                   // grade selected by default (0 is the first)
   walls: 8,                  // walls per run, easiest first; every one is newly generated
   drillWalls: 3,             // walls in a practice drill
@@ -1677,12 +1679,17 @@ function stock(n){
 function skip(){ if(mode!=='play'||fadeFn) return; if(panel) return panelRate(sim.state==='win'&&!watching); sfx('go'); const key=grade+'.'+lvl; cut(()=>{ if(mode!=='play') return; totals.skips++; enter(lvl,true); },drill||ready[key]||ready[key+'.2']?null:key); }
 function start(q){ if(mode==='title') newRun(q); }
 function newRun(q){ if(fadeFn) return; sfx('go'); drill=''; grade=q; mark(); prepare(q+'.0'); cut(()=>begin(0),q+'.0'); }
-/* The title menu is a drawer, open the first time and then however it was left. Up opens it, down puts it away. */
+/* The title: a tap anywhere, Enter or A climbs at the grade that is picked. Picking one does not start */
+function mark(){ const G=CLUB.grades[grade]; [...$('grades').children].forEach((b,i)=>{ b.classList.toggle('on',i===grade); b.setAttribute('aria-pressed',i===grade); }); $('go').textContent='Climb '+G.name; $('forwho').textContent=G.who; }
+function aimGrade(q){ if(fadeFn) return; grade=clamp(q,0,CLUB.grades.length-1); mark(); }
+CLUB.grades.forEach((G,q)=>{ const b=document.createElement('button'); b.textContent=G.name; b.onclick=()=>{ wake(); b.blur(); aimGrade(q); }; $('grades').append(b); });
+$('go').onclick=()=>{ wake(); $('go').blur(); start(grade); };
+/* Showcase: the menu can be put away for a clear view of the wall, and stays however it was left. A tap still starts */
 let shut=false; try{ shut=localStorage.getItem('menu')==='shut'; }catch{}
-function setDrawer(open){ shut=!open; $('shelf').classList.toggle('shut',shut); $('grades').inert=shut; $('handle').setAttribute('aria-expanded',open); try{ localStorage.setItem('menu',open?'open':'shut'); }catch{} }
-$('handle').onclick=()=>{ wake(); $('handle').blur(); setDrawer(shut); }; setDrawer(!shut);
-function mark(){ [...$('grades').children].forEach((b,i)=>b.classList.toggle('on',i===grade)); }
-CLUB.grades.forEach((G,q)=>{ const b=document.createElement('button'); b.textContent=G.name; b.className='glass'; b.onclick=()=>{ wake(); b.blur(); start(q); }; $('grades').append(b); });
+function showMenu(on){ shut=!on; $('shelf').classList.toggle('shut',shut); try{ localStorage.setItem('menu',on?'open':'shut'); }catch{} }
+$('handle').onclick=()=>{ wake(); $('handle').blur(); showMenu(true); }; showMenu(!shut);
+const SETTINGS=['hints','music','style','graphics','full'];      // the pause menu's buttons, which know their own words. The title shows the same ones in a box
+function openSettings(at=0){ if(mode!=='title'||fadeFn||helpOn||choosing&&choosing!=='settings') return; if(!choosing) openBox('settings'); choose('settings','Settings',SETTINGS.map(k=>menu.find(b=>b.dataset.do===k)).filter(b=>!b.hidden).map((b,i)=>[b.textContent,()=>{ b.onclick(); openSettings(i); }]),at); }
 function retry(){ if(mode==='play'){ if(sim.moved&&!watching) attempts++; load(wall); } }
 /* Show me how: the bot that proved this wall can be climbed climbs it again, with a caption for every
    move, then the wall is handed back. Pause 1.2 is the pace makeWall tested it at. */
@@ -1727,11 +1734,11 @@ function pause(on){
 }
 const inMenu=()=>menu.includes(document.activeElement)?document.activeElement:menu[0];
 /* Left and right step between the groups, and stay on about the same row */
-function menuSide(d){ const G=[...document.querySelectorAll('#pause section')].map(q=>[...q.querySelectorAll('button:not([hidden])')]),b=inMenu(),i=G.findIndex(q=>q.includes(b)),to=G[(i+d+G.length)%G.length]; to[Math.min(G[i].indexOf(b),to.length-1)].focus(); }
+function menuSide(d){ const G=[...document.querySelectorAll('#pause section:not(.top)')].map(q=>[...q.querySelectorAll('button:not([hidden])')]),b=inMenu(),i=G.findIndex(q=>q.includes(b)); if(i<0) return G.at(d>0?0:-1)[0].focus(); const to=G[(i+d+G.length)%G.length]; to[Math.min(G[i].indexOf(b),to.length-1)].focus(); }
 /* Change grade: click the grade in the corner, press C, or use the pause menu. The climb waits, and a run you are partway through asks first. */
 let choosing='',viaMenu=false;                       // '' shut, 'pick' the grades, 'ask' are you sure
 const choices=()=>[...$('levels').querySelectorAll('button')], partway=()=>lvl>0||attempts>1||sim.moved&&!watching;
-function choose(kind,title,list,at,text=''){ choosing=kind; $('askmore').textContent=text; $('askmore').hidden=!text; $('answers').hidden=kind!=='done'; $('ask').textContent=title; $('ask').parentNode.classList.toggle('ask',kind!=='pick'&&kind!=='drill'); const box=$('levels').querySelector('.glass div'); box.replaceChildren(...list.map(([name,fn,more],i)=>{ const b=document.createElement('button'); b.textContent=name; if(more){ const m=document.createElement('small'); m.textContent=more; b.append(m); } b.classList.toggle('on',i===at&&(kind!=='drill'||!!drill)); if(kind==='pick'&&i===at) b.setAttribute('aria-current','true'); b.onclick=()=>{ wake(); fn(); }; return b; })); choices()[at].focus({preventScroll:true}); $('ask').parentNode.scrollTop=0; }
+function choose(kind,title,list,at,text=''){ choosing=kind; $('askmore').textContent=text; $('askmore').hidden=!text; $('answers').hidden=kind!=='done'; $('ask').textContent=title; $('ask').parentNode.classList.toggle('ask',!['pick','drill','settings'].includes(kind)); const box=$('levels').querySelector('.glass div'); box.replaceChildren(...list.map(([name,fn,more],i)=>{ const b=document.createElement('button'); b.textContent=name; if(more){ const m=document.createElement('small'); m.textContent=more; b.append(m); } b.classList.toggle('on',i===at&&kind!=='settings'&&(kind!=='drill'||!!drill)); if(kind==='pick'&&i===at) b.setAttribute('aria-current','true'); b.onclick=()=>{ wake(); fn(); }; return b; })); choices()[at].focus({preventScroll:true}); $('ask').parentNode.scrollTop=0; }
 let boxFrom='grade'; function openBox(from){ boxFrom=from; viaMenu=paused; if(!paused) sfx('open'); paused=true; idle=0; for(const k in keys) keys[k]=false; $('pause').hidden=true; $('levels').hidden=false; }
 function openGrades(){ if(panel||mode!=='play'||fadeFn||helpOn||choosing) return; openBox('grade'); choose('pick','Grade',CLUB.grades.map((G,q)=>[G.name,()=>pickGrade(q)]),grade); }
 function closeGrades(){ if(!choosing) return; if(PANEL_ASKS.includes(choosing)){ if(choosing==='rate'&&mode==='play') pause(false); return; } const back=viaMenu; if(!back) return pause(false); choosing=''; $('levels').hidden=true; $('pause').hidden=false; menu.find(b=>b.dataset.do===boxFrom).focus(); }
@@ -1745,7 +1752,7 @@ $('tag').onclick=()=>{ wake(); openGrades(); }; $('tapskip').onclick=()=>{ wake(
   b.addEventListener('wheel',e=>{ e.preventDefault(); wake(); spin=0; turnZoom(zoom-e.deltaY/600); },{passive:false}); }
 $('tapmenu').onclick=()=>{ wake(); pause(true); };
 /* The buttons that lie over the wall: the grade in the corner, and Skip, Menu, the jump stick and the zoom wheel for touch */
-let tagAt=''; function dress(){ const on=mode==='play'&&!paused&&!fadeFn,a=!(on&&wall.v!==undefined&&!panel),b=!(on&&touch); if($('tag').hidden!==a) $('tag').hidden=a; if($('tap').hidden!==b) $('tap').hidden=$('leap').hidden=$('zoom').hidden=b; }
+let tagAt=''; function dress(){ if(mode==='title'){ const t=pad.using?'Press A to start':touch?'Tap anywhere to start':'Click anywhere to start'; if($('starthint').textContent!==t) $('starthint').textContent=t; } const on=mode==='play'&&!paused&&!fadeFn,a=!(on&&wall.v!==undefined&&!panel),b=!(on&&touch); if($('tag').hidden!==a) $('tag').hidden=a; if($('tap').hidden!==b) $('tap').hidden=$('leap').hidden=$('zoom').hidden=b; }
 /* ---- Learn: what the holds and walls are, and how to climb them ----
    Written for the gym as much as for the game. [picture, name, text] or [name, text]. */
 const ROUTES={
@@ -1843,10 +1850,7 @@ function help(on){
   if(on){ showTab(helpTab); helpTabs.find(b=>b.textContent===helpTab).focus(); } else if(paused) menu.find(b=>b.dataset.do==='learn').focus(); else document.activeElement.blur();
 }
 const helpStep=d=>{ const n=helpTabs.length,i=(helpTabs.findIndex(b=>b.textContent===helpTab)+d+n)%n; helpTabs[i].focus(); showTab(helpTabs[i].textContent); };
-{ const b=document.createElement('button'); b.textContent='Drills'; b.className='glass'; b.onclick=()=>{ wake(); openDrills(); }; $('grades').append(b); }
-{ const b=document.createElement('button'); b.textContent='Learn'; b.className='glass'; b.onclick=()=>{ wake(); help(true); }; $('grades').append(b); }
-{ const b=document.createElement('button'); b.dataset.style=''; b.className='glass'; b.onclick=()=>{ wake(); b.blur(); flipStyle(); }; $('grades').append(b); }
-{ const b=document.createElement('button'); b.dataset.graphics=''; b.className='glass'; b.onclick=()=>{ wake(); b.blur(); nextGraphics(); }; $('grades').append(b); }
+for(const [t,f] of [['Learn',()=>help(true)],['Drills',openDrills],['Settings',()=>openSettings()],['Hide menu',()=>showMenu(false)]]){ const b=document.createElement('button'); b.textContent=t; b.onclick=()=>{ wake(); b.blur(); f(); }; $('more').append(b); }
 menu.forEach(b=>b.onclick=()=>{ wake(); if(b.dataset.do==='learn') return help(true); if(b.dataset.do==='hints') return setHints(!hints); if(b.dataset.do==='music') return setMusic(!tuneOn); if(b.dataset.do==='style') return flipStyle(); if(b.dataset.do==='graphics') return nextGraphics(); if(b.dataset.do==='full'){ setFull(!full); return goFull(); } if(b.dataset.do==='grade') return openGrades(); if(b.dataset.do==='drill') return openDrills(); pause(false); if(b.dataset.do==='skip') skip(); if(b.dataset.do==='retry') cut(retry); if(b.dataset.do==='watch') cut(watch); if(b.dataset.do==='quit') goHome(); });
 const menuMove=d=>{ const all=menu.filter(b=>!b.hidden); all[(all.indexOf(inMenu())+d+all.length)%all.length].focus(); };
 const ARROWS={arrowup:'w',arrowleft:'a',arrowdown:'s',arrowright:'d'};
@@ -1874,8 +1878,10 @@ addEventListener('keydown',e=>{
   if(e.repeat) return;
   if(k==='r'&&mode==='play') cut(retry); if(k==='m') setMute(!muted); if(k==='n') setMusic(!tuneOn);
   if((k==='enter'||k===' ')&&mode!=='play'&&document.activeElement.tagName!=='BUTTON') mode==='title'?start(grade):mode==='won'?skipParty():goHome();
-  if(mode==='title'&&(m==='w'||m==='s')){ e.preventDefault(); return setDrawer(m==='w'); }
-  if(mode==='title'&&CLUB.grades[k-1]) start(k-1);
+  if(mode==='title'&&(m==='a'||m==='d')){ e.preventDefault(); showMenu(true); return aimGrade(grade+(m==='a'?-1:1)); }
+  if(mode==='title'&&(m==='w'||m==='s')){ e.preventDefault(); return showMenu(m==='w'); }
+  if(mode==='title'&&k==='o') return openSettings();
+  if(mode==='title'&&CLUB.grades[k-1]) aimGrade(k-1);
 });
 addEventListener('keyup',e=>{ const k=e.key.toLowerCase(); if(k===' '&&leaping?.by==='key') letFly(); keys[ARROWS[k]||k]=false; });
 addEventListener('blur',()=>{ for(const k in keys) keys[k]=false; letFly(false); });
@@ -1968,8 +1974,8 @@ function pollPad(){
     else if(hit('a')) inMenu().click(); else if(hit('left')) menuSide(-1); else if(hit('right')) menuSide(1);
     else if(hit('up')) menuMove(-1); else if(hit('down')) menuMove(1);
   } else if(mode==='title'){
-    const d=(hit('right')?1:0)-(hit('left')?1:0); if(d&&!fadeFn){ grade=clamp(grade+d,0,CLUB.grades.length-1); mark(); setDrawer(true); } if(hit('up')||hit('down')) setDrawer(hit('up'));
-    if(hit('x')) help(true); else if(hit('y')) openDrills(); else if(hit('a')||hit('start')) start(grade);
+    const d=(hit('right')?1:0)-(hit('left')?1:0); if(d){ aimGrade(grade+d); showMenu(true); } if(hit('up')||hit('down')) showMenu(hit('up'));
+    if(hit('x')) help(true); else if(hit('y')) openDrills(); else if(hit('back')) openSettings(); else if(hit('a')||hit('start')) start(grade);
   } else if(mode==='end'){ if(hit('a')&&after>1.5) goHome(); }
   else if(mode==='won'){ if(hit('a')) skipParty(); }
   else if(mode==='play'){
