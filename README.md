@@ -37,7 +37,9 @@ A small bouldering demo with a ragdoll climber. Every wall is generated on the s
 - Holds are **solid** and the climber hangs **in front of** the wall: `standsAt` works out where the eye sees a point that sticks out, so the sides of holds show, and hips hang low on an overhang (`solid`, `standOut`)
 - A **lamp** by the ceiling lights the climber: each limb is shaded from its direction, its place and the lean of the wall (`shine`)
 - Above an overhang a **headwall** carries on to the top of the screen (`paintHead`)
-- **Graphics: High, Medium or Low** is under Settings, on the title screen and in the pause menu (`GRAPHICS`). Medium draws fewer dots. Low draws fewer still, with a plainer climber and shadow and no blur behind menus. The climbing is the same in all three
+- **Graphics: High, Medium or Low** is under Settings, on the title screen and in the pause menu (`GRAPHICS`). Medium has a simpler shadow. Low also has a plainer climber and no blur behind menus. The climbing is the same in all three
+- **Resolution: Native, 80% or 60%** is beside it (`RESOLUTION`). Native draws every dot the screen has. Lower is faster. A 4K screen starts at 80%
+- **Sharp at any zoom:** the climber and the signs are painted afresh at the size they are seen (`upClose`, `onScreen`), and the wall is painted finer than the screen, up to `MOST` dots (`inWall`)
 - About one wall in five after the first of a run has **two angles**: it kicks out into an overhang, or eases off over a lip (`FOLDS`, 26 ready-made walls from V0 to V6). `TWO_ANGLES` sets how often. Add `#fold` to the address to go through them in order
 - In the realistic style his **hands** fit the hold: wrapped into a jug, bunched on a crimp, spread on a sloper, round the side of a sidepull (`GRIPS`), with a dark line where skin meets rock (`handShade`)
 - His **clothes** follow the pose: folds at the hip and behind a bent knee, and a shirt that pulls and lifts on the side that reaches. `PUNCH` sets how strongly he answers the lamp

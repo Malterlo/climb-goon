@@ -80,10 +80,15 @@
   @keyframes card { from { opacity:0; translate:0 14px; } }
   @media (prefers-reduced-motion:reduce) { #card { animation:none; } }
   #pause button { white-space:nowrap; }
+  /* settings: the name on the left, what it is set to on the right */
+  #pause .quiet button { display:flex; justify-content:space-between; gap:18px; } #pause button[hidden] { display:none !important; } #pause em,#levels em { font-style:normal; color:var(--accent); } #pause em.off,#levels em.off { color:var(--soft); opacity:.75; } #pause button:focus em,#levels .on em { color:inherit; opacity:1; }
+  #pause .glass { max-height:calc(100cqh - 16px - var(--st) - var(--sb)); overflow:auto; scrollbar-width:none; } #pause button:active,#levels button:active,#help button:active,#tap button:active,#more button:active { background:var(--accent); color:#1d1712; } #pause button:active em { color:inherit; }
   @container (max-width:760px) { #pause .glass { padding:10px; gap:0 4px; } #pause button { font-size:18px; padding:13px 12px; } #pause h2 { padding:4px 12px 6px; } }
   @container (max-width:560px) { #pause .glass { grid-template-columns:1fr; gap:8px; width:min(280px,90cqw); max-height:96cqh; overflow:auto; } #pause section { gap:0; } #pause button { padding:11px 12px; } }
-  #pause .top { grid-column:1/-1; margin-bottom:12px; } #pause .top button { text-align:center; background:rgba(238,179,95,.24); } #pause .top button:focus { background:var(--accent); } #pause .quiet button { font-size:18px; padding:13px 18px; color:var(--soft); } #pause .quiet button:focus { color:#1d1712; }
-  @container (max-height:480px) { #pause .glass { padding:10px 14px; } #pause button { font-size:20px; padding:11px 14px; } #pause .quiet button { font-size:16px; padding:10px 14px; } #pause .top { margin-bottom:6px; } #pause h2 { padding:4px 14px 6px; } }
+  #pause .top { grid-column:1/-1; margin-bottom:20px; } #pause .top button { text-align:center; color:#1d1712; background:var(--accent); box-shadow:0 5px 0 #96601f; } #pause .top button:active { transform:translateY(4px); box-shadow:0 1px 0 #96601f; } #pause .top button:hover { background:#f9c67c; } #pause .top button:focus-visible { outline:3px solid var(--ink); outline-offset:2px; } #pause .quiet button { font-size:18px; padding:13px 18px; color:var(--soft); } #pause .quiet button:focus { color:#1d1712; }
+  @container (max-height:480px) { #pause .glass { padding:10px 14px; } #pause button { font-size:20px; padding:11px 14px; } #pause .quiet button { font-size:16px; padding:10px 14px; } #pause .top { margin-bottom:13px; } #pause h2 { padding:4px 14px 6px; } }
+  @container (max-width:700px) and (min-width:561px) { #pause .glass { gap:0; padding:8px; } #pause button { font-size:16px; padding:9px 8px; } #pause .quiet button { font-size:14px; padding:8px; gap:8px; } #pause h2 { padding:2px 8px 4px; font-size:14px; } }
+  #levels div div:has(em) { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(236px,100%),1fr)); width:min(860px,calc(100cqw - 62px - var(--sl) - var(--sr))); } #levels button:has(em) { display:flex; justify-content:space-between; gap:12px; font-size:18px; white-space:nowrap; }      /* the settings, in even columns */
   /* the grade in the corner opens this, right under itself */
   #levels { position:fixed; inset:0; background:rgba(14,12,10,.28); } #levels[hidden],#tag[hidden],#tap[hidden] { display:none; }
   #levels .glass { position:absolute; left:calc(16px + var(--sl)); top:70px; padding:14px; background:rgba(24,20,17,.86); max-width:calc(100cqw - 32px - var(--sl) - var(--sr)); box-sizing:border-box; } #levels h2 { padding:2px 2px 12px; } #levels .glass.ask h2 { font-size:22px; color:var(--ink); }
@@ -110,8 +115,8 @@
 </head>
 <body>
 <i id="safe" aria-hidden="true"></i><div id="stage"><canvas id="sideL" class="side" aria-hidden="true" hidden></canvas><canvas id="sideR" class="side" aria-hidden="true" hidden></canvas>
-<canvas id="head" aria-hidden="true" hidden></canvas><canvas id="wall" aria-hidden="true"></canvas><canvas id="upper" aria-hidden="true" hidden></canvas>
-<canvas id="c" aria-label="A climbing wall. Drag the climber's hands and feet onto holds of one colour. Drag the hips, or use W A S D, to shift body weight. Game controllers work too."></canvas></div>
+<canvas id="head" aria-hidden="true" hidden></canvas><canvas id="wall" aria-hidden="true"></canvas><canvas id="upper" aria-hidden="true" hidden></canvas></div>
+<canvas id="c" aria-label="A climbing wall. Drag the climber's hands and feet onto holds of one colour. Drag the hips, or use W A S D, to shift body weight. Game controllers work too."></canvas>
 <div id="grit" aria-hidden="true"></div>
 <div id="words"><b id="big"></b><span id="small"></span><div id="shelf"><div id="first"><button id="go">Climb</button></div><div id="level"><div id="grades" role="group" aria-label="Grade"></div><span id="forwho" aria-live="polite"></span></div><div id="more" role="group" aria-label="More"></div><div id="install" role="group" aria-label="Install the app" hidden><b>Get the app</b><span>Full screen, one tap to open</span><button id="getapp" data-install>Install</button><button id="notnow">Not now</button></div><button id="handle" aria-controls="more">Menu</button><span id="starthint"></span></div></div>
 <div id="help" role="dialog" aria-modal="true" aria-label="Learn to climb" hidden><section class="glass"><nav role="tablist"></nav><div id="page" role="tabpanel" tabindex="-1"></div></section></div>
@@ -120,7 +125,7 @@
 <div id="tap" hidden><button tabindex="-1" id="tapskip">Skip</button><button tabindex="-1" id="tapmenu">Menu</button></div>
 <button tabindex="-1" id="leap" hidden><b>Jump</b></button>
 <div id="zoom" role="img" aria-label="Zoom wheel: scroll up to zoom in, down to zoom out" hidden></div>
-<div id="pause" role="dialog" aria-label="Paused" hidden><div class="glass"><section class="top"><button data-do="resume">Resume</button></section><section aria-label="This wall"><h2>This wall</h2><button data-do="retry">Retry</button><button data-do="watch">Show me how</button><button data-do="skip">Skip wall</button></section><section aria-label="Go to"><h2>Go to</h2><button data-do="learn">Learn</button><button data-do="drill">Drills</button><button data-do="grade">Change grade</button><button data-do="quit">Main menu</button></section><section class="quiet" aria-label="Settings"><h2>Settings</h2><button data-do="hints" aria-pressed="true">Hints: on</button><button data-do="music" aria-pressed="true">Music: on</button><button data-do="style" data-style>Style: Cloth doll</button><button data-do="graphics" data-graphics>Graphics: High</button><button data-do="full" aria-pressed="true" hidden>Full screen: on</button></section></div></div>
+<div id="pause" role="dialog" aria-label="Paused" hidden><div class="glass"><section class="top"><button data-do="resume">Resume</button></section><section aria-label="This wall"><h2>This wall</h2><button data-do="retry">Retry</button><button data-do="watch">Show me how</button><button data-do="skip">Skip wall</button></section><section aria-label="Go to"><h2>Go to</h2><button data-do="learn">Learn</button><button data-do="drill">Drills</button><button data-do="grade">Change grade</button><button data-do="quit">Main menu</button></section><section class="quiet" aria-label="Settings"><h2>Settings</h2><button data-do="hints" aria-pressed="true">Hints: on</button><button data-do="music" aria-pressed="true">Music: on</button><button data-do="style" data-style>Style: Cloth doll</button><button data-do="res">Resolution: Native</button><button data-do="graphics" data-graphics>Graphics: High</button><button data-do="full" aria-pressed="true" hidden>Full screen: on</button></section></div></div>
 <div id="levels" role="dialog" aria-modal="true" aria-labelledby="ask" hidden><div class="glass"><h2 id="ask"></h2><p id="askmore" hidden></p><div></div><textarea id="answers" readonly hidden aria-label="Your answers"></textarea></div></div>
 <script>
 'use strict';
@@ -1343,7 +1348,7 @@ class Ragdoll {
 /* ============ GAME ============ */
 const $=id=>document.getElementById(id), cv=$('c'), g0=cv.getContext('2d'), plane=$('wall'), gw=plane.getContext('2d');   // plane leans with the wall; c is everything that does not
 let g=g0; const W=1280,H=800, wallCv=document.createElement('canvas'), shCv=document.createElement('canvas');
-let scale=1,ox=0,oy=0,lvl=0,wall,sim,doll,bot=null,mode='title',after=0,parts=[],pops=[],breath=0,decoys=[],idle=0,muted=false,attempts=1,thudded=false;
+let scale=1,ox=0,oy=0,dots=1,base={k:1,x:0,y:0},lvl=0,wall,sim,doll,bot=null,mode='title',after=0,parts=[],pops=[],breath=0,decoys=[],idle=0,muted=false,attempts=1,thudded=false;
 let fade=1,fadeDir=-1,fadeFn=null,danger=0,usedKeys=false,keyHint=0;
 const keys={};
 const words=(a,b)=>{ $('big').textContent=a; $('small').textContent=b; $('words').style.opacity=a?1:0; $('words').style.visibility=a?'visible':'hidden'; };
@@ -1360,9 +1365,9 @@ function layDown(){
 }
 /* The close-up. Normally all of the wall fits on the screen. A phone is too small for that, so there the picture (#stage) is enlarged until the route fills the
    screen: as big as it goes with every hold in view, the mat at the bottom, and no hold under a corner button. That is home, and it does not move during a climb unless the player turns the zoom wheel.
-   close: how much bigger, and where the picture's corner goes, on the screen. Signs and messages are drawn inside onScreen(), which undoes it. */
+   close: how much bigger, and where the picture's corner goes, on the screen. Signs and messages are drawn inside onScreen(), which leaves it out. */
 const safe={t:0,r:0,b:0,l:0};      // how far the camera cutout and the home bar reach in from each side
-let close={z:1,x:0,y:0}; const CORNERS=[[0,0,200,50],[-180,0,180,64],[-140,-136,140,136],[-114,-262,114,126]];      // the corner signs, Skip and Menu, the jump stick, the zoom wheel over it: x, y, width, height
+let close={z:1,x:0,y:0}; const CORNERS=[[0,0,234,56],[-180,0,180,64],[-140,-136,140,136],[-114,-262,114,126]];      // the corner signs, Skip and Menu, the jump stick, the zoom wheel over it: x, y, width, height
 function small(){ return matchMedia('(pointer:coarse)').matches&&viewH<600; }
 function fit(lv){
   home={z:1,x:0,y:0}; eye=null;
@@ -1396,23 +1401,33 @@ function lookAround(dt){ // every frame: glide there
 }
 function turnZoom(u){ zoom=clamp(u,home.z>1?-1:0,1); $('zoom').style.setProperty('--turn',(-zoom*ROLL).toFixed(1)+'px'); }
 function settle(){ if(Math.abs(zoom)<.08) turnZoom(0); }      // near the middle it clicks home
-function onScreen(paint,k=scale,x=ox,y=oy){ const d=cv.width/viewW,{z}=close; g.save(); g.setTransform(k/z,0,0,k/z,(x-close.x*d)/z,(y-close.y*d)/z); paint(); g.restore(); }
-/* How much work the picture is. res: how finely it is drawn, 1 is as fine as the screen allows. fine: cloth, creases and stitches on the climber, and the second, closer shadow. The climbing is the same in all three */
-const GRAPHICS={high:{name:'High',res:1,fine:true},medium:{name:'Medium',res:.8,fine:true},low:{name:'Low',res:.65,fine:false}}; let gfx='high'; try{ const q=localStorage.getItem('graphics'); if(Object.hasOwn(GRAPHICS,q)) gfx=q; }catch{}
+/* scale, ox and oy say where game units land on the canvas being painted, and dots how many of its dots fit in one pixel of the page. There are three ways to look:
+   inWall for the wall's own canvases, which the page enlarges; upClose for the climber, painted afresh at whatever size the zoom gives, so always sharp; and onScreen for signs, which never zoom. */
+function lens(d,z,x,y,paint){ const was=[scale,ox,oy,dots]; scale=base.k*d*z; ox=(base.x*z+x)*d; oy=(base.y*z+y)*d; dots=d; try{ return paint(); } finally{ [scale,ox,oy,dots]=was; } }
+const inWall=paint=>lens(wallCv.width/viewW,1,0,0,paint), upClose=paint=>lens(cv.width/viewW,close.z,close.x,close.y,paint), unit=()=>1/(base.k*close.z);      // unit: how many game units one pixel of the page is, as zoomed now
+function onScreen(paint,raw){ lens(cv.width/viewW,1,0,0,()=>{ g.save(); raw?g.setTransform(1,0,0,1,0,0):g.setTransform(scale,0,0,scale,ox,oy); paint(); g.restore(); }); }
+/* How sharp the picture is, and how much there is in it: two settings. RESOLUTION: the share of the screen's own dots that get drawn. Native is every one of them.
+   GRAPHICS: fine is cloth, creases and stitches on the climber, near the second, closer shadow. The climbing is the same in all of them */
+const RESOLUTION={native:{name:'Native',res:1},80:{name:'80%',res:.8},60:{name:'60%',res:.6}}, GRAPHICS={high:{name:'High',fine:true,near:true},medium:{name:'Medium',fine:true},low:{name:'Low'}};
+const MOST=6e6;      // about how many dots a frame may have before it starts to grind: a 4K screen begins at 80%, and the wall gets no more than this beyond the screen's own
+let gfx='high',res=viewW*viewH*devicePixelRatio**2>MOST*1.1?'80':'native'; try{ const q=localStorage.getItem('graphics'),v=localStorage.getItem('resolution'); if(Object.hasOwn(GRAPHICS,q)) gfx=q; if(Object.hasOwn(RESOLUTION,v)) res=v; else if(gfx!=='high') res=gfx==='low'?'60':'80'; }catch{}      // Medium and Low used to draw fewer dots by themselves
+const setting=(b,name,v)=>{ b.innerHTML='<span></span><em></em>'; b.firstChild.textContent=name+': '; b.lastChild.textContent=v; b.lastChild.classList.toggle('off',v==='off'); };
 const plain=()=>!!stage&&!GRAPHICS[gfx].fine;      // only the climber is simplified: he is drawn afresh every frame, the wall and the crowd are not
-function setGraphics(q){ gfx=q; document.querySelectorAll('[data-graphics]').forEach(b=>b.textContent='Graphics: '+GRAPHICS[q].name); $('grit').hidden=style==='real'||q==='low'; document.body.classList.toggle('light',q==='low'); try{ localStorage.setItem('graphics',q); }catch{} resize(); }
+function setGraphics(q){ gfx=q; document.querySelectorAll('[data-graphics]').forEach(b=>setting(b,'Graphics',GRAPHICS[q].name)); $('grit').hidden=style==='real'||q==='low'; document.body.classList.toggle('light',q==='low'); try{ localStorage.setItem('graphics',q); }catch{} resize(); }
+function setRes(q){ res=q; setting(document.querySelector('[data-do=res]'),'Resolution',RESOLUTION[q].name); try{ localStorage.setItem('resolution',q); }catch{} resize(); }
+const nextRes=()=>{ const Q=['native','80','60']; setRes(Q[(Q.indexOf(res)+1)%3]); };
 const nextGraphics=()=>{ const Q=Object.keys(GRAPHICS); setGraphics(Q[(Q.indexOf(gfx)+1)%Q.length]); };
 function resize(){
   layDown(); { const p=getComputedStyle($('safe')); [safe.t,safe.r,safe.b,safe.l]=['Top','Right','Bottom','Left'].map(q=>parseFloat(p['padding'+q])||0); }
-  const d=Math.min(devicePixelRatio||1,small()?2:1.5)*GRAPHICS[gfx].res;      // a phone enlarges the picture, so it is drawn finer there
-  cv.width=plane.width=wallCv.width=viewW*d; cv.height=plane.height=wallCv.height=viewH*d;
-  scale=Math.min(cv.width/W,cv.height/H); ox=(cv.width-W*scale)/2; oy=cv.height-H*scale; if(sim){ paintWall(); setLean(wall); fit(wall); }
+  const sharp=devicePixelRatio||1,d=sharp*RESOLUTION[res].res,D=d*clamp(Math.sqrt(MOST/(viewW*viewH))/sharp,1,small()?2:1.25);      // the wall is enlarged, by the zoom and by its lean, so it is painted finer than the screen
+  cv.width=viewW*d; cv.height=viewH*d; plane.width=wallCv.width=viewW*D; plane.height=wallCv.height=viewH*D;
+  scale=Math.min(cv.width/W,cv.height/H); ox=(cv.width-W*scale)/2; oy=cv.height-H*scale; dots=cv.width/viewW; base={k:scale/dots,x:ox/dots,y:oy/dots}; if(sim){ paintWall(); setLean(wall); fit(wall); }
 }
 /* Full screen on phones and tablets: a page may only ask for it as a finger lifts, so the first tap does it, and so does the next one after leaving the game. The pause menu turns it off.
    The installed app opens that way by itself (manifest.webmanifest), has no switch, and asks as well, for phones that still leave a bar. On an iPhone installing is the only way */
 let full=true; try{ full=localStorage.getItem('full')!=='off'; }catch{} const canFull=()=>!!document.documentElement.requestFullscreen&&matchMedia('(pointer:coarse)').matches,installed=['fullscreen','standalone'].some(q=>matchMedia(`(display-mode:${q})`).matches)||!!navigator.standalone;
 function goFull(){ if(!full&&!installed||!canFull()||document.fullscreenElement) return; try{ document.documentElement.requestFullscreen({navigationUI:'hide'})?.catch(()=>{}); }catch{} }
-function setFull(on){ full=on; const b=document.querySelector('[data-do=full]'); b.hidden=installed||!canFull(); b.textContent='Full screen: '+(on?'on':'off'); b.setAttribute('aria-pressed',on); try{ localStorage.setItem('full',on?'on':'off'); }catch{} if(!on&&document.fullscreenElement) document.exitFullscreen().catch(()=>{}); }
+function setFull(on){ full=on; const b=document.querySelector('[data-do=full]'); b.hidden=installed||!canFull(); setting(b,'Full screen',on?'on':'off'); b.setAttribute('aria-pressed',on); try{ localStorage.setItem('full',on?'on':'off'); }catch{} if(!on&&document.fullscreenElement) document.exitFullscreen().catch(()=>{}); }
 addEventListener('pointerup',e=>{ if(e.pointerType==='touch'&&!e.target.closest?.('[data-install]')) goFull(); },true);      // a tap can open one thing: full screen or the install window
 addEventListener('resize',resize); screen.orientation?.addEventListener?.('change',resize);
 
@@ -1464,7 +1479,7 @@ function wake(){
 }
 document.addEventListener('visibilitychange',()=>{ if(ac) document.hidden?ac.suspend():ac.resume(); });
 function setMute(on){ muted=on; if(bus) bus.out.gain.setTargetAtTime(on?0:1,ac.currentTime,.03); }
-function setMusic(on){ tuneOn=on; const b=document.querySelector('[data-do=music]'); b.textContent='Music: '+(on?'on':'off'); b.setAttribute('aria-pressed',on); try{ localStorage.setItem('music',on?'on':'off'); }catch{} }
+function setMusic(on){ tuneOn=on; const b=document.querySelector('[data-do=music]'); setting(b,'Music',on?'on':'off'); b.setAttribute('aria-pressed',on); try{ localStorage.setItem('music',on?'on':'off'); }catch{} }
 /* The band listens: just keys on the title screen, everyone in while you climb, muffled in the pause menu or when your arms are going, and
    dropping out for a fall. Called every frame, but it only touches anything when something changes. */
 function musicTick(){
@@ -1528,21 +1543,21 @@ const leanOf=lv=>{ const a=lv.steep*MAX_LEAN; return {s:Math.sin(a),c:Math.cos(a
 /* A slab leans away, so its top looks narrower than the screen. How much wider it has to be on the left and right, in canvas pixels, to fill the screen
    all the way up: exactly what the lean needs. The extra sits on two canvases of its own behind the wall, painted once per wall. */
 function sideRoom(lv){
-  const q=leanOf(lv); if(q.s>=0) return [0,0]; const x0=-ox/scale,x1=x0+cv.width/scale,far=1-(HINGE+oy/scale)*q.s/EYE;      // far: how many times wider the wall is at its top edge than on the screen
+  const q=leanOf(lv); if(q.s>=0) return [0,0]; const x0=-ox/scale,x1=x0+viewW*dots/scale,far=1-(HINGE+oy/scale)*q.s/EYE;      // far: how many times wider the wall is at its top edge than on the screen
   return [(q.cx-x0)*(far-1),(x1-q.cx)*(far-1)].map(v=>Math.max(0,Math.ceil(v*scale)+3));
 }
-function setLean(lv){
+function setLean(lv){ inWall(()=>{
   lean=leanOf(lv);
-  const d=cv.width/viewW,k=scale/d,X=(lean.cx*scale+ox)/d,Y=(EYE_Y*scale+oy)/d,B=(HINGE*scale+oy)/d,q=lean.s/(EYE*k),m=lean.c+Y*q-0;
+  const d=dots,k=scale/d,X=(lean.cx*scale+ox)/d,Y=(EYE_Y*scale+oy)/d,B=(HINGE*scale+oy)/d,q=lean.s/(EYE*k),m=lean.c+Y*q-0;
   const M=`matrix3d(1,0,0,0,${X*q},${m},0,${q},0,0,1,0,${-X*q*B},${B*(1-m)},0,${1-q*B})`;
   plane.style.transform=M; for(const e of [$('sideL'),$('sideR')]) e.style.transform=M;
-  setFold(lv); { const q=headOf(lv); if(q){ const d=cv.width/viewW; headCv.style.width=viewW+'px'; headCv.style.height=headCv.height/d+'px'; headCv.style.transform=hinged(q,q.y-headCv.height/scale); } }
-}
+  setFold(lv); { const q=headOf(lv); if(q){ const d=dots; headCv.style.width=viewW+'px'; headCv.style.height=headCv.height/d+'px'; headCv.style.transform=hinged(q,q.y-headCv.height/scale); } }
+}); }
 /* TRIAL: the part above the fold is a second flat sheet, hinged on the top edge of the first. It shows a copy of the top of the same picture,
    so the climber bends over the edge with it. fold: where the hinge is (z out from the wall's foot, u up from the mat) and how it leans. */
 /* Where a flat sheet goes on the page: hinged at height y, which sits z out and u up, and leaning by s and c. The same sums as project(), as one matrix. top: the height its first row of pixels shows. */
 function hinged({y,z,u,s,c},top){
-  const d=cv.width/viewW,k=scale/d,X=ox/d,Y=oy/d,w1=s/EYE,w0=1-(z+y*s)/EYE,mul=(A,B)=>A.map(r=>[0,1,2].map(j=>r[0]*B[0][j]+r[1]*B[1][j]+r[2]*B[2][j]));
+  const d=dots,k=scale/d,X=ox/d,Y=oy/d,w1=s/EYE,w0=1-(z+y*s)/EYE,mul=(A,B)=>A.map(r=>[0,1,2].map(j=>r[0]*B[0][j]+r[1]*B[1][j]+r[2]*B[2][j]));
   const m=mul(mul([[k,0,X],[0,k,Y],[0,0,1]],[[1,lean.cx*w1,lean.cx*w0-lean.cx],[0,EYE_Y*w1+c,EYE_Y*w0+HINGE-EYE_Y-u-y*c],[0,w1,w0]]),[[1/k,0,-X/k],[0,1/k,top],[0,0,1]]);
   return `matrix3d(${[m[0][0],m[1][0],0,m[2][0],m[0][1],m[1][1],0,m[2][1],0,0,1,0,m[0][2],m[1][2],0,m[2][2]].join()})`;
 }
@@ -1566,7 +1581,7 @@ let fold=null; const upper=$('upper'),gu=upper.getContext('2d');
 const foldOf=lv=>{ if(!lv.fold) return null; const y=lv.fold.y,a=lv.fold.steep*MAX_LEAN,h=HINGE-y; return {y,s:Math.sin(a),c:Math.cos(a),z:h*lean.s,u:h*lean.c}; };
 function setFold(lv){
   fold=foldOf(lv); upper.hidden=!fold; plane.style.clipPath=''; if(!fold){ upper.width=upper.height=1; return; }
-  const y=fold.y,d=cv.width/viewW,cut=Math.min(plane.height,Math.ceil(y*scale+oy)+1);
+  const y=fold.y,d=dots,cut=Math.min(plane.height,Math.ceil(y*scale+oy)+1);
   upper.width=plane.width; upper.height=cut; upper.style.width=viewW+'px'; upper.style.height=cut/d+'px'; upper.style.transform=hinged(fold,-oy/scale);
   plane.style.clipPath=`inset(${(cut-1)/d}px 0 0 0)`;
 }
@@ -1664,8 +1679,9 @@ function panelDone(q,fresh){      // fresh: a text to send now
   if(!waiting) return say(some?'Not sent yet.':'Your answers have been sent. This is a copy for you.'); say('Sending your answers...'); flushAnswers(fresh).then(ok=>say(ok?'Your answers have been sent. This is a copy for you.':'Could not send your answers. Please copy this and send it to the person who gave you the link'+(many?'. Everyone who climbed on this device is in here.':'.')));
 }
 addEventListener('hashchange',()=>{ if(invited()&&!panel) goHome(); });
+const signSize=()=>Math.max(1,(small()?.95:.72)/base.k);      // the corner signs: never too small to read on a phone
 function drawPanel(){ // instead of the corner icons: which wall, and how far it leans
-  if(!panel||mode!=='play') return; const f=Math.max(1,.72/(scale*viewW/cv.width)),t=`Wall ${Math.min(lvl+1,PANEL.walls.length)} of ${PANEL.walls.length}`,d=Math.round(wall.steep*50),l=d<0?`${-d}° slab`:d<3?'Vertical':`${d}° overhang`; g.save(); g.translate(-ox/scale+16*f,-oy/scale+16*f); g.scale(f,f); g.font='400 18px Chunky,"Arial Black",Arial,sans-serif'; g.textBaseline='middle'; g.textAlign='left'; const a=g.measureText(t).width,b=g.measureText(l).width;
+  if(!panel||mode!=='play') return; const f=signSize(),t=`Wall ${Math.min(lvl+1,PANEL.walls.length)} of ${PANEL.walls.length}`,d=Math.round(wall.steep*50),l=d<0?`${-d}° slab`:d<3?'Vertical':`${d}° overhang`; g.save(); g.translate(-ox/scale+16*f,-oy/scale+16*f); g.scale(f,f); g.font='400 18px Chunky,"Arial Black",Arial,sans-serif'; g.textBaseline='middle'; g.textAlign='left'; const a=g.measureText(t).width,b=g.measureText(l).width;
   g.fillStyle='rgba(24,20,17,.82)'; g.fillRect(0,0,a+b+42,36); g.fillStyle='#f3e9dc'; g.fillText(t,13,19); g.fillStyle='#eeb35f'; g.fillText(l,a+29,19); g.restore();
 }
 function startDrill(kind){ if(fadeFn) return; if(!drill) homeGrade=grade; sfx('go'); cut(()=>{ if(!drill) homeGrade=grade; drill=kind; begin(0); }); }
@@ -1704,15 +1720,15 @@ function install(){
 addEventListener('beforeinstallprompt',e=>{ if(!matchMedia('(pointer:coarse)').matches) return; e.preventDefault(); offer=e; showInstall(); });
 addEventListener('appinstalled',()=>{ offer=null; notNow(); });
 $('getapp').onclick=()=>{ wake(); $('getapp').blur(); install(); }; $('notnow').onclick=()=>{ wake(); $('notnow').blur(); notNow(); };
-const SETTINGS=['hints','music','style','graphics','full'];      // the pause menu's buttons, which know their own words. The title shows the same ones in a box
-function openSettings(at=0){ if(mode!=='title'||fadeFn||helpOn||choosing&&choosing!=='settings') return; if(!choosing) openBox('settings'); choose('settings','Settings',SETTINGS.map(k=>menu.find(b=>b.dataset.do===k)).filter(b=>!b.hidden).map((b,i)=>[b.textContent,()=>{ b.onclick(); openSettings(i); }]).concat(canInstall()?[['Install app',install]]:[]),at); choices().forEach(b=>{ if(b.textContent==='Install app') b.dataset.install=''; }); }
+const SETTINGS=['hints','music','style','res','graphics','full'];      // the pause menu's buttons, which know their own words. The title shows the same ones in a box
+function openSettings(at=0){ if(mode!=='title'||fadeFn||helpOn||choosing&&choosing!=='settings') return; if(!choosing) openBox('settings'); choose('settings','Settings',SETTINGS.map(k=>menu.find(b=>b.dataset.do===k)).filter(b=>!b.hidden).map((b,i)=>[b.textContent,()=>{ b.onclick(); openSettings(i); }]).concat(canInstall()?[['Install app',install]]:[]),at); choices().forEach(b=>{ const [name,v]=b.textContent.split(': '); if(v) setting(b,name,v); if(name==='Install app') b.dataset.install=''; }); }
 function retry(){ if(mode==='play'){ if(sim.moved&&!watching) attempts++; load(wall); } }
 /* Show me how: the bot that proved this wall can be climbed climbs it again, with a caption for every
    move, then the wall is handed back. Pause 1.2 is the pace makeWall tested it at. */
 /* Hints: hold names, controller prompts, the WASD and "Stuck?" reminders, and beta shouted by the crowd.
    Captions in Show me how always stay, since you asked for those. */
 let hints=true,toast=0; try{ hints=localStorage.getItem('hints')!=='off'; }catch{}
-function setHints(on){ hints=on; const b=document.querySelector('[data-do=hints]'); b.textContent='Hints: '+(on?'on':'off'); b.setAttribute('aria-pressed',on); if(!on&&!watching) spot=null; try{ localStorage.setItem('hints',on?'on':'off'); }catch{} }
+function setHints(on){ hints=on; const b=document.querySelector('[data-do=hints]'); setting(b,'Hints',on?'on':'off'); b.setAttribute('aria-pressed',on); if(!on&&!watching) spot=null; try{ localStorage.setItem('hints',on?'on':'off'); }catch{} }
 /* The special move, if any, that limb i makes by going to hold k from this stance */
 function moveKind(lv,at,i,k){
   if(i>3) return 'jump';
@@ -1867,7 +1883,7 @@ function help(on){
 }
 const helpStep=d=>{ const n=helpTabs.length,i=(helpTabs.findIndex(b=>b.textContent===helpTab)+d+n)%n; helpTabs[i].focus(); showTab(helpTabs[i].textContent); };
 for(const [t,f] of [['Learn',()=>help(true)],['Drills',openDrills],['Settings',()=>openSettings()],['Hide menu',()=>showMenu(false)]]){ const b=document.createElement('button'); b.textContent=t; b.onclick=()=>{ wake(); b.blur(); f(); }; $('more').append(b); }
-menu.forEach(b=>b.onclick=()=>{ wake(); if(b.dataset.do==='learn') return help(true); if(b.dataset.do==='hints') return setHints(!hints); if(b.dataset.do==='music') return setMusic(!tuneOn); if(b.dataset.do==='style') return flipStyle(); if(b.dataset.do==='graphics') return nextGraphics(); if(b.dataset.do==='full'){ setFull(!full); return goFull(); } if(b.dataset.do==='grade') return openGrades(); if(b.dataset.do==='drill') return openDrills(); pause(false); if(b.dataset.do==='skip') skip(); if(b.dataset.do==='retry') cut(retry); if(b.dataset.do==='watch') cut(watch); if(b.dataset.do==='quit') goHome(); });
+menu.forEach(b=>b.onclick=()=>{ wake(); if(b.dataset.do==='learn') return help(true); if(b.dataset.do==='hints') return setHints(!hints); if(b.dataset.do==='music') return setMusic(!tuneOn); if(b.dataset.do==='style') return flipStyle(); if(b.dataset.do==='res') return nextRes(); if(b.dataset.do==='graphics') return nextGraphics(); if(b.dataset.do==='full'){ setFull(!full); return goFull(); } if(b.dataset.do==='grade') return openGrades(); if(b.dataset.do==='drill') return openDrills(); pause(false); if(b.dataset.do==='skip') skip(); if(b.dataset.do==='retry') cut(retry); if(b.dataset.do==='watch') cut(watch); if(b.dataset.do==='quit') goHome(); });
 const menuMove=d=>{ const all=menu.filter(b=>!b.hidden); all[(all.indexOf(inMenu())+d+all.length)%all.length].focus(); };
 const ARROWS={arrowup:'w',arrowleft:'a',arrowdown:'s',arrowright:'d'};
 addEventListener('keydown',e=>{
@@ -1910,7 +1926,7 @@ function pick(p,bd=44){ let b=-1; sim.limbs.forEach(l=>{ const d=Math.hypot(l.x-
    With touch, one finger can hold the hips while another moves a limb. */
 let hipAt=null,dragAt=null;      // the last touch of each, for when the picture moves under a finger that does not
 let hip=null, touch=matchMedia('(pointer:coarse)').matches;      // hip: where they should go, and the pointer (id) holding them
-const reach=n=>touch?Math.max(n,30*(cv.width/viewW)/scale/close.z):n;            // a fingertip needs about the same room on any screen
+const reach=n=>touch?Math.max(n,30*unit()):n;            // a fingertip needs about the same room on any screen
 const offBody=p=>{ const [h,c]=[0,1].map(n=>rise(doll.P[n].x,doll.P[n].y,depthOf(n),true)),X=c.x-h.x,Y=c.y-h.y,t=clamp(((p.x-h.x)*X+(p.y-h.y)*Y)/(X*X+Y*Y||1),0,.8); return Math.hypot(p.x-h.x-X*t,p.y-h.y-Y*t); };
 function aim(p){ // what a press here takes hold of: a limb, the hips, or -1
   const i=pick(p,reach(44)),d=i<0?1e9:Math.hypot(sim.limbs[i].x-p.x,sim.limbs[i].y-p.y),q=offBody(p); return i>=0&&(d<22||d<q+8)?i:q<reach(26)?'hips':i;
@@ -2011,7 +2027,7 @@ function pill(t,x,y,size,bg,fg){ g.font=`400 ${size}px Chunky,"Arial Black",Aria
    and how much it will take out of your arms (one to three bars) */
 let signs={w:null};
 function drawDrill(){ // the drill and its count, under the corner icons
-  if(!drill||!counter||mode!=='play') return; const D=DRILLS[drill],f=Math.max(1,.72/(scale*viewW/cv.width)),F='px Chunky,"Arial Black",Arial,sans-serif',B='bold 15px "Helvetica Neue",Helvetica,Arial,sans-serif',room=cv.width/scale/f-32;
+  if(!drill||!counter||mode!=='play') return; const D=DRILLS[drill],f=signSize(),F='px Chunky,"Arial Black",Arial,sans-serif',B='bold 15px "Helvetica Neue",Helvetica,Arial,sans-serif',room=cv.width/scale/f-32;
   const n=D.goal?`${counter.good} of ${D.goal}`:counter.n?`${counter.good} of ${counter.n}`:'',tip=counter.n<3&&!watching&&sim.state==='climb'; g.save(); g.translate(-ox/scale+16*f,-oy/scale+60*f); g.scale(f,f); g.textBaseline='middle'; g.textAlign='left'; g.font='18'+F; const a=g.measureText(D.name).width,w=a+(n?g.measureText(n).width+16:0)+26;
   g.fillStyle='rgba(24,20,17,.82)'; g.fillRect(0,0,w,34); g.fillStyle='#f3e9dc'; g.fillText(D.name,13,18); g.fillStyle=counter.passed?'#5fd0c6':'#eeb35f'; g.fillText(n,a+29,18);
   if(tip){ g.font=B; const L=['']; for(const q of D.tip.split(' ')){ const t=(L[L.length-1]+' '+q).trim(); if(g.measureText(t).width>Math.min(330,room-26)) L.push(q); else L[L.length-1]=t; } const W1=Math.max(...L.map(t=>g.measureText(t).width))+26; g.fillStyle='rgba(24,20,17,.72)'; g.fillRect(0,34,W1,L.length*20+12); g.fillStyle='#f3e9dc'; L.forEach((t,i)=>g.fillText(t,13,51+i*20)); }
@@ -2020,7 +2036,7 @@ function drawDrill(){ // the drill and its count, under the corner icons
 function drawSigns(size=0){
   if(mode!=='play'||wall.v===undefined||panel&&!size) return;
   if(signs.w!==wall){ const p=1-(wall.left??1); signs={w:wall,arms:1+(p>.35)+(p>.65),hold:/foothold|feet/.test(wall.why)?'f':/balance|bunched|crossing|off the mat/.test(wall.why)?'b':Object.keys(CALLED).find(k=>wall.why.includes(CALLED[k])),slab:wall.steep<0,deg:Math.round(wall.steep*50)}; }
-  const f=size||Math.max(1,.72/(scale*viewW/cv.width)),ink='#f3e9dc',amber='#eeb35f',dim='rgba(243,233,220,.24)',F='px Chunky,"Arial Black",Arial,sans-serif';
+  const f=size||signSize(),ink='#f3e9dc',amber='#eeb35f',dim='rgba(243,233,220,.24)',F='px Chunky,"Arial Black",Arial,sans-serif';
   g.save(); g.translate(-ox/scale+16*f,-oy/scale+16*f); g.scale(f,f); g.font='20'+F; g.textBaseline='middle'; g.textAlign='left'; const name=CLUB.grades[grade].name,a=g.measureText(name).width+(size?26:42); g.font='14'+F; const b=g.measureText(Math.abs(signs.deg)+'°'+(wall.fold?' / 00°':'')).width+(signs.slab?54:50),w=a+b+(signs.hold?46:0)+44;
   g.fillStyle='rgba(24,20,17,.72)'; g.fillRect(0,0,w,38); g.fillStyle=amber; g.fillRect(0,0,a,38); g.fillStyle='#1d1712'; g.font='20'+F; g.fillText(name,13,20); if(!size){ g.beginPath(); g.moveTo(a-24,16); g.lineTo(a-11,16); g.lineTo(a-17.5,24); g.fill();      // the little arrow: this opens
     const u=f*scale*viewW/cv.width,H=Math.max(38*u,40),q=[16*u+safe.l,16*u-(H-38*u)/2+safe.t,Math.max(a*u,44),H].map(v=>Math.round(v)),t=name+q; if(t!==tagAt){ tagAt=t; const b=$('tag'); ['left','top','width','height'].forEach((p,i)=>b.style[p]=q[i]+'px'); b.setAttribute('aria-label',name+', change grade'); $('ask').parentNode.style.top=q[1]+q[3]+10+'px'; } }
@@ -2070,7 +2086,7 @@ function drawFilm(){
   const x0=-ox/scale,y0=-oy/scale,w=cv.width/scale,h=cv.height/scale,b=Math.min(46,h*.06)*film; g.fillStyle='#120d0a'; g.fillRect(x0,y0,w,b); g.fillRect(x0,y0+h-b,w,b);
 }
 function drawJump(){
-  const flying=mode==='play'&&sim.state==='climb'&&sim.air&&!sim.air.push,k=touch?clamp(cv.width/viewW/scale/close.z,.8,1.3):1,edge=[0,viewW].map(v=>((v-close.x)/close.z*cv.width/viewW-ox)/scale);      // edge: the left and right of the screen
+  const flying=mode==='play'&&sim.state==='climb'&&sim.air&&!sim.air.push,k=touch?clamp(unit(),.8,1.3):1,edge=[0,viewW].map(v=>((v-close.x)/close.z-base.x)/base.k);      // edge: the left and right of the screen
  
   if(flying&&hints&&jumps<3&&!watching) onScreen(()=>pill(pad.using?'Aim with the right stick, A to grab':touch?'Tap a hold!':'Click a hold!',640,Math.max(-oy/scale,0)+104,30*(touch?1.3:1),'#eeb35f','#1d1712'));
   if(!sim.coil||mode!=='play'){ wound=0; return; } const j=sim.shot(),b=sim.b,pw=j?Math.min(1,j.v/KICK):0,c=HEAT[Math.min(7,pw*8|0)]; wound+=(pw-wound)*.3;
@@ -2081,7 +2097,7 @@ function drawJump(){
   const o=project(b.x,b.y),left=sim.coil.x<=0,W1=58,x=clamp(left?o.x-128*k:o.x+76*k,edge[0]+14,edge[1]-14-W1*k),full=pw>.9?Math.sin(sim.t*50)*1.6:0; g.save(); g.translate(x+full,o.y+34); g.scale(k,k); g.transform(1,0,-.16,1,0,0);      // slanted blocks, wider toward the top; it trembles near full
   for(let n=0;n<8;n++){ const w=26+n*4,y=-n*15,on=clamp(wound*8-n+.15,0,1); g.fillStyle='rgba(24,20,17,.86)'; g.fillRect(-3,y-15,w+6,15); g.fillStyle='rgba(243,233,220,.16)'; g.fillRect(0,y-12,w,10); if(on){ g.fillStyle=HEAT[n]; g.fillRect(0,y-12,w*on,10); g.fillStyle='rgba(255,255,255,.3)'; g.fillRect(0,y-12,w*on,3); } }
   g.fillStyle='rgba(24,20,17,.86)'; g.fillRect(-3,0,32,3); g.restore();
-  if(hints&&jumps<3&&!watching) pill(j?'Let go to jump':touch?'Slide your thumb back':'Pull back, like a slingshot',o.x,o.y+(touch?92:84),touch?clamp(14*cv.width/viewW/scale/close.z,14,40):19,'rgba(24,20,17,.86)','#f3e9dc');
+  if(hints&&jumps<3&&!watching) pill(j?'Let go to jump':touch?'Slide your thumb back':'Pull back, like a slingshot',o.x,o.y+(touch?92:84),touch?clamp(14*unit(),14,40):19,'rgba(24,20,17,.86)','#f3e9dc');
 }
 let padNear=null;                                     // last hold the limb was over, and for how long since
 let padFrom=null;                                     // the hold just left: no assist back onto it
@@ -2349,7 +2365,7 @@ function paintVolume(c,h,col,on){ // flat painted faces meeting at a peak, each 
    down it on a slab. DEEP: how far each kind sticks out. inRoom: false for the little pictures in the menus, which are seen straight on. */
 const DEEP={j:20,c:11,s:19,r:17,l:17,f:10,w:0,v:0}, rocks=new Map(); let inRoom=false;
 function rock(h,col,bx,by,D,ls,lc,toy){
-  const R=clamp(scale*1.25,1,3),id=[h.t,h.x|0,h.y|0,h.a||0,h.z||1,h.k||0,col,R,bx.toFixed(1),by.toFixed(1),ls.toFixed(2),toy].join(); let o=rocks.get(id); if(o) return o; if(rocks.size>170) rocks.clear();
+  const R=clamp(scale*1.25,1,small()?2.2:3),id=[h.t,h.x|0,h.y|0,h.a||0,h.z||1,h.k||0,col,R,bx.toFixed(1),by.toFixed(1),ls.toFixed(2),toy].join(); let o=rocks.get(id); if(o) return o; if(rocks.size>170) rocks.clear();
   const [a,b]=sizeOf(h),z0=h.z||1,K=h.k||0,cs=Math.cos(h.a||0),sn=Math.sin(h.a||0),seed=Math.abs(h.x*7+h.y*3)%97,p=({j:2.7,c:3.6,s:2.05,f:2.2})[h.t]||2.3,round=({j:2.7,c:3,s:1.9,f:2})[h.t]||2.1,side=h.t==='r'?1:-1,C=rgbOf(col),rough=toy?.55:1;
   const m=Math.max(a,b)*1.24+3,N=Math.ceil(m*2*R)+2,H=new Float32Array(N*N),O=new Float32Array(N*N);
   for(let y=0,i=0;y<N;y++) for(let x=0;x<N;x++,i++){ const X=x/R-m,Y=y/R-m,u=X*cs+Y*sn,v=-X*sn+Y*cs,U=u/a,V=v/b,lump=1+.2*(noise2(U*1.3+seed+9,V*1.3+seed)-.5),d=(Math.abs(U)**p+Math.abs(V)**p)**(1/p)*.93/lump; if(d>=1){ H[i]=-Math.min(9,(d-1)*60); O[i]=.42; continue; }      // carries on down below the wood, so the edge is smooth
@@ -2361,8 +2377,10 @@ function rock(h,col,bx,by,D,ls,lc,toy){
   const mw=m+Math.abs(bx)+2,mh=m+Math.abs(by)+2,w=Math.ceil(mw*2*R),g2=Math.ceil(mh*2*R); o=document.createElement('canvas'); o.width=w; o.height=g2; const k=o.getContext('2d'),im=k.createImageData(w,g2),T=D+4*z0,far=hyp(bx,by),n=Math.max(1,Math.ceil(far*R*T/D/1.3));
   const up=.76*lc+.5*ls,face=Math.max(.3,.62*lc-.42*ls),GX=new Float32Array(N*N),GY=new Float32Array(N*N),of=(G,x,y)=>{ const X=x|0,Y=y|0,f=x-X,e=y-Y,i=Y*N+X,A=G[i],B=G[i+1],E=G[i+N]; return A+(B-A)*f+(E-A+(G[i+N+1]-E-B+A)*f)*e; },at=(x,y)=>x<1||y<1||x>=N-2||y>=N-2?-9:of(H,x,y);
   for(let y=1;y<N-1;y++) for(let x=1,i=y*N+1;x<N-1;x++,i++){ GX[i]=(Math.max(0,H[i-1])-Math.max(0,H[i+1]))*R/2; GY[i]=(Math.max(0,H[i-N])-Math.max(0,H[i+N]))*R/2; }      // the slope everywhere, blended between spots like the height
+  const C8=(N>>3)+1,top=new Float32Array(C8*C8).fill(-9),near=new Float32Array(C8*C8).fill(-9); if(far>=.4){ for(let y=0,i=0;y<N;y++) for(let x=0;x<N;x++,i++){ const c=(y>>3)*C8+(x>>3); if(H[i]>top[c]) top[c]=H[i]; }
+    for(let y=0;y<C8;y++) for(let x=0;x<C8;x++) for(let v=Math.max(0,y-1);v<Math.min(C8,y+2);v++) for(let u=Math.max(0,x-1);u<Math.min(C8,x+2);u++) near[y*C8+x]=Math.max(near[y*C8+x],top[v*C8+u]); }      // near: the highest the rock gets in and around each 8 by 8 patch, so that empty air is crossed five steps at a time
   for(let y=0;y<g2;y++) for(let x=0;x<w;x++){ const X=(x/R-mw+m)*R,Y=(y/R-mh+m)*R; let px=X,py=Y,hit=far<.4&&at(X,Y)>=0;
-    if(far>=.4) for(let i=0,was=T;i<=n;i++){ const z=T*(1-i/n),f=(1-z/D)*R; if(at(X-bx*f,Y-by*f)>=z){ let lo=z,hi=was; for(let q=0;q<5;q++){ const M=(lo+hi)/2,f=(1-M/D)*R; if(at(X-bx*f,Y-by*f)>=M) lo=M; else hi=M; } const f=(1-lo/D)*R; px=X-bx*f; py=Y-by*f; hit=true; break; } was=z; }      // step down the line of sight until it meets the rock, then close in
+    if(far>=.4) for(let i=0,was=T;i<=n;i++){ const z=T*(1-i/n),f=(1-z/D)*R,U=X-bx*f,V=Y-by*f; if(U>=0&&V>=0&&U<N&&V<N&&near[(V>>3)*C8+(U>>3)]<Math.max(0,T*(1-(i+4)/n))){ i+=4; was=T*(1-i/n); continue; } if(at(U,V)>=z){ let lo=z,hi=was; for(let q=0;q<5;q++){ const M=(lo+hi)/2,f=(1-M/D)*R; if(at(X-bx*f,Y-by*f)>=M) lo=M; else hi=M; } const f=(1-lo/D)*R; px=X-bx*f; py=Y-by*f; hit=true; break; } was=z; }      // step down the line of sight until it meets the rock, then close in
     if(!hit) continue; const dx=of(GX,px,py),dy=of(GY,px,py),l=1/Math.sqrt(dx*dx+dy*dy+1),ao=of(O,px,py),lit=Math.max(0,(-.4*dx-up*dy+face)*l)*(.35+.65*ao),sp=toy?0:Math.max(0,(-.22*dx-.42*dy+.88)*l)**24*.16,L=(.33+.1*(dy*l)*ls+.1*l+.82*lit)*ao,q=(y*w+x)*4; for(let j=0;j<3;j++) im.data[q+j]=C[j]*L+255*Math.max(0,L-1)*.35+255*sp*ao+6; im.data[q+3]=255; }
   for(let y=1;y<g2-1;y++) for(let x=1,q=(y*w+1)*4+3,A=im.data;x<w-1;x++,q+=4) if(A[q]===255){ const gone=!A[q-4]+!A[q+4]+!A[q-w*4]+!A[q+w*4]; if(gone) A[q]=gone>1?110:185; }      // soften the outline
   let hi=0,lo=0; for(let y=0;y<g2;y++) for(let x=0,q=y*w*4+3;x<w;x+=2,q+=8) if(im.data[q]){ lo=y; hi=hi||y; break; } o.top=hi/R-mh; o.foot=lo/R-mh;      // where the rock really starts and ends, for the tape
@@ -2416,7 +2434,7 @@ function foldEdge(c,x0,x1,y0){ // one sharp corner between two flat faces: each 
   const y=wall.fold.y,w=x1-x0,turn=Math.min(1,Math.abs(wall.fold.steep-wall.steep)/.7); if(wall.fold.steep>wall.steep){ c.fillStyle=`rgba(34,20,10,${.12+.2*turn})`; c.fillRect(x0,y0,w,y-y0); c.fillStyle='rgba(18,10,4,.75)'; c.fillRect(x0,y-.8,w,1.6); }      // kicks out: the upper face turns from the lamp, and they meet in an inside corner
   else { c.fillStyle=`rgba(34,20,10,${.1+.14*turn})`; c.fillRect(x0,y,w,745-y); c.fillStyle='rgba(255,242,214,.7)'; c.fillRect(x0,y-1.6,w,1.6); }      // eases off: the lip is an outside corner, and its edge catches the light
 }
-function paintWall(){
+function paintWall(){ inWall(()=>{
   lean=leanOf(wall); fold=foldOf(wall); inRoom=true;            // the holds are seen and lit to match
   const lean0=wall.fold?(wall.steep+wall.fold.steep)/2:wall.steep; fall=1+.8*Math.max(0,lean0)-.9*Math.max(0,-lean0);
   const [L,R]=sideRoom(wall),slab=wall.steep<0; let big=wallCv; if(L||R){ big=document.createElement('canvas'); big.width=wallCv.width+L+R; big.height=wallCv.height; }
@@ -2455,14 +2473,14 @@ function paintWall(){
   q=c.createLinearGradient(0,690,0,745); q.addColorStop(0,'rgba(0,0,0,0)'); q.addColorStop(1,'rgba(0,0,0,.35)'); c.fillStyle=q; c.fillRect(x0,690,x1-x0,55);
 q=c.createLinearGradient(0,y0,0,y0+16); q.addColorStop(0,'rgba(214,200,174,.8)'); q.addColorStop(.3,'rgba(120,78,40,.7)'); q.addColorStop(1,'rgba(0,0,0,0)'); if(s>.02&&headCv.hidden){ c.fillStyle=q; c.fillRect(x0,y0,x1-x0,16); }      // top lip of the wall
   if(slab){ // the top of a slab is in full view: a planed board along it, with its shadow underneath
-    const u=Math.max(1,1.6*cv.width/viewW/scale),w=x1-x0; c.fillStyle='#b98a55'; c.fillRect(x0,y0,w,8*u); c.fillStyle='#ecd3a4'; c.fillRect(x0,y0,w,2.5*u); c.fillStyle='rgba(60,34,14,.75)'; c.fillRect(x0,y0+8*u,w,1.4*u);
+    const u=Math.max(1,1.6*dots/scale),w=x1-x0; c.fillStyle='#b98a55'; c.fillRect(x0,y0,w,8*u); c.fillStyle='#ecd3a4'; c.fillRect(x0,y0,w,2.5*u); c.fillStyle='rgba(60,34,14,.75)'; c.fillRect(x0,y0+8*u,w,1.4*u);
     q=c.createLinearGradient(0,y0+9*u,0,y0+22*u); q.addColorStop(0,'rgba(20,12,6,.45)'); q.addColorStop(1,'rgba(20,12,6,0)'); c.fillStyle=q; c.fillRect(x0,y0+9*u,w,13*u); }
   if(big!==wallCv){ const k=wallCv.getContext('2d'); k.setTransform(1,0,0,1,0,0); k.drawImage(big,-L,0); }
-  const d=cv.width/viewW; for(const [e,w,from,left] of [[$('sideL'),L,0,-L],[$('sideR'),R,L+wallCv.width-SEAM,wallCv.width-SEAM]]){
+  const d=dots; for(const [e,w,from,left] of [[$('sideL'),L,0,-L],[$('sideR'),R,L+wallCv.width-SEAM,wallCv.width-SEAM]]){
     e.hidden=!w; if(!w){ e.width=e.height=1; continue; } e.width=w+SEAM; e.height=big.height; { const k=e.getContext('2d'); k.drawImage(big,-from,0); k.clearRect(from?1:w,0,SEAM-1,3); }      /* nothing under the wall's own soft top edge, or it would show double */ e.style.left=left/d+'px'; e.style.width=(w+SEAM)/d+'px'; e.style.transformOrigin=-left/d+'px 0'; }
   if(big!==wallCv) big.width=big.height=1;             // hand the memory back at once
   inRoom=false;
-}
+}); }
 
 /* Dry surfaces: small tiles of grit, felt and canvas weave, laid over flat colour so nothing looks shiny */
 function tile(n,paint){ const c=document.createElement('canvas'); c.width=c.height=n; paint(c.getContext('2d'),rng(n*7+5),n); return c; }
@@ -2488,14 +2506,14 @@ let flat=false;
    it; the further a part hangs off the wall, the further its shadow slides away and blurs. */
 const shFar=document.createElement('canvas'), SHADE='#1d0f05';
 function softShadow(paint,dx,dy,a,soft=1){
-  /* The outline is drawn at half size in a patch around the climber, then blurred properly: canvas shadows are a
+  /* The outline is drawn at half size or less (F) in a patch around the climber, then blurred properly: canvas shadows are a
      true Gaussian in every browser. The outline itself is parked out of sight so that only its blur lands. */
-  const out=g,k=shCv.getContext('2d'),Z=scale/2,P=doll.P,far=party||sim.state==='fall',xs=P.map(p=>p.x),ys=P.map(p=>p.y),c=P[0]; const X0=far?c.x-280:Math.min(...xs)-50,Y0=far?c.y-280:Math.min(...ys)-50,X1=far?c.x+280:Math.max(...xs)+110,Y1=far?c.y+280:Math.max(...ys)+120;
-  const qx=Math.floor(X0*Z+ox/2),qy=Math.floor(Y0*Z+oy/2),w=Math.ceil((X1-X0)*Z/2)*2,h=Math.ceil((Y1-Y0)*Z/2)*2; if(shCv.width<w||shCv.height<h){ for(const [t,m] of [[shCv,1],[shFar,2]]){ t.width=Math.ceil(Math.max(w,shCv.width)/m)+2; t.height=Math.ceil(Math.max(h,shCv.height)/m)+2; } }
-  k.setTransform(1,0,0,1,0,0); k.clearRect(0,0,w+2,h+2); k.setTransform(Z,0,0,Z,ox/2-qx,oy/2-qy); g=k; paint(); g=out;
+  const out=g,k=shCv.getContext('2d'),F=Math.max(2,scale/.75),Z=scale/F,P=doll.P,far=party||sim.state==='fall',xs=P.map(p=>p.x),ys=P.map(p=>p.y),c=P[0]; const X0=far?c.x-280:Math.min(...xs)-50,Y0=far?c.y-280:Math.min(...ys)-50,X1=far?c.x+280:Math.max(...xs)+110,Y1=far?c.y+280:Math.max(...ys)+120;
+  const qx=Math.floor(X0*Z+ox/F),qy=Math.floor(Y0*Z+oy/F),w=Math.ceil((X1-X0)*Z/2)*2,h=Math.ceil((Y1-Y0)*Z/2)*2; if(shCv.width<w||shCv.height<h){ for(const [t,m] of [[shCv,1],[shFar,2]]){ t.width=Math.ceil(Math.max(w,shCv.width)/m)+2; t.height=Math.ceil(Math.max(h,shCv.height)/m)+2; } }
+  k.setTransform(1,0,0,1,0,0); k.clearRect(0,0,w+2,h+2); k.setTransform(Z,0,0,Z,ox/F-qx,oy/F-qy); g=k; paint(); g=out;
   const f=shFar.getContext('2d'),z=Z/2; f.clearRect(0,0,w/2+2,h/2+2);                 // a blur holds no fine detail, so both are made at half the size again
-  for(const [al,bl,o] of GRAPHICS[gfx].fine?[[a,26*soft,1],[a*.75,7*soft,0]]:[[a,18*soft,.8]]){ f.save(); f.shadowColor=SHADE; f.globalAlpha=al; f.shadowBlur=bl*z; f.shadowOffsetX=w*2+dx*o*z; f.shadowOffsetY=dy*o*z; f.drawImage(shCv,0,0,w,h,-w*2,0,w/2,h/2); f.restore(); }
-  g.save(); g.setTransform(1,0,0,1,0,0); g.imageSmoothingEnabled=true; g.imageSmoothingQuality='high'; g.drawImage(shFar,0,0,w/2,h/2,qx*2,qy*2,w*2,h*2); g.restore();
+  for(const [al,bl,o] of GRAPHICS[gfx].near?[[a,26*soft,1],[a*.75,7*soft,0]]:[[a,18*soft,.8]]){ f.save(); f.shadowColor=SHADE; f.globalAlpha=al; f.shadowBlur=bl*z; f.shadowOffsetX=w*2+dx*o*z; f.shadowOffsetY=dy*o*z; f.drawImage(shCv,0,0,w,h,-w*2,0,w/2,h/2); f.restore(); }
+  g.save(); g.setTransform(1,0,0,1,0,0); g.imageSmoothingEnabled=true; g.imageSmoothingQuality='high'; g.drawImage(shFar,0,0,w/2,h/2,qx*F,qy*F,w*F,h*F); g.restore();
 }
 /* Light on the climber. A lamp hangs from the ceiling, up to the left and out in the room. Each limb is a round bar with a real direction, also toward and
    away from the eye, so its bright side moves as it turns, and changes as he climbs nearer the lamp. A wall that leans over him keeps the light off, most
@@ -2603,7 +2621,7 @@ function woolHead(shadow,front){ const C=c=>shadow?SHADE:c;
 /* ============ REALISTIC STYLE ============ the same poses, drawn as a person under gym lights */
 let style='doll'; try{ if(localStorage.getItem('style')==='real') style='real'; }catch{}
 const LOOKS={doll:'Cloth doll',real:'Realistic'};
-function setStyle(s){ style=s; matCv=null; $('grit').hidden=s==='real'||gfx==='low'; document.querySelectorAll('[data-style]').forEach(b=>b.textContent='Style: '+LOOKS[s]); try{ localStorage.setItem('style',s); }catch{} if(sim) paintWall(); if(helpOn) showTab(helpTab); }
+function setStyle(s){ style=s; matCv=null; $('grit').hidden=s==='real'||gfx==='low'; document.querySelectorAll('[data-style]').forEach(b=>setting(b,'Style',LOOKS[s])); try{ localStorage.setItem('style',s); }catch{} if(sim) paintWall(); if(helpOn) showTab(helpTab); }
 const flipStyle=()=>setStyle(style==='doll'?'real':'doll');
 const NOISE=(()=>{ const r=rng(4242),t=new Float32Array(65536); for(let i=0;i<65536;i++) t[i]=r(); return t; })();
 function noise2(x,y){ const X=Math.floor(x),Y=Math.floor(y); let u=x-X,v=y-Y; u=u*u*(3-2*u); v=v*v*(3-2*v); const a=(Y&255)<<8,b=(Y+1&255)<<8,c=X&255,d=X+1&255,p=NOISE[a|c],q=NOISE[b|c]; return p+(NOISE[a|d]-p)*u+(q+(NOISE[b|d]-q)*u-p-(NOISE[a|d]-p)*u)*v; }
@@ -2634,7 +2652,7 @@ function limb(a,b,prof,c,dark,tex,S,detail){
 }
 // things that never change shape are painted once, sharp enough for this screen, then reused
 const sprites=new Map(); function sprite(key,w,h,cx,cy,paint){
-  const R=Math.min(6,Math.ceil(scale*2.6)/2),id=key+R; let s=sprites.get(id); if(!s){ if(sprites.size>60) sprites.clear(); s=document.createElement('canvas'); s.width=w*R; s.height=h*R; const keep=g,f=flat; g=s.getContext('2d'); flat=false; g.scale(R,R); g.translate(cx,cy); paint(); g=keep; flat=f; sprites.set(id,s); }
+  const R=Math.min(6,Math.ceil(scale*1.3)),id=key+R; let s=sprites.get(id); if(!s){ if(sprites.size>60) sprites.clear(); s=document.createElement('canvas'); s.width=w*R; s.height=h*R; const keep=g,f=flat; g=s.getContext('2d'); flat=false; g.scale(R,R); g.translate(cx,cy); paint(); g=keep; flat=f; sprites.set(id,s); }
   g.drawImage(s,-cx,-cy,w,h);
 }
 function strands(n,seed,col,from,to,wid=.5){ const r=rng(seed); g.lineCap='round'; for(let i=0;i<n;i++){ const t=r()*6.283,[x,y]=from(t,r),[X,Y]=to(t,r),v=r(); g.strokeStyle=v<.45?`rgba(0,0,0,${.12+r()*.3})`:tone(col,.04+r()*.3,CLOTH_DARK).replace('rgb','rgba').replace(')',`,${.25+r()*.45})`); g.lineWidth=wid*(.6+r()*.8); g.beginPath(); g.moveTo(x,y); g.quadraticCurveTo((x+X)/2+(r()-.5)*2.4,(y+Y)/2-1.2,X,Y); g.stroke(); } }
@@ -2801,7 +2819,7 @@ function realPly(c,rnd,x0,x1,y0){
   for(const x of [300,980]){ const q=c.createRadialGradient(x,190,20,x,250,460); q.addColorStop(0,'rgba(255,244,222,.24)'); q.addColorStop(1,'rgba(255,244,222,0)'); c.fillStyle=q; c.fillRect(x0,y0,wide,745-y0); }       // two gym lamps
 }
 function realMat(){ // heavy vinyl: fine leather grain, a soft sheen, piped seams
-  matCv=document.createElement('canvas'); const Z=Math.min(3,Math.max(2,scale)); matCv.width=640*Z; matCv.height=60*Z; const k=matCv.getContext('2d'),w=matCv.width,n=matCv.height,im=k.createImageData(w,n);
+  matCv=document.createElement('canvas'); const Z=3; matCv.width=640*Z; matCv.height=60*Z; const k=matCv.getContext('2d'),w=matCv.width,n=matCv.height,im=k.createImageData(w,n);
   for(let y=0,q=0;y<n;y++) for(let x=0;x<w;x++,q+=4){ const X=x/Z,Y=y/Z,s=1.1*(noise2(X*1.4,Y*1.8)-noise2(X*1.4+.5,Y*1.8+.6)),e=Math.min(X%320,320-X%320),L=.72+s*.34+(noise2(X*.03,Y*.05)-.5)*.2+.5*Math.exp(-(((Y-9)/8)**2))-.5*Math.exp(-e*.35)-Y*.004; im.data[q]=40*L+4; im.data[q+1]=62*L+5; im.data[q+2]=98*L+8; im.data[q+3]=255; }
   k.putImageData(im,0,0); k.scale(Z,Z); const r=rng(88); for(let i=0;i<16;i++) smudge(k,r()*640,8+r()*50,24+r()*40,6+r()*9,.03+r()*.05,r); for(const x of [0,320]){ k.fillStyle='#0a0e16'; k.fillRect(x-.8,2,1.8,60); k.fillStyle='rgba(190,206,236,.22)'; k.fillRect(x+1.4,2,.8,60); } k.fillStyle='rgba(200,214,240,.2)'; k.fillRect(0,0,640,1.4); k.fillStyle='rgba(4,8,16,.4)'; k.fillRect(0,5.4,640,1);
 }
@@ -2815,7 +2833,7 @@ function drawParts(){ parts.forEach(p=>{ g.fillStyle=`rgba(246,243,238,${p.life*
 let matCv=null;
 function paintMat(){
   if(style==='real') return realMat();
-  matCv=document.createElement('canvas'); matCv.width=1280; matCv.height=120; const k=matCv.getContext('2d'),rnd=rng(88); k.scale(2,2); k.fillStyle='#2f4a72'; k.fillRect(0,0,640,60); k.globalAlpha=.5; k.fillStyle=k.createPattern(WEAVE,'repeat'); k.fillRect(0,0,640,60); k.globalAlpha=1;
+  matCv=document.createElement('canvas'); matCv.width=1920; matCv.height=180; const k=matCv.getContext('2d'),rnd=rng(88); k.scale(3,3); k.fillStyle='#2f4a72'; k.fillRect(0,0,640,60); k.globalAlpha=.5; k.fillStyle=k.createPattern(WEAVE,'repeat'); k.fillRect(0,0,640,60); k.globalAlpha=1;
   for(let i=0;i<26;i++) smudge(k,rnd()*640,rnd()*60,22+rnd()*34,7+rnd()*10,.035+rnd()*.05,rnd); for(let i=0;i<60;i++){ const x=rnd()*640,y=rnd()*60; k.strokeStyle=rnd()<.5?`rgba(216,208,192,${rnd()*.2})`:`rgba(14,12,10,${rnd()*.4})`; k.lineWidth=.6+rnd(); k.beginPath(); k.moveTo(x,y); k.lineTo(x+(rnd()-.5)*46,y+(rnd()-.5)*8); k.stroke(); }
   for(const x of [0,320]){ k.fillStyle='rgba(16,14,12,.6)'; k.fillRect(x,4,2,60); k.setLineDash([5,4]); k.strokeStyle='rgba(204,192,168,.4)'; k.lineWidth=1.2; for(const o of [-5,7]){ k.beginPath(); k.moveTo(x+o+(x+o<0?640:0),6); k.lineTo(x+o+(x+o<0?640:0),60); k.stroke(); } k.setLineDash([]); }
   k.fillStyle='rgba(206,196,176,.2)'; k.fillRect(0,0,640,3); k.setLineDash([5,4]); k.strokeStyle='rgba(204,192,168,.45)'; k.beginPath(); k.moveTo(0,8); k.lineTo(640,8); k.stroke();
@@ -2831,7 +2849,8 @@ let stickAt=''; function moveStick(){ // the knob goes where the thumb is, as fa
 }
 function draw(){
   moveStick();
-  g=gw; g.setTransform(1,0,0,1,0,0); g.drawImage(wallCv,0,0); g.setTransform(scale,0,0,scale,ox,oy);
+  const falling=sim.state==='fall', down=falling||!!(party&&party.air);
+  inWall(()=>{ g=gw; g.setTransform(1,0,0,1,0,0); g.drawImage(wallCv,0,0); g.setTransform(scale,0,0,scale,ox,oy);
   const l=sim.drag>=0?sim.limbs[sim.drag]:null;
   if(l&&l.mode==='drag'&&mode==='play'){ // reachable holds lift out of the wall; brighter means a better grip from here
     const r=root(sim.b,l.i),n=sim.nearHold(l),hand=isHand(l.i); sim.holds.forEach((h0,k)=>{ const h=sim.at(l,k); if(Math.hypot(h.x-r.x,h.y-r.y)>sim.len(l.i)||(hand&&footOnly(h.t))||!hand&&!sim.fits(l,h)) return;
@@ -2840,7 +2859,6 @@ function draw(){
   } else if(mode==='play'&&sim.state==='climb'){
     const i=aim(mouse); sim.limbs.forEach(m=>{ const intro=!sim.moved&&lvl===0&&isHand(m.i)?.35+.35*Math.sin(sim.t*3.5):0,a=m.i===i||m.i===sim.drag?.9:intro; if(a>0){ g.beginPath(); g.arc(m.x,m.y,16,0,7); g.lineWidth=2; g.strokeStyle=`rgba(255,255,255,${a})`; g.stroke(); } });
   }
-  const falling=sim.state==='fall', down=falling||!!(party&&party.air);
   if(sim.air&&sim.air.aim&&!sim.air.push&&sim.state==='climb'){ const q=sim.passing(sim.air.aim); if(q){ holdPath(g,sim.holds[q.k]); g.fillStyle=q.near?'rgba(255,214,140,.3)':'rgba(255,255,255,.15)'; g.fill(); g.lineJoin='round'; g.lineWidth=q.near?10:7; g.strokeStyle='rgba(24,20,17,.7)'; g.stroke(); g.lineWidth=q.near?6:3.5; g.strokeStyle=q.near?'#ffc861':'#fff'; g.stroke(); } }      // the hold under the pointer: gold once it can be reached
   if(spot&&sim.state==='climb'){ holdPath(g,spot.h); g.lineWidth=4; g.strokeStyle=`rgba(255,255,255,${Math.sin(Math.min(1,spot.t/2.2)*Math.PI)*.9})`; g.stroke(); }
   if(!down) sim.limbs.forEach(l=>{ if(l.mode!=='on') return; const f=isHand(l.i)?{x:0,y:0}:doll.feet[l.i-2]; if(isHand(l.i)){ pool(l.x+2,l.y+5,19,13,.5); pool(l.x+1,l.y+2,11,8,.55); } else { pool(l.x+f.x+2,l.y+f.y+7,21,10,.55); pool(l.x+f.x,l.y+f.y+5,13,5,.6); } });      // where skin and rubber touch a hold
@@ -2849,7 +2867,8 @@ function draw(){
   { const s=sim.lv.steep,dx=12+s*18,dy=19+s*30; softShadow(()=>withDepth(dx,dy,()=>drawDoll(true)),dx*.3,dy*.3,.52-s*.06-.1*doll.off,.72+.75*doll.off); }
   }
   if(!down) drawParts();
-  copyUpper(); g=g0; g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,cv.width,cv.height); g.setTransform(scale,0,0,scale,ox,oy); drawMat();
+  copyUpper(); });
+  upClose(()=>{ g=g0; g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,cv.width,cv.height); g.setTransform(scale,0,0,scale,ox,oy); drawMat();
   if(!down){
   standOut(1,()=>drawDoll(false));
   if(mode==='play'&&!watching&&sim.state==='climb'){ // the hips can be dragged too
@@ -2874,12 +2893,12 @@ pool(h.x+6,HINGE+14,clamp(120-(HINGE-h.y)*.12,44,120),13,.5);
   if(danger>.02){ const q=g.createRadialGradient(cv.width/2,cv.height/2,cv.height*.35,cv.width/2,cv.height/2,cv.width*.62); q.addColorStop(0,'rgba(0,0,0,0)'); q.addColorStop(1,`rgba(10,5,5,${danger*.6})`); g.fillStyle=q; g.fillRect(0,0,cv.width,cv.height); }
   if(fade>0){ g.fillStyle=`rgba(18,17,16,${fade})`; g.fillRect(0,0,cv.width,cv.height); }
   if(fade===1&&fadeFn){ const t=performance.now()/260; for(let i=0;i<3;i++){ g.fillStyle=`rgba(246,242,232,${.25+.5*Math.max(0,Math.sin(t-i))})`; g.beginPath(); g.arc(cv.width/2+(i-1)*26*scale,cv.height/2,5*scale,0,7); g.fill(); } }   // still finding a wall
-  },1,0,0);
+  },true); });
 }
 let last=0,acc=0;
 let pace=1;                                            // slows down while he is in the air
 function frame(t){ pollPad(); const dt=Math.min(.1,(t-last)/1000||0); acc+=dt; last=t; if(helpOn){ idle=0; helpIdle+=Math.min(.1,acc); if(helpIdle>180) help(false); } if(paused){ idle+=acc; acc=0; if(idle>(choosing&&choosing!=='pick'&&PANEL_ASKS.includes(choosing)?1e9:CLUB.idleSeconds*(panel?8:1))){ pause(false); goHome(); } } while(acc>=1/120){ aimJump(1/120); pace+=((sim.air&&!sim.air.push&&mode==='play'?SLOW:1)-pace)*.12; tick(pace/120); acc-=1/120; } lookAround(dt); draw(); musicTick(); requestAnimationFrame(frame); }
-$('grit').style.background=`url(${GRIT.toDataURL()})`; setHints(hints); setMusic(tuneOn); setFull(full); setStyle(style); setGraphics(gfx); toTitle(); requestAnimationFrame(frame); document.fonts?.load('20px Chunky');
+$('grit').style.background=`url(${GRIT.toDataURL()})`; setHints(hints); setMusic(tuneOn); setFull(full); setStyle(style); setRes(res); setGraphics(gfx); toTitle(); requestAnimationFrame(frame); document.fonts?.load('20px Chunky');
 </script>
 </body>
 </html>
