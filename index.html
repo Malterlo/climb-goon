@@ -57,6 +57,10 @@
   #cover { position:fixed; inset:0; z-index:9; display:flex; align-items:center; justify-content:center; gap:16px; background:#0d0c0b; animation:clear .3s 9s forwards; transition:opacity .35s; } #cover.up { opacity:0; pointer-events:none; } @keyframes clear { to { opacity:0; visibility:hidden; } }
   #cover i { width:11px; height:11px; background:var(--accent); opacity:.25; animation:beat 1s ease-in-out infinite; } #cover i:nth-child(2) { animation-delay:.16s; } #cover i:nth-child(3) { animation-delay:.32s; } @keyframes beat { 40% { opacity:1; } }
   body:has(#cover:not(.up)) #shelf > div { animation-duration:0s !important; }
+  /* a controller in use: the menus wear its button names */
+  .pad [data-key]::after { content:attr(data-key); display:inline-block; margin-left:10px; padding:4px 6px; font-size:12px; line-height:1; letter-spacing:0; vertical-align:middle; color:#1d1712; background:var(--ink); } .pad #go[data-key]::after,.pad .top [data-key]::after { color:var(--ink); background:#1d1712; }
+  #more [data-key] { white-space:nowrap; } @container (max-width:700px) { .pad #more button { font-size:14px; padding:12px 9px; } .pad [data-key]::after { font-size:10px; margin-left:6px; padding:3px 4px; } }
+  @container (max-height:480px) { #pause .quiet:has([data-do=shake]:not([hidden])) button { padding-top:7px; padding-bottom:7px; } }
   /* showcase: the menu hidden, only the name and a small Menu button left over the wall */
   #handle { display:none; font-size:17px; padding:13px 15px; border:0; color:var(--ink); background:rgba(24,20,17,.72); } #handle:hover { background:rgba(24,20,17,.92); } .shut #handle { display:block; } .shut > :not(#handle) { display:none !important; } #shelf:not(.shut) > div { animation:slidein .28s cubic-bezier(.2,.8,.2,1); } @keyframes slidein { from { opacity:0; translate:-24px 0; } } @media (prefers-reduced-motion:reduce) { #shelf:not(.shut) > div { animation:none; } }
   @container (max-height:480px) { #shelf { gap:10px; margin-top:12px; } #go { font-size:27px; padding:14px 24px; } }
@@ -137,7 +141,7 @@
 <div id="tap" hidden><button tabindex="-1" id="tapskip">Skip</button><button tabindex="-1" id="tapmenu">Menu</button></div>
 <button tabindex="-1" id="leap" hidden><b>Jump</b></button>
 <div id="zoom" role="img" aria-label="Zoom wheel: scroll up to zoom in, down to zoom out" hidden></div>
-<div id="pause" role="dialog" aria-label="Paused" hidden><div class="glass"><section class="top"><button data-do="resume">Resume</button></section><section aria-label="This wall"><h2>This wall</h2><button data-do="retry">Retry</button><button data-do="watch">Show me how</button><button data-do="skip">Skip wall</button></section><section aria-label="Go to"><h2>Go to</h2><button data-do="learn">Learn</button><button data-do="drill">Drills</button><button data-do="grade">Change grade</button><button data-do="quit">Main menu</button></section><section class="quiet" aria-label="Settings"><h2>Settings</h2><button data-do="hints" aria-pressed="true">Hints: on</button><button data-do="music" aria-pressed="true">Music: on</button><button data-do="style" data-style>Style: Cloth doll</button><button data-do="res">Resolution: Native</button><button data-do="graphics" data-graphics>Graphics: High</button><button data-do="full" aria-pressed="true" hidden>Full screen: on</button></section></div></div>
+<div id="pause" role="dialog" aria-label="Paused" hidden><div class="glass"><section class="top"><button data-do="resume">Resume</button></section><section aria-label="This wall"><h2>This wall</h2><button data-do="retry">Retry</button><button data-do="watch">Show me how</button><button data-do="skip">Skip wall</button></section><section aria-label="Go to"><h2>Go to</h2><button data-do="learn">Learn</button><button data-do="drill">Drills</button><button data-do="grade">Change grade</button><button data-do="quit">Main menu</button></section><section class="quiet" aria-label="Settings"><h2>Settings</h2><button data-do="hints" aria-pressed="true">Hints: on</button><button data-do="music" aria-pressed="true">Music: on</button><button data-do="style" data-style>Style: Cloth doll</button><button data-do="res">Resolution: Native</button><button data-do="graphics" data-graphics>Graphics: High</button><button data-do="full" aria-pressed="true" hidden>Full screen: on</button><button data-do="shake" aria-pressed="true" hidden>Vibration: on</button></section></div></div>
 <div id="levels" role="dialog" aria-modal="true" aria-labelledby="ask" hidden><div class="glass"><h2 id="ask"></h2><p id="askmore" hidden></p><div></div><textarea id="answers" readonly hidden aria-label="Your answers"></textarea></div></div>
 <script>
 'use strict';
@@ -1398,18 +1402,18 @@ function look(v){ close=v; $('stage').style.transform=close.z>1?`translate(${clo
    on the wall and ignores small sways. It is kept from wall to wall. eye: the spot on the picture it follows */
 let home=close,zoom=0,spin=0,rolling=false,eye=null; const CLOSEST=2.6,ROLL=110;      // ROLL: how far the thumb slides from home to either end. spin: how fast the wheel still turns after a flick
 function view(){ // where the picture should be now
-  const u=mode==='play'&&touch?zoom:0; if(u<=0||!sim){ const z=home.z**(1+u),t=home.z>1?(z-1)/(home.z-1):0; return u?{z,x:home.x*t,y:home.y*t}:{...home}; }
+  const u=mode==='play'?zoom:0; if(u<=0||!sim){ const z=home.z**(1+u),t=home.z>1?(z-1)/(home.z-1):0; return u?{z,x:home.x*t,y:home.y*t}:{...home}; }
   const d=cv.width/viewW,b=sim.state==='fall'?doll.P[0]:project(sim.b.x,sim.b.y-58),x=(b.x*scale+ox)/d,y=(b.y*scale+oy)/d,far=eye?Math.hypot(x-eye.x,y-eye.y):0,slack=8;
-  if(!eye) eye={x,y}; else if(far>slack&&pid===null&&!(hip&&hip.id!==null)){ eye.x+=(x-eye.x)*(1-slack/far); eye.y+=(y-eye.y)*(1-slack/far); }
+  if(!eye) eye={x,y}; else if(far>slack&&pid===null&&!leaping&&!(hip&&hip.id!==null)){ eye.x+=(x-eye.x)*(1-slack/far); eye.y+=(y-eye.y)*(1-slack/far); }
   const z=home.z*(CLOSEST/home.z)**u,w=Math.min(1,u*3),mid=(size,h,e)=>{ const c=(size/2-h)/home.z; return clamp(size/2-(c+(e-c)*w)*z,size*(1-z),0); };
   return {z,x:mid(viewW,home.x,eye.x),y:mid(viewH,home.y,eye.y)};
 }
 function lookAround(dt){ // every frame: glide there
-  if(paused) return; if(!rolling&&spin){ turnZoom(zoom+spin*dt); spin*=Math.exp(-dt*5); if(Math.abs(spin)<.15||zoom===1||zoom===(home.z>1?-1:0)) spin=0; if(!spin) settle(); }
+  if(paused) return; if(pad.zoom){ spin=0; turnZoom(zoom+pad.zoom*dt*1.4); } if(!rolling&&spin){ turnZoom(zoom+spin*dt); spin*=Math.exp(-dt*5); if(Math.abs(spin)<.15||zoom===1||zoom===(home.z>1?-1:0)) spin=0; if(!spin) settle(); }
   const to=view(),was=close; if(to.z===was.z&&to.x===was.x&&to.y===was.y) return;
   if(Math.abs(to.z-was.z)<.001&&Math.hypot(to.x-was.x,to.y-was.y)<.1) look(to);
   else { const z=was.z+(to.z-was.z)*(1-Math.exp(-dt*20)),k=1-Math.exp(-dt*9),mid=(size,a,b)=>{ const p=(size/2-a)/was.z,q=(size/2-b)/to.z; return clamp(size/2-(p+(q-p)*k)*z,size*(1-z),0); }; look({z,x:mid(viewW,was.x,to.x),y:mid(viewH,was.y,to.y)}); }
-  if(pid!==null&&dragAt){ mouse=pt(dragAt,apart); sim.moveDrag(mouse); } if(hip&&hip.id!==null&&hipAt){ const p=pt(hipAt); hip.ox=p.x-hip.x; hip.oy=p.y-hip.y; }      // the wall slid under a finger: a hand stays with it, the hips stay put
+  if(over&&pid===null&&!leaping&&!pad.using) mouse=pt(over); if(pid!==null&&dragAt){ mouse=pt(dragAt,apart); sim.moveDrag(mouse); } if(hip&&hip.id!==null&&hipAt){ const p=pt(hipAt); hip.ox=p.x-hip.x; hip.oy=p.y-hip.y; }      // the wall slid under a finger: a hand stays with it, the hips stay put
 }
 function turnZoom(u){ zoom=clamp(u,home.z>1?-1:0,1); $('zoom').style.setProperty('--turn',(-zoom*ROLL).toFixed(1)+'px'); }
 function settle(){ if(Math.abs(zoom)<.08) turnZoom(0); }      // near the middle it clicks home
@@ -1746,7 +1750,7 @@ function install(){
 addEventListener('beforeinstallprompt',e=>{ if(!matchMedia('(pointer:coarse)').matches) return; e.preventDefault(); offer=e; showInstall(); });
 addEventListener('appinstalled',()=>{ offer=null; notNow(); });
 $('getapp').onclick=()=>{ wake(); $('getapp').blur(); install(); }; $('notnow').onclick=()=>{ wake(); $('notnow').blur(); notNow(); };
-const SETTINGS=['hints','music','style','res','graphics','full'];      // the pause menu's buttons, which know their own words. The title shows the same ones in a box
+const SETTINGS=['hints','music','style','res','graphics','full','shake'];      // the pause menu's buttons, which know their own words. The title shows the same ones in a box
 function openSettings(at=0){ if(mode!=='title'||fadeFn||helpOn||choosing&&choosing!=='settings') return; if(!choosing) openBox('settings'); choose('settings','Settings',SETTINGS.map(k=>menu.find(b=>b.dataset.do===k)).filter(b=>!b.hidden).map((b,i)=>[b.textContent,()=>{ b.onclick(); openSettings(i); }]).concat(canInstall()?[['Install app',install]]:[]),at); choices().forEach(b=>{ const [name,v]=b.textContent.split(': '); if(v) setting(b,name,v); if(name==='Install app') b.dataset.install=''; }); }
 function retry(){ if(mode==='play'){ if(sim.moved&&!watching) attempts++; load(wall); } }
 /* Show me how: the bot that proved this wall can be climbed climbs it again, with a caption for every
@@ -1776,9 +1780,9 @@ function watchTick(){
 const stuck=()=>hints&&attempts>2&&!sim.moved&&!watching&&!(pad.using&&padPlaced<4);
 function drawWatch(){
   if(mode!=='play'||sim.state==='fall') return; const dark='rgba(24,20,17,.82)';
-  if(watching){ pill(sim.state==='win'?'Your turn!':caption.text,640,44,23,dark,'#f3e9dc'); if(sim.state==='climb') pill(`Move ${Math.min(bot.n+1,wall.beta.length)} of ${wall.beta.length}. ${pad.using?'Press A':'Click or press Enter'} to try it yourself`,640,82,13,dark,'#eeb35f'); }
+  if(watching){ pill(sim.state==='win'?'Your turn!':caption.text,640,44,23,dark,'#f3e9dc'); if(sim.state==='climb') pill(`Move ${Math.min(bot.n+1,wall.beta.length)} of ${wall.beta.length}. ${pad.using?'Press '+btn(0):'Click or press Enter'} to try it yourself`,640,82,13,dark,'#eeb35f'); }
   else if(toast>0) pill('Hints '+(hints?'on':'off'),640,44,19,dark,'#f3e9dc');
-  else if(stuck()) pill(pad.using?'Stuck? X shows you how, View '+(panel?'to grade it anyway':'skips this wall'):touch?'Stuck? Try Menu or Skip':'Stuck? V shows you how, K '+(panel?'to grade it anyway':'skips this wall'),640,44,touch?clamp(14*cv.width/viewW/scale,19,46):19,dark,'#f3e9dc');
+  else if(stuck()) pill(pad.using?`Stuck? ${btn(2)} shows you how, ${btn(8)} `+(panel?'to grade it anyway':'skips this wall'):touch?'Stuck? Try Menu or Skip':'Stuck? V shows you how, K '+(panel?'to grade it anyway':'skips this wall'),640,44,touch?clamp(14*cv.width/viewW/scale,19,46):19,dark,'#f3e9dc');
 }
 function ending(){ mode='end'; after=0; $('shelf').hidden=true; words(CLUB.endTitle,CLUB.endText);
   if(drill){ const D=DRILLS[drill]; return showCard(`${D.name}, all ${runLength()} walls`,'Drill done!',[[D.stat,D.goal?totals.good:`${totals.good} of ${totals.n}`],['Nailed',`${totals.passed} of ${totals.walls}`],['Time',clockText(totals.time)]],[],'right','Try it on easy climbs in the gym too.'); }
@@ -1810,7 +1814,7 @@ $('tag').onclick=()=>{ wake(); openGrades(); }; $('tapskip').onclick=()=>{ wake(
   b.addEventListener('wheel',e=>{ e.preventDefault(); wake(); spin=0; turnZoom(zoom-e.deltaY/600); },{passive:false}); }
 $('tapmenu').onclick=()=>{ wake(); pause(true); };
 /* The buttons that lie over the wall: the grade in the corner, and Skip, Menu, the jump stick and the zoom wheel for touch */
-let tagAt=''; function dress(){ if(mode==='title'){ const t=pad.using?'Press A to start':touch?'Tap anywhere to start':'Click anywhere to start'; if($('starthint').textContent!==t) $('starthint').textContent=t; } const on=mode==='play'&&!paused&&!fadeFn,a=!(on&&wall.v!==undefined&&!panel),b=!(on&&touch); if($('tag').hidden!==a) $('tag').hidden=a; if($('tap').hidden!==b) $('tap').hidden=$('leap').hidden=$('zoom').hidden=b; }
+let tagAt=''; function dress(){ if(mode==='title'){ const t=pad.using?`Press ${btn(0)} to start`:touch?'Tap anywhere to start':'Click anywhere to start'; if($('starthint').textContent!==t) $('starthint').textContent=t; } const on=mode==='play'&&!paused&&!fadeFn,a=!(on&&wall.v!==undefined&&!panel),b=!(on&&touch); if($('tag').hidden!==a) $('tag').hidden=a; if($('tap').hidden!==b) $('tap').hidden=$('leap').hidden=$('zoom').hidden=b; }
 /* ---- Learn: what the holds and walls are, and how to climb them ----
    Written for the gym as much as for the game. [picture, name, text] or [name, text]. */
 const ROUTES={
@@ -1909,11 +1913,11 @@ function help(on){
 }
 const helpStep=d=>{ const n=helpTabs.length,i=(helpTabs.findIndex(b=>b.textContent===helpTab)+d+n)%n; helpTabs[i].focus(); showTab(helpTabs[i].textContent); };
 for(const [t,f] of [['Learn',()=>help(true)],['Drills',openDrills],['Settings',()=>openSettings()],['Hide menu',()=>showMenu(false)]]){ const b=document.createElement('button'); b.textContent=t; b.onclick=()=>{ wake(); b.blur(); f(); }; $('more').append(b); }
-menu.forEach(b=>b.onclick=()=>{ wake(); if(b.dataset.do==='learn') return help(true); if(b.dataset.do==='hints') return setHints(!hints); if(b.dataset.do==='music') return setMusic(!tuneOn); if(b.dataset.do==='style') return flipStyle(); if(b.dataset.do==='res') return nextRes(); if(b.dataset.do==='graphics') return nextGraphics(); if(b.dataset.do==='full'){ setFull(!full); return goFull(); } if(b.dataset.do==='grade') return openGrades(); if(b.dataset.do==='drill') return openDrills(); pause(false); if(b.dataset.do==='skip') skip(); if(b.dataset.do==='retry') cut(retry); if(b.dataset.do==='watch') cut(watch); if(b.dataset.do==='quit') goHome(); });
+menu.forEach(b=>b.onclick=()=>{ wake(); if(b.dataset.do==='learn') return help(true); if(b.dataset.do==='hints') return setHints(!hints); if(b.dataset.do==='music') return setMusic(!tuneOn); if(b.dataset.do==='style') return flipStyle(); if(b.dataset.do==='res') return nextRes(); if(b.dataset.do==='shake'){ setShake(!shake); return rumble(120,.6,.3,true); } if(b.dataset.do==='graphics') return nextGraphics(); if(b.dataset.do==='full'){ setFull(!full); return goFull(); } if(b.dataset.do==='grade') return openGrades(); if(b.dataset.do==='drill') return openDrills(); pause(false); if(b.dataset.do==='skip') skip(); if(b.dataset.do==='retry') cut(retry); if(b.dataset.do==='watch') cut(watch); if(b.dataset.do==='quit') goHome(); });
 const menuMove=d=>{ const all=menu.filter(b=>!b.hidden); all[(all.indexOf(inMenu())+d+all.length)%all.length].focus(); };
 const ARROWS={arrowup:'w',arrowleft:'a',arrowdown:'s',arrowright:'d'};
 addEventListener('keydown',e=>{
-  wake(); pad.using=false; const k=e.key.toLowerCase(),m=ARROWS[k]||k;
+  wake(); offPad(); const k=e.key.toLowerCase(),m=ARROWS[k]||k;
   if(helpOn){                                          // Tab and Enter work as on any page; arrows turn pages and scroll
     helpIdle=0; if(k==='h'||k==='escape'){ e.preventDefault(); help(false); } else if(m==='a'||m==='d'){ e.preventDefault(); helpStep(m==='a'?-1:1); } else if(m==='w'||m==='s'){ e.preventDefault(); $('page').scrollBy(0,m==='w'?-70:70); }
     else if(k==='tab'){ e.preventDefault(); const all=[...helpNav.children]; all[(all.indexOf(document.activeElement)+(e.shiftKey?-1:1)+all.length)%all.length].focus(); } return;
@@ -1957,6 +1961,9 @@ const felt=new Set();      // what has been moved by touch this run, so its labe
 function sense(e,p,leaning){ // leaning: another finger has the hips already
   const i=leaning?pick(p,reach(44)):aim(p); if(i!==-1) return i; const f=finger(e),h=onPage(hipSpot()); return !leaning&&Math.abs(f.y-h.y)<LEVEL?'hips':(f.y<h.y?0:2)+(f.x<h.x?0:1);
 }
+let feltHold=null; function overHold(){ // a tick as a dragged hand or foot comes over a hold it could take
+  const l=sim.drag>=0?sim.limbs[sim.drag]:null,k=l&&l.mode==='drag'&&pid!==null?sim.nearHold(l):null; if(k!==feltHold&&k!==null&&k!==sim.before?.[l.i]) rumble(12,.7); feltHold=k;
+}
 function takeLimb(i,e,p){
   const l=sim.limbs[i],near=!touch||pick(p,reach(44))===i,q=near?null:onPage(project(l.x,l.y)),f=finger(e); apart=near?{x:0,y:0}:{x:q.x-f.x,y:q.y-f.y}; mouse=near?p:{x:l.x,y:l.y};
   pid=e.pointerId; dragAt=e; cv.setPointerCapture(pid); cv.classList.add('drag'); tapped=touch&&near&&i===taut?i:null; sim.startDrag(i,mouse);
@@ -1982,7 +1989,7 @@ function windUp(by){ if(!canDrop()||leaping||pid!==null||padLimb>=0||!sim.charge
 function aimJump(dt=0){
   grab=Math.max(0,grab-dt); if(sim.air&&mode==='play'&&!watching){ const a=sim.air; if(pad.using){ const m=Math.hypot(pad.rx,pad.ry),b=sim.b; a.aim=m>.25?{x:b.x+pad.rx/m*ARM,y:b.y-TORSO+pad.ry/m*ARM}:{x:b.x+a.ux*60,y:b.y-TORSO-ARM*.9}; } else if(!touch||grab||holding!==null) a.aim={x:mouse.x,y:mouse.y}; if(holding!==null) grab=.3; a.grip=grab>0; }
   if(!leaping) return; if(!sim.coil||!canDrop()){ sim.uncoil(); leaping=null; return; }
-  const l=leaping; if(l.x<-900){ l.x=mouse.x; l.y=mouse.y; } const [x,y]=l.by==='key'?[(mouse.x-l.x)/DRAW,(mouse.y-l.y)/DRAW]:l.by==='pad'?[pad.lx,pad.ly]:[l.dx/THUMB,l.dy/THUMB]; sim.wind(x,y); const n=Math.floor(sim.coil.p*4+.05); if(n>l.n) sfx('wind',sim.b.x,.6+n*.12); l.n=n;
+  const l=leaping; if(l.x<-900){ l.x=mouse.x; l.y=mouse.y; } const [x,y]=l.by==='key'?[(mouse.x-l.x)/DRAW,(mouse.y-l.y)/DRAW]:l.by==='pad'?[pad.lx,pad.ly]:[l.dx/THUMB,l.dy/THUMB]; sim.wind(x,y); const n=Math.floor(sim.coil.p*4+.05); if(n>l.n) rumble(16,.35+n*.12), sfx('wind',sim.b.x,.6+n*.12); l.n=n;
 }
 function letFly(go=true){ if(!leaping) return; aimJump(); if(leaping){ leaping=null; grab=0; holding=null; if(go&&canDrop()) sim.leap(); else sim.uncoil(); } }
 const canDrop=()=>mode==='play'&&!paused&&!watching&&!helpOn&&sim.state==='climb';
@@ -2012,34 +2019,59 @@ const press=e=>{
   if(sim.state==='fall'){ if(after>.6) cut(retry); return; }
   const i=touch?sense(e,mouse):aim(mouse); if(i==='hips') return holdHips(e,mouse); if(i>=0) takeLimb(i,e,mouse);
 };
-cv.addEventListener('pointerdown',press);
-cv.addEventListener('pointermove',e=>{ idle=0; if(hip&&e.pointerId===hip.id){ hipAt=e; const p=pt(e); hip.x=p.x-hip.ox; hip.y=p.y-hip.oy; if(Math.hypot(hip.x-sim.b.x,hip.y-sim.b.y)>10){ usedKeys=true; if(touch) felt.add('Hips'); } return; } if(pid!==null&&e.pointerId!==pid) return; mouse=pid!==null?pt(e,apart):pt(e); if(pid!==null){ dragAt=e; sim.moveDrag(mouse); if(touch&&(apart.x||apart.y)&&sim.limbs[sim.drag]?.mode==='drag') felt.add(isHand(sim.drag)?'Hand':'Foot'); } });
+cv.addEventListener('pointerdown',press); addEventListener('pointerdown',offPad,true);
+/* The scroll wheel zooms from anywhere on the wall, and so does pinching a trackpad. over: where the mouse is on the page, since the wall may slide under it */
+let over=null; cv.addEventListener('wheel',e=>{ e.preventDefault(); if(mode!=='play'||paused||watching) return; wake(); idle=0; spin=0; turnZoom(zoom-e.deltaY*(e.deltaMode?33:1)*(e.ctrlKey?6:1)/600); if(zoom<.04&&e.deltaY>0&&home.z===1) turnZoom(0); },{passive:false}); cv.addEventListener('pointerleave',()=>over=null);
+cv.addEventListener('pointermove',e=>{ idle=0; over=e.pointerType==='mouse'?{clientX:e.clientX,clientY:e.clientY}:null; if(hip&&e.pointerId===hip.id){ hipAt=e; const p=pt(e); hip.x=p.x-hip.ox; hip.y=p.y-hip.oy; if(Math.hypot(hip.x-sim.b.x,hip.y-sim.b.y)>10){ usedKeys=true; if(touch) felt.add('Hips'); } return; } if(pid!==null&&e.pointerId!==pid) return; mouse=pid!==null?pt(e,apart):pt(e); if(pid!==null){ dragAt=e; sim.moveDrag(mouse); if(touch&&(apart.x||apart.y)&&sim.limbs[sim.drag]?.mode==='drag') felt.add(isHand(sim.drag)?'Hand':'Foot'); } });
 const up=e=>{ if(e.pointerId===holding) holding=null; if(hip&&e.pointerId===hip.id){ hip.id=null; if(pid===null) cv.classList.remove('drag'); return; } if(e.pointerId!==pid) return; pid=null; if(!hip||hip.id===null) cv.classList.remove('drag'); const tap=tapped!==null&&tapped===sim.drag&&sim.limbs[tapped].mode==='on'?tapped:-1; tapped=null; if(sim.drag>=0) sim.endDrag(); if(tap>=0&&e.type!=='pointercancel'&&canDrop()&&sim.drop(tap)){ drops++; taut=-1; } };
 cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
 
-/* ---- controller: left stick moves the hips, right stick moves the held limb ----
-   Hold LB/RB for a hand or LT/RT for a foot, aim, let go to place it. */
-const AIM={speed:400, steer:.55, cone:.75, range:150, slow:.4, magnet:62};      // assist: steer 0 and slow 1 and magnet 0 turn it off
-const LIMB_BUTTONS=[4,5,6,7], pad={id:-1,lx:0,ly:0,rx:0,ry:0,held:[false,false,false,false],was:{},using:false};
+/* ---- controller: left stick moves the hips, right stick picks a hold ----
+   Hold LB/RB for a hand or LT/RT for a foot. A firm push jumps to the next hold that way and lights it up, and letting go of the button takes it.
+   A gentle push moves the limb freely, for blank wall and for the right spot on a volume. */
+const AIM={firm:.6, glide:750, free:260, slide:150, range:260, cone:.72, dwell:.24};      // dwell: how long it stays on a hold before a stick still pushed moves it on
+const LIMB_BUTTONS=[4,5,6,7], pad={id:-1,lx:0,ly:0,rx:0,ry:0,held:[false,false,false,false],was:{},using:false,kind:'xbox',zoom:0,on:null};
+/* What the buttons are called on this controller, by their place on it */
+const KEYS={xbox:{0:'A',1:'B',2:'X',3:'Y',4:'LB',5:'RB',6:'LT',7:'RT',8:'View',9:'Menu'},ps:{0:'Cross',1:'Circle',2:'Square',3:'Triangle',4:'L1',5:'R1',6:'L2',7:'R2',8:'Create',9:'Options'},nintendo:{0:'B',1:'A',2:'Y',3:'X',4:'L',5:'R',6:'ZL',7:'ZR',8:'Minus',9:'Plus'}};
+const kindOf=(id='')=>/054c|dualsense|dualshock|playstation|sony/i.test(id)?'ps':/057e|nintendo|joy-?con|switch/i.test(id)?'nintendo':'xbox', btn=n=>KEYS[pad.kind][n];
+let worn=''; function wearKeys(){ // the menu buttons show which key presses them
+  const t=pad.using+pad.kind; if(t===worn) return; worn=t; document.body.classList.toggle('pad',pad.using);
+  const more=[...$('more').children],at=q=>menu.find(b=>b.dataset.do===q); for(const [b,n] of [[$('go'),0],[more[0],2],[more[1],3],[more[2],8],[at('resume'),1],[at('learn'),2],[at('retry'),3],[at('skip'),8]]) b.dataset.key=btn(n);
+}
+function offPad(){ if(!pad.using) return; pad.using=false; pad.zoom=0; wearKeys(); }
+/* Vibration, where the browser and the controller can: a tap for a grip, a tremble as the arms go, a thud on the mat */
+let shake=true,trembled=0; try{ shake=localStorage.getItem('vibration')!=='off'; }catch{}
+const buzzes=()=>!!navigator.vibrate&&matchMedia('(pointer:coarse)').matches, canShake=()=>buzzes()||pad.id>=0&&!!(pad.on?.vibrationActuator||pad.on?.hapticActuators?.length);      // buzzes: a phone that can (not an iPhone)
+function setShake(on){ shake=on; const b=document.querySelector('[data-do=shake]'); b.hidden=!canShake(); setting(b,'Vibration',on?'on':'off'); b.setAttribute('aria-pressed',on); try{ localStorage.setItem('vibration',on?'on':'off'); }catch{} }
+function rumble(ms,weak,strong=0,menu=false){
+  if(!shake||!menu&&(watching||mode!=='play'&&mode!=='won')) return;
+  if(!pad.using){ if(touch&&buzzes()) try{ navigator.vibrate(Math.round(clamp(ms*Math.max(weak,strong)*1.1,8,220))); }catch{} return; }      // a phone has one strength, so a softer one is a shorter one
+  const v=pad.on?.vibrationActuator; if(!v&&!pad.on?.hapticActuators?.length) return;
+  try{ (v?.playEffect?v.playEffect('dual-rumble',{duration:ms,weakMagnitude:weak,strongMagnitude:strong}):(v||pad.on.hapticActuators[0]).pulse?.(Math.max(weak,strong),ms))?.catch?.(()=>{}); }catch{}
+}
+function tremble(dt){ // the last third of the strength in the arm that is worst off
+  if(mode!=='play'||sim.state!=='climb'||watching) return; const st=Math.min(1,...sim.limbs.filter(l=>isHand(l.i)&&l.mode==='on').map(l=>l.st)); trembled-=dt; if(st<.3&&trembled<0){ trembled=.3+st; rumble(170,.15+(.3-st)*1.8); }
+}
 function stick(x=0,y=0){ const m=Math.hypot(x,y),k=m<.18?0:Math.min(1,(m-.18)/.77)/m; return [x*k,y*k]; }
 function pollPad(){
   const all=[...(navigator.getGamepads?.()||[])].filter(p=>p&&p.connected&&p.mapping==='standard');
   const busy=p=>p.buttons.some(b=>b.value>.45||b.pressed)||Math.hypot(p.axes[0],p.axes[1])>.4||Math.hypot(p.axes[2],p.axes[3])>.4;
   let p=all.find(q=>q.index===pad.id); if(!p||!busy(p)) p=all.find(busy)||p;     // whichever controller is being used
-  if(!p){ pad.lx=pad.ly=pad.rx=pad.ry=0; pad.held.fill(false); pad.was={}; if(pad.id>=0){ pad.id=-1; pause(true); } return; }
-  if(p.index!==pad.id){ pad.id=p.index; pad.was={}; }
+  wearKeys(); if(!p){ pad.zoom=0; pad.lx=pad.ly=pad.rx=pad.ry=0; pad.held.fill(false); pad.was={}; if(pad.id>=0){ pad.id=-1; pad.on=null; offPad(); setShake(shake); pause(true); } return; }
+  pad.on=p; if(p.index!==pad.id){ pad.id=p.index; pad.was={}; pad.kind=kindOf(p.id); setShake(shake); }
   [pad.lx,pad.ly]=stick(p.axes[0],p.axes[1]); [pad.rx,pad.ry]=stick(p.axes[2],p.axes[3]);
   LIMB_BUTTONS.forEach((b,i)=>{ const q=p.buttons[b],v=q?Math.max(q.value,b<6&&q.pressed?1:0):0; pad.held[i]=v>(pad.held[i]?.35:.5); });   // two thresholds, so a trigger never flickers
   const down=n=>!!p.buttons[n]?.pressed, now={a:down(0),b:down(1),x:down(2),lb:down(4),rb:down(5),y:down(3),start:down(9),back:down(8),up:down(12)||pad.ly<-.6,down:down(13)||pad.ly>.6,left:down(14)||pad.lx<-.6,right:down(15)||pad.lx>.6};
   const hit=k=>now[k]&&!pad.was[k], pressed=Object.keys(now).some(hit);
   if(pressed) wake(); if(busy(p)){ idle=0; pad.using=true; if(pid===null) mouse={x:-999,y:0}; }
+  { const z=mode==='play'&&!paused&&!helpOn&&!choosing&&!watching?(down(12)?1:0)-(down(13)?1:0):0; if(pad.zoom&&!z) settle(); pad.zoom=z; }
   if(helpOn){
     if(busy(p)) helpIdle=0; if(hit('b')||hit('x')||hit('start')) help(false); else if(hit('left')||hit('lb')) helpStep(-1); else if(hit('right')||hit('rb')) helpStep(1);
     const v=(down(13)?1:0)-(down(12)?1:0)+pad.ly+pad.ry; if(v) $('page').scrollBy(0,v*11);
   } else if(choosing){
     if(hit('b')||hit('start')) closeGrades(); else if(hit('a')) (choices().find(b=>b===document.activeElement)||choices()[0]).click(); else if(hit('left')||hit('up')) chooseMove(-1); else if(hit('right')||hit('down')) chooseMove(1);
   } else if(paused){
-    if(hit('x')) help(true); else if(hit('start')||hit('b')) pause(false);
+    if(hit('x')) help(true); else if(hit('start')||hit('b')) pause(false); else if(hit('y')||hit('back')) menu.find(b=>b.dataset.do===(hit('y')?'retry':'skip')).click();
     else if(hit('a')) inMenu().click(); else if(hit('left')) menuSide(-1); else if(hit('right')) menuSide(1);
     else if(hit('up')) menuMove(-1); else if(hit('down')) menuMove(1);
   } else if(mode==='title'){
@@ -2058,7 +2090,7 @@ function padHolds(l,p,extra){
   return sim.holds.map((_,k)=>{ const h=sim.at(l,k,p); return {h,k,d:Math.hypot(h.x-p.x,h.y-p.y)}; }).filter(({h,k})=>Math.hypot(h.x-r.x,h.y-r.y)<=sim.len(l.i)+extra&&sim.takes(l,k)&&(isHand(l.i)||sim.fits(l,h,13+extra))).sort((a,b)=>a.d-b.d);
 }
 /* On-screen help: each hand and foot wears its button, and a prompt walks through the first few moves */
-const LABELS=['LB','RB','LT','RT']; let padPlaced=0;
+let padPlaced=0;
 function pill(t,x,y,size,bg,fg){ g.font=`400 ${size}px Chunky,"Arial Black",Arial,sans-serif`; g.textAlign='center'; g.textBaseline='middle'; const w=g.measureText(t).width+size*1.1,h=size*1.7; g.fillStyle=bg; g.beginPath(); g.rect(x-w/2,y-h/2,w,h); g.fill(); g.fillStyle=fg; g.fillText(t,x,y+1); }
 /* What you are in for, in the top left corner: the grade, how far the wall leans, the hold at the crux,
    and how much it will take out of your arms (one to three bars) */
@@ -2092,11 +2124,12 @@ function volTip(l,h){
   const q=sim.toe(h,r); return h.face==='top'?(h.wide>.6?'thin corner, step further in':h.out>.6?'solid here':'good, best near the peak'):h.face==='side'&&q>SLIDE+.05?'push into the face':h.face==='side'?`will slide, hips further ${to}`:'will slide here';
 }
 function drawTag(){
-  if(hints&&taut>=0&&tautA>.5&&drops<3&&canDrop()){ const l=sim.limbs[taut]; label('Stretched foot',(pad.using?'B':touch?'tap it':'right-click')+' to let it go',project(l.x,l.y+20),24,(tautA-.5)*2); }
+  if(hints&&taut>=0&&tautA>.5&&drops<3&&canDrop()){ const l=sim.limbs[taut]; label('Stretched foot',(pad.using?btn(1):touch?'tap it':'right-click')+' to let it go',project(l.x,l.y+20),24,(tautA-.5)*2); }
   if(hints&&mode==='play'&&sim.state==='climb'&&!watching){ const f=sim.limbs.find(m=>m.toe>.4); if(f){ tag.a=0; return label('Toe hook','stops you swinging off',project(f.x,f.y+18),24,Math.min(1,f.toe*1.6-.6)); } }
   let h=null; if(hints&&mode==='play'&&sim.state==='climb'){ const l=sim.limbs[sim.drag];
     if(l&&l.mode==='drag'&&isHand(l.i)&&sim.knee[l.i+2]>.4&&!watching){ tag.a=0; const f=sim.limbs[l.i+2]; return label('Drop knee','hip to the wall, further reach',project(f.x,f.y+18),24,Math.min(1,sim.knee[l.i+2]*1.6-.6)); }
-    if(l&&l.mode==='drag'){ const k=sim.nearHold(l),how=k===null&&!sim.late&&sim.nearHold(l,62,28)===null&&sim.press(l); if(k!==null) h=sim.holds[k]; else if(how&&BLANK[how]){ tag.a=0; return label(...BLANK[how],project(l.x,l.y+(isHand(l.i)?14:10)),24); } }
+    if(l&&chosen&&padLimb===l.i){ h=sim.holds[chosen.k]; if(!inReach(l)){ tag.a=0; return label('Just too far','lean closer with the left stick',project(h.x,h.y+sizeOf(h)[1]),24); } }
+    else if(l&&l.mode==='drag'){ const k=sim.nearHold(l),how=k===null&&!sim.late&&sim.nearHold(l,62,28)===null&&sim.press(l); if(k!==null) h=sim.holds[k]; else if(how&&BLANK[how]){ tag.a=0; return label(...BLANK[how],project(l.x,l.y+(isHand(l.i)?14:10)),24); } }
     else if(sim.drag<0&&aim(mouse)===-1) h=sim.holds.find(q=>q.t==='v'?onVolume([,q.x,q.y,q.a,q.z,q.k],mouse.x,mouse.y):q.t!=='w'&&Math.hypot(q.x-mouse.x,q.y-mouse.y)<sizeOf(q)[0]+4)||null; }
   if(h) tag.h=h; tag.a+=((h?1:0)-tag.a)*.2; if(tag.a<.03||!tag.h||!sim.holds.includes(tag.h)) return;
   const heel=sim.drag>1&&sim.hooks(sim.limbs[sim.drag],sim.at(sim.limbs[sim.drag],sim.holds.indexOf(tag.h))),name=heel?'Heel hook':nameOf(tag.h),tip=heel?'pull with your leg':tag.h.t==='v'&&sim.drag>=0&&sim.limbs[sim.drag].mode==='drag'?volTip(sim.limbs[sim.drag],sim.at(sim.limbs[sim.drag],sim.holds.indexOf(tag.h))):sim.drag>1?FOOTING[tag.h.t]:tipOf(tag.h);
@@ -2111,9 +2144,9 @@ function label(name,tip,q,down,alpha=1){
 function drawPadHelp(){
   if(!hints||watching||!pad.using||mode!=='play'||sim.state!=='climb') return;
   const held=padLimb, [a,b]=[0,2].map(i=>Math.abs(sim.limbs[i].x-sim.limbs[i+1].x)<70?1:0);
-  sim.limbs.forEach(l=>{ if(held>=0&&l.i!==held) return; const p=project(l.x,l.y),close=isHand(l.i)?a:b; pill(LABELS[l.i],p.x+side(l.i)*(close?40:32),p.y+(isHand(l.i)?-20:22),14,l.i===held?'#f5c518':'rgba(31,29,27,.85)',l.i===held?'#1f1d1b':'#fff'); });
+  sim.limbs.forEach(l=>{ if(held>=0&&(l.i!==held||chosen)) return; const p=project(l.x,l.y),close=isHand(l.i)?a:b; pill(btn(4+l.i),p.x+side(l.i)*(close?40:32),p.y+(isHand(l.i)?-20:22),14,l.i===held?'#f5c518':'rgba(31,29,27,.85)',l.i===held?'#1f1d1b':'#fff'); });
   if(padPlaced>=4) return;
-  const l=sim.limbs[held],near=l&&padHolds(l,sim.cur,3)[0], t=!l?'Hold LB, RB, LT or RT to pick a hand or foot':l.mode!=='drag'?`Keep holding ${LABELS[held]}. Push the right stick toward a hold`:near&&near.d<AIM.magnet&&near.k!==padFrom?`Let go of ${LABELS[held]} to grab it`:'Right stick: aim at a hold.  Left stick: lean closer';
+  const l=sim.limbs[held],name=l&&btn(4+l.i), t=!l?`Hold ${btn(4)}, ${btn(5)}, ${btn(6)} or ${btn(7)} to pick a hand or foot`:!chosen?`Keep holding ${name}. Push the right stick toward a hold`:inReach(l)?`Let go of ${name} to grab the lit hold`:'Left stick: lean closer';
   onScreen(()=>pill(t,640,50,21,'rgba(24,20,17,.78)','#f3e9dc'));
 }
 /* While winding up: arrows along the flight, how high the hands get at the top of it, and a power gauge. In the air: film bars and a prompt */
@@ -2125,7 +2158,7 @@ function drawFilm(){
 function drawJump(){
   const flying=mode==='play'&&sim.state==='climb'&&sim.air&&!sim.air.push,k=touch?clamp(unit(),.8,1.3):1,edge=[0,viewW].map(v=>((v-close.x)/close.z-base.x)/base.k);      // edge: the left and right of the screen
  
-  if(flying&&hints&&jumps<3&&!watching) onScreen(()=>pill(pad.using?'Aim with the right stick, A to grab':touch?'Tap a hold!':'Click a hold!',640,Math.max(-oy/scale,0)+104,30*(touch?1.3:1),'#eeb35f','#1d1712'));
+  if(flying&&hints&&jumps<3&&!watching) onScreen(()=>pill(pad.using?`Aim with the right stick, ${btn(0)} to grab`:touch?'Tap a hold!':'Click a hold!',640,Math.max(-oy/scale,0)+104,30*(touch?1.3:1),'#eeb35f','#1d1712'));
   if(!sim.coil||mode!=='play'){ wound=0; return; } const j=sim.shot(),b=sim.b,pw=j?Math.min(1,j.v/KICK):0,c=HEAT[Math.min(7,pw*8|0)]; wound+=(pw-wound)*.3;
   if(j){ const T=-j.uy*j.v/FLY,at=t=>project(j.x+j.ux*j.v*t,j.y+j.uy*j.v*t+.5*FLY*t*t-TORSO-40),N=clamp(Math.round(j.v*T/22),2,6),flow=sim.t*1.6%1;
     const t=project(j.x+j.ux*j.v*T,j.y+j.uy*j.v*T/2-TORSO),R=(ARM-4)*t.s; g.lineCap='butt'; g.setLineDash([12,9]); for(const [w,q] of [[8,'rgba(24,20,17,.45)'],[4,'rgba(255,244,226,.85)']]){ g.lineWidth=w; g.strokeStyle=q; g.beginPath(); g.arc(t.x,t.y,R,-Math.PI*.86,-Math.PI*.14); g.stroke(); } g.setLineDash([]);      // the hands' reach at the top
@@ -2136,35 +2169,34 @@ function drawJump(){
   g.fillStyle='rgba(24,20,17,.86)'; g.fillRect(-3,0,32,3); g.restore();
   if(hints&&jumps<3&&!watching) pill(j?'Let go to jump':touch?'Slide your thumb back':'Pull back, like a slingshot',o.x,o.y+(touch?92:84),touch?clamp(14*unit(),14,40):19,'rgba(24,20,17,.86)','#f3e9dc');
 }
-let padNear=null;                                     // last hold the limb was over, and for how long since
-let padFrom=null;                                     // the hold just left: no assist back onto it
-function padAim(l,c){                                 // the hold the right stick points at
-  const m=Math.hypot(pad.rx,pad.ry); if(!m) return null; let best=null,top=-9;
-  for(const t of padHolds(l,c,25)){ if(t.k===padFrom||t.d>AIM.range||t.d<8) continue; const dot=((t.h.x-c.x)*pad.rx+(t.h.y-c.y)*pad.ry)/(t.d*m),score=dot-t.d/400; if(dot>AIM.cone&&score>top){ best=t; top=score; } }
-  return best;
+let chosen=null, padFrom=null;                          // chosen: the hold that is lit. padFrom: the one just left, offered again only as a way back
+const inReach=(l,more=3)=>{ const r=root(sim.b,l.i); return Math.hypot(chosen.x-r.x,chosen.y-r.y)<=sim.len(l.i)+more&&(isHand(l.i)||sim.fits(l,sim.at(l,chosen.k,chosen),9+more)); };
+function padPick(l,from,ux,uy){ // the next hold that way: straight ahead beats near
+  let best=null,top=-9; for(const far of [25,95]) if(!best) for(const t of padHolds(l,from,far)){      // one that needs a good lean first is lit only if nothing closer is that way
+    if(t.k===from.k||t.k===padFrom&&from.k===undefined||t.d>AIM.range||t.d<8) continue; const dot=((t.h.x-from.x)*ux+(t.h.y-from.y)*uy)/t.d,score=dot-t.d/400; if(dot>AIM.cone&&score>top){ best=t; top=score; } }
+  if(!best) return false; if(chosen?.k!==best.k) rumble(12,.12); chosen={k:best.k,x:best.h.x,y:best.h.y,from:{x:from.x,y:from.y,k:from.k},ux,uy,age:0,rest:0}; return true;
 }
 function padTick(dt){
-  if(padLimb>=0&&sim.drag!==padLimb) padLimb=-1;      // fell off
+  tremble(dt); if(touch) overHold(); if(padLimb>=0&&sim.drag!==padLimb){ padLimb=-1; chosen=null; }      // fell off
   if(mode!=='play'||watching||sim.state!=='climb'||pid!==null) return;
-  if(padLimb<0){ const i=pad.held.indexOf(true); if(i<0) return; padLimb=i; padNear=null; padFrom=sim.limbs[i].hold; sim.startDrag(i,sim.limbs[i]); }
-  const l=sim.limbs[padLimb],c={x:sim.cur.x,y:sim.cur.y},moving=l.mode==='drag';
-  if(!pad.held[padLimb]){
-    /* what was meant: the hold under the hand, one it was over a blink ago, or the one being aimed at */
-    let k=null; if(moving){ const t=padHolds(l,c,28).filter(t=>t.k!==padFrom||t.d<22)[0], aim=padAim(l,c); k=t&&t.d<AIM.magnet?t.k:padNear&&padNear.t<.18&&sim.takes(l,padNear.k)?padNear.k:aim&&aim.d<115?aim.k:null; }
-    sim.endDrag(k); if(k!==null&&k!==padFrom) padPlaced++; padLimb=-1; return;
+  if(padLimb<0){ const i=pad.held.indexOf(true); if(i<0) return; padLimb=i; chosen=null; pad.soft=0; pad.fresh=true; padFrom=sim.limbs[i].hold; sim.startDrag(i,sim.limbs[i]); }
+  const l=sim.limbs[padLimb],c={x:sim.cur.x,y:sim.cur.y},m=Math.hypot(pad.rx,pad.ry),ux=pad.rx/(m||1),uy=pad.ry/(m||1);
+  if(!pad.held[padLimb]){      // the lit hold is the one it takes, even if the hand is still on its way
+    const k=chosen&&sim.takes(l,chosen.k)&&inReach(l,28)?chosen.k:null; if(k!==null){ sim.moveDrag(chosen); if(k!==padFrom) padPlaced++; } sim.endDrag(k); padLimb=-1; chosen=null; return;
   }
-  const m=Math.hypot(pad.rx,pad.ry);
-  if(!m&&!moving){ sim.startDrag(padLimb,l); return; }                              // nothing lifts until the stick moves
-  const near=padHolds(l,c,3).filter(t=>t.k!==padFrom)[0];
-  if(near&&near.d<44) padNear={k:near.k,t:0}; else if(padNear) padNear.t+=dt;
-  if(m){
-    let ux=pad.rx/m,uy=pad.ry/m,v=AIM.speed*Math.min(1,m)**1.4;
-    const t=padAim(l,c);
-    if(t){ ux+=((t.h.x-c.x)/t.d-ux)*AIM.steer; uy+=((t.h.y-c.y)/t.d-uy)*AIM.steer; const q=Math.hypot(ux,uy); ux/=q; uy/=q; }
-    if(near&&near.d<40) v*=AIM.slow;
-    c.x+=ux*v*dt; c.y+=uy*v*dt;
-  } else if(near&&near.d<AIM.magnet){ const f=Math.min(1,7*dt); c.x+=(near.h.x-c.x)*f; c.y+=(near.h.y-c.y)*f; }
-  const r=root(sim.b,padLimb),d=Math.hypot(c.x-r.x,c.y-r.y),L=sim.len(padLimb)+25; if(moving&&d>L){ c.x=r.x+(c.x-r.x)*L/d; c.y=r.y+(c.y-r.y)*L/d; }
+  if(!m&&!chosen&&l.mode!=='drag'){ pad.fresh=true; sim.startDrag(padLimb,l); return; }      // nothing lifts until the stick moves
+  if(m<.3) pad.fresh=true; pad.soft=m&&m<=AIM.firm?pad.soft+dt:0;
+  let free=0; if(m>AIM.firm){
+    if(!chosen) free=padPick(l,c,ux,uy)?0:AIM.free;
+    else if((chosen.age+=dt)<.12&&!pad.fresh){ const was=chosen,age=chosen.age; if(ux*was.ux+uy*was.uy<.97&&padPick(l,was.from,ux,uy)) chosen.age=age; }      // a thumb still swinging into place
+    else { const there=Math.hypot(chosen.x-c.x,chosen.y-c.y)<10; chosen.rest=there?chosen.rest+dt:0;
+      if(pad.fresh){ if(!padPick(l,chosen,ux,uy)){ chosen=null; free=AIM.free; } }                 // a new push: on to the next, or off the holds
+      else if(ux*chosen.ux+uy*chosen.uy<.8) { if(!padPick(l,chosen,ux,uy)){ chosen.ux=ux; chosen.uy=uy; } }
+      else if(there){ const h=sim.holds[chosen.k],to={x:chosen.x+ux*AIM.slide*dt,y:chosen.y+uy*AIM.slide*dt},q=h.t==='v'&&sim.at(l,chosen.k,to); if(q&&Math.hypot(q.x-to.x,q.y-to.y)<2){ chosen.x=q.x; chosen.y=q.y; chosen.rest=0; } else if(chosen.rest>AIM.dwell) padPick(l,chosen,ux,uy); } }      // a volume is slid over, and any other hold is stayed on for a moment
+    pad.fresh=false;
+  } else if(pad.soft>.15){ chosen=null; free=AIM.free*.6*m/AIM.firm; }
+  if(chosen){ const d=Math.hypot(chosen.x-c.x,chosen.y-c.y),f=Math.min(1,AIM.glide*dt/(d||1)); c.x+=(chosen.x-c.x)*f; c.y+=(chosen.y-c.y)*f; } else { c.x+=ux*free*dt; c.y+=uy*free*dt; }
+  const r=root(sim.b,padLimb),d=Math.hypot(c.x-r.x,c.y-r.y),L=sim.len(padLimb)+25; if(l.mode==='drag'&&d>L){ c.x=r.x+(c.x-r.x)*L/d; c.y=r.y+(c.y-r.y)*L/d; }
   sim.moveDrag(c);
 }
 
@@ -2255,6 +2287,7 @@ function events(){
   for(const [e,a,l,k,verdict] of sim.events.splice(0)){
     const did=counter?counter.see(sim,[e,a,l]):null; if(did!==null){ const D=DRILLS[drill]; if(did) pop('good',l,{t:D.yes,m:'!',c:'#159a93'}); else if(D.no) pop('miss',l,{t:D.no,m:'\u00d7',c:'#7d7468'}); }
     if(['grab','miss','press','slip','slide'].includes(e)) letGo();
+    if(e==='grab') isHand(l.i)?rumble(45,.45,.1):rumble(30,.22); if(e==='slip') rumble(110,.5,.35); if(e==='jump') rumble(90,.3,.4); if(e==='win') rumble(320,.7,.5);
     if(e==='press'){ chalk(a.x,a.y,3,20); sfx(isHand(l.i)?'palm':'smear',a.x); }
     if(e==='drop'){ chalk(a.x,a.y,3,18); sfx('lift',a.x); }
     if(e==='caught'&&!watching) jumps++; if(e==='jump'){ sim.legs().forEach(f=>chalk(f.x,f.y,4,30)); sfx('jump',a.x); }
@@ -2275,7 +2308,7 @@ function tick(dt){
   toast=Math.max(0,toast-dt); if(watching) watchTick(); if(mode==='title'||watching) [ix,iy]=bot.input(dt);
   if(mode==='play'&&clock<0&&sim.moved) clock=sim.t;
   if(panel&&mode==='play'&&!watching&&sim.moved) onWall.t+=dt; if(counter) counter.step(sim,dt); sim.step(dt,ix,iy); { const was=taut; taut=mode==='play'&&!watching&&sim.state==='climb'&&!leaping&&!sim.air?sim.taut(was):-1; if(taut!==was&&taut>=0) tautA=0; tautA+=((taut>=0?1:0)-tautA)*Math.min(1,dt*9); } events(); if(!party||!partyTick(dt)) doll.step(dt,sim); crowdTick(dt); after+=dt;
-  if(doll.hit>3&&!thudded){ thudded=true; sfx('mat',doll.P[0].x); chalk(doll.P[0].x,FLOOR+10,16,70); }
+  if(doll.hit>3&&!thudded){ thudded=true; rumble(240,.5,1); sfx('mat',doll.P[0].x); chalk(doll.P[0].x,FLOOR+10,16,70); }
   if(sim.state!=='climb'){
     if(mode==='title'&&after>2) goHome();
     if(mode==='play'&&sim.state==='fall'&&after>1.9) cut(retry);
@@ -2287,7 +2320,7 @@ function tick(dt){
   pops=pops.filter(p=>(p.t+=dt)<1.35);
   const tired=1-Math.min(sim.limbs[0].st,sim.limbs[1].st); breath-=dt; if(tired>.45&&sim.state==='climb'&&breath<0){ breath=1.7-tired; sfx('breath',sim.b.x,.35+tired*.65); }
   danger+=((sim.state==='climb'&&mode==='play'&&sim.touch().length<=2?1:0)-danger)*dt*5;
-  keyHint+=((mode==='play'&&(touch?lvl<3&&felt.size<3:lvl===0&&!usedKeys)&&!watching&&hints?1:0)-keyHint)*dt*3;
+  keyHint+=((mode==='play'&&(touch&&!pad.using?lvl<3&&felt.size<3:lvl===0&&!usedKeys)&&!watching&&hints?1:0)-keyHint)*dt*3;
   fade=clamp(fade+fadeDir*dt*3.4,0,1); const coming=need&&asked[need]&&!line.includes(need); if(fadeFn&&fade===1&&coming) waited+=dt; if(fadeFn&&fade===1&&!(coming&&waited<3)){ need=null; waited=0; const f=fadeFn; fadeFn=null; fadeDir=-1; f(); }
   if(mode==='play'){ idle+=dt; if(Object.values(keys).some(Boolean)||pid!==null||hip&&hip.id!==null) idle=0; if(idle>CLUB.idleSeconds*(panel?8:1)){ idle=0; goHome(); } }
 }
@@ -2897,6 +2930,7 @@ function draw(){
   } else if(mode==='play'&&sim.state==='climb'){
     const i=aim(mouse); sim.limbs.forEach(m=>{ const intro=!sim.moved&&lvl===0&&isHand(m.i)?.35+.35*Math.sin(sim.t*3.5):0,a=m.i===i||m.i===sim.drag?.9:intro; if(a>0){ g.beginPath(); g.arc(m.x,m.y,16,0,7); g.lineWidth=touch&&m.i===sim.drag?4:2; g.strokeStyle=`rgba(255,255,255,${a})`; g.stroke(); } });
   }
+  if(chosen&&padLimb>=0&&sim.state==='climb'&&mode==='play'){ const ok=inReach(sim.limbs[padLimb]); holdPath(g,sim.holds[chosen.k]); g.fillStyle=ok?'rgba(255,214,140,.3)':'rgba(255,255,255,.15)'; g.fill(); g.lineJoin='round'; g.lineWidth=ok?10:7; g.strokeStyle='rgba(24,20,17,.7)'; g.stroke(); g.lineWidth=ok?6:3.5; g.strokeStyle=ok?'#ffc861':'#fff'; g.stroke(); }      // the hold a controller has picked: gold if letting go takes it, white if it is just too far
   if(sim.air&&sim.air.aim&&!sim.air.push&&sim.state==='climb'){ const q=sim.passing(sim.air.aim); if(q){ holdPath(g,sim.holds[q.k]); g.fillStyle=q.near?'rgba(255,214,140,.3)':'rgba(255,255,255,.15)'; g.fill(); g.lineJoin='round'; g.lineWidth=q.near?10:7; g.strokeStyle='rgba(24,20,17,.7)'; g.stroke(); g.lineWidth=q.near?6:3.5; g.strokeStyle=q.near?'#ffc861':'#fff'; g.stroke(); } }      // the hold under the pointer: gold once it can be reached
   if(spot&&sim.state==='climb'){ holdPath(g,spot.h); g.lineWidth=4; g.strokeStyle=`rgba(255,255,255,${Math.sin(Math.min(1,spot.t/2.2)*Math.PI)*.9})`; g.stroke(); }
   if(!down) sim.limbs.forEach(l=>{ if(l.mode!=='on') return; const f=isHand(l.i)?{x:0,y:0}:doll.feet[l.i-2]; if(isHand(l.i)){ pool(l.x+2,l.y+5,19,13,.5); pool(l.x+1,l.y+2,11,8,.55); } else { pool(l.x+f.x+2,l.y+f.y+7,21,10,.55); pool(l.x+f.x,l.y+f.y+5,13,5,.6); } });      // where skin and rubber touch a hold
@@ -2925,7 +2959,7 @@ pool(h.x+6,HINGE+14,clamp(120-(HINGE-h.y)*.12,44,120),13,.5);
   }
   if(party&&party.air) drawParty();
   dress(); drawCrowd(); pops.forEach(drawPop); onScreen(()=>{ drawFilm(); g.translate(safe.l*cv.width/viewW/scale,safe.t*cv.width/viewW/scale); drawSigns(); drawPanel(); drawDrill(); }); if(!leaping&&!sim.air) drawTag(); drawJump(); if(!leaping) drawPadHelp(); onScreen(drawWatch);
-  if(keyHint>.02&&touch){ g.globalAlpha=keyHint; if(!stuck()) { const h=onPage(hipSpot()),u=1/base.k; onScreen(()=>{ pill('Drag from anywhere around him',640,44,26,'rgba(24,20,17,.78)','#f3e9dc'); for(const [t,y] of [['Hand',-74],['Hips',0],['Foot',74]]) if(!felt.has(t)) for(const s of [-1,1]) pill(t,(clamp(h.x+s*125,40,viewW-40)-base.x)*u,(h.y+y-base.y)*u,14*u,t==='Hips'?'#eeb35f':'rgba(24,20,17,.78)',t==='Hips'?'#1d1712':'#f3e9dc'); }); } g.globalAlpha=1; }
+  if(keyHint>.02&&touch&&!pad.using){ g.globalAlpha=keyHint; if(!stuck()) { const h=onPage(hipSpot()),u=1/base.k; onScreen(()=>{ pill('Drag from anywhere around him',640,44,26,'rgba(24,20,17,.78)','#f3e9dc'); for(const [t,y] of [['Hand',-74],['Hips',0],['Foot',74]]) if(!felt.has(t)) for(const s of [-1,1]) pill(t,(clamp(h.x+s*125,40,viewW-40)-base.x)*u,(h.y+y-base.y)*u,14*u,t==='Hips'?'#eeb35f':'rgba(24,20,17,.78)',t==='Hips'?'#1d1712':'#f3e9dc'); }); } g.globalAlpha=1; }
   else if(keyHint>.02){ const kx=wall.holds[2][1]<640?1040:240; g.globalAlpha=keyHint*.75; g.font='400 17px Chunky,"Arial Black",Arial,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; for(const [k,x,y] of [['W',0,0],['A',-38,38],['S',0,38],['D',38,38]]){ g.strokeStyle=g.fillStyle=wall.steep>.35?'#f3e9dc':'#2a2623'; g.lineWidth=1.6; if(pad.using){ g.beginPath(); g.arc(kx,619,30,0,7); g.moveTo(kx+17,619); g.arc(kx,619,17,0,7); g.stroke(); g.fillText('L',kx,620); break; } g.beginPath(); g.rect(kx+x-16,600+y-16,32,32); g.stroke(); g.fillText(k,kx+x,601+y); } g.globalAlpha=1; }
   onScreen(()=>{
   if(danger>.02){ const q=g.createRadialGradient(cv.width/2,cv.height/2,cv.height*.35,cv.width/2,cv.height/2,cv.width*.62); q.addColorStop(0,'rgba(0,0,0,0)'); q.addColorStop(1,`rgba(10,5,5,${danger*.6})`); g.fillStyle=q; g.fillRect(0,0,cv.width,cv.height); }
@@ -2936,7 +2970,7 @@ pool(h.x+6,HINGE+14,clamp(120-(HINGE-h.y)*.12,44,120),13,.5);
 let last=0,acc=0;
 let pace=1;                                            // slows down while he is in the air
 function frame(t){ pollPad(); const dt=Math.min(.1,(t-last)/1000||0); acc+=dt; last=t; if(helpOn){ idle=0; helpIdle+=Math.min(.1,acc); if(helpIdle>180) help(false); } if(paused){ idle+=acc; acc=0; if(idle>(choosing&&choosing!=='pick'&&PANEL_ASKS.includes(choosing)?1e9:CLUB.idleSeconds*(panel?8:1))){ pause(false); goHome(); } } while(acc>=1/120){ aimJump(1/120); pace+=((sim.air&&!sim.air.push&&mode==='play'?SLOW:1)-pace)*.12; tick(pace/120); acc-=1/120; } lookAround(dt); draw(); musicTick(); requestAnimationFrame(frame); }
-$('grit').style.background=`url(${GRIT.toDataURL()})`; setHints(hints); setMusic(tuneOn); setFull(full); setStyle(style); setRes(res); setGraphics(gfx);
+$('grit').style.background=`url(${GRIT.toDataURL()})`; setHints(hints); setMusic(tuneOn); setFull(full); setShake(shake); setStyle(style); setRes(res); setGraphics(gfx);
 /* Opening. Building the first wall takes a phone a second or so, so the cover is drawn first, and an installed app held upright gets a moment to turn. Then the cover lifts, once there is a picture, the letters are in and the screen has settled. */
 let letters=false; { const p=document.fonts?.load('20px Chunky'),ok=()=>{ letters=true; }; p?p.then(ok,ok):ok(); }
 function lift(t0=performance.now()){ const c=$('cover'),now=performance.now(); if(!c) return; if(now-t0<4000&&!(letters&&now-sizedAt>150&&now-t0>80)) return requestAnimationFrame(()=>lift(t0)); c.classList.add('up'); setTimeout(()=>c.remove(),400); }

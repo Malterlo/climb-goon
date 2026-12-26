@@ -33,6 +33,8 @@ A small bouldering demo with a ragdoll climber. Every wall is generated on the s
 - **New versions load by themselves:** on the title screen the game checks if the page has changed, and if so reloads once (`checkNew`). Never during a climb
 - **Labels for touch:** Hand, Hips and Foot show beside him for the first three walls, and each goes once that part has been moved from afar (`felt`)
 - **Install card:** on a phone in the browser, the title screen offers to install the app (`install`). Android opens its own install window, an iPhone shows the steps. **Not now** hides the card for two weeks, and Settings keeps an **Install app** button
+- **Scroll wheel** (or a trackpad pinch) zooms from anywhere on the wall
+- **Vibration** on controllers and Android phones: a tap for a grip, a tremble when the arms are nearly done, a thud on the mat (`rumble`). There is a switch in Settings. iPhones do not let a page do it
 - **Zoom wheel on touch**, above the jump stick: scroll it up to zoom in, down to zoom out to the whole wall. A flick keeps it turning. Zoomed in, the picture follows the climber (`view`, `lookAround`). Near the middle it clicks back to the normal close-up. The closest it goes is `CLOSEST`
 - **Jump stick on touch:** pull it back and let go. The ring shows the power (`moveStick`)
 - The further his hips hang off the wall, the **bigger** he is drawn (`bigOf`) and the further his shadow slides away (`withDepth`)
@@ -65,9 +67,11 @@ A small bouldering demo with a ragdoll climber. Every wall is generated on the s
 **Controller** (Xbox layout)
 
 - **Left stick** shifts body weight
-- Hold **LB / RB** for the left / right hand, **LT / RT** for the left / right foot. Aim with the **right stick** and let go to place it, with a little aim assist
+- Hold **LB / RB** for the left / right hand, **LT / RT** for the left / right foot. Push the **right stick** toward a hold to light it up, and let go of the button to take it (`padPick`). Push again for the next one, or keep pushing. Gold means it will hold, white means lean closer first. A gentle push moves freely, for blank wall and for the right spot on a volume
 - **B** lets the stretched foot go
 - Hold **A** and pull back the **left stick** to wind up a jump, let go of **A** to fly. In the air, aim with the **right stick** and press **A** to grab
+- **D-pad up / down** zooms while climbing
+- Button names follow the controller: Xbox, PlayStation or Nintendo (`KEYS`). The menus show them too
 - **Start** pause, **Y** retry, **View** skip wall, **A** confirm, **D-pad** or left stick for menus
 
 Each move is rated against the best one available: Buff move, Good beta, Solid, Risky or Blunder.
@@ -143,6 +147,5 @@ In this order, because each step builds on the one before. Several steps come fr
 
 ### Later ideas
 
-- **Controller**: left stick only, snapping to holds. It does not affect grades, so it can be done any time
 - **Looks**: clothes, hair, skin and body shapes, with one height for everyone
 - **Multiplayer**: shared wall links, then ghosts, live versus on Cloudflare, and leaderboards
