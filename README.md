@@ -7,7 +7,7 @@ A small bouldering demo with a ragdoll climber. Every wall is generated on the s
 - **Drag** hands and feet onto holds of the same colour as the start hold
 - **Drag the hips** (or press **W A S D**) to shift body weight. Let go and they hold that lean until your next hand or foot lands
 - A foot that holds you back, because its leg is stretched out straight, gets a **yellow ring**. **Right-click** anywhere to let it go, even in the middle of a reach, or right-click either foot to take that one off. On a touchscreen, tap the ringed foot. `TAUT` sets how straight the leg has to be
-- On a touchscreen, one finger can hold the hips while another moves a hand or foot. Touching empty wall moves the hips too
+- On a touchscreen you can **drag from anywhere**: above his hips takes the hand on that side, below them the foot, level with them the hips, and it moves as far as your thumb does (`sense`, `LEVEL`). Touching a hand, a foot or his body works too. While one thumb holds a hand or foot, the other moves the hips from anywhere, and the other way round
 - **Jump** like a slingshot: hold **Space**, pull the mouse back, let go. The further you pull, the harder he jumps, and poor feet or tired arms weaken it. A poor handhold to push from takes a little off too, up to about a tenth of the height (`LOOSE`, `FIRM`). Time slows in the air: **click a hold** as you pass it, best near the top of the flight, where the catch costs the least. Miss it and you fall. After the catch, the feet swing back onto the wall by themselves. Right-click while pulling calls it off. On a touchscreen, hold **Jump**, slide your thumb back, lift it, then tap a hold. The numbers are `KICK`, `FLY` and `SLOW`
 - Let an arm hang to shake it out. Strength comes back quickly at first, then ever slower, and hard effort leaves you a little weaker for the rest of the climb. Straight arms and big holds tire you less. The numbers are in `REST` (recovery) and `PUMP` (how fast arms tire)
 - Keep at least **two points of contact** or you fall
@@ -50,6 +50,7 @@ A small bouldering demo with a ragdoll climber. Every wall is generated on the s
 - Stuck? The crowd shouts what to do next
 - Do not like a wall? **K** (**View** on a controller, **Skip** on a touchscreen, or **Skip wall** in the pause menu) swaps it for a new one of the same grade, in the same spot in the run. It costs nothing and is not a send. The end card counts your skips. Spare walls are found in the background while you climb, in `stock`
 - On a touchscreen, **Menu** in the corner opens the pause menu
+- On a phone the **recap** after a wall is a smaller card on the side he is not on, and a tap goes on (`showCard`)
 - **R** retry, **M** mute everything, **N** music on or off (also in the pause menu), **Tab** pause
 - **Music and sound effects** are made by the game itself, so there are no sound files. A mellow groove loops while the tune on top is made up as it goes. The drums join in when you climb, the music goes muffled when an arm is nearly spent, and it drops out when you fall. Each type of hold sounds different. Loudness is in `MIX`, the chords in `CHORDS`, the effects in `FX`
 - **G** (or **Style** under Settings) switches between the cloth doll look and a realistic one

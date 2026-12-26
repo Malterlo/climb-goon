@@ -79,6 +79,13 @@
   @container (max-width:430px) { #help button { padding:12px 6px; font-size:12px; } }
   @keyframes card { from { opacity:0; translate:0 14px; } }
   @media (prefers-reduced-motion:reduce) { #card { animation:none; } }
+  #card em { display:block; margin-top:14px; font-style:normal; font-size:14px; font-weight:bold; color:var(--accent); }
+  /* phones: a tighter card in the middle of its side, all of it on the screen, with the closing words beside it */
+  @container (max-height:480px) { #card { top:calc(8px + var(--st)); bottom:calc(8px + var(--sb)); height:fit-content; max-height:calc(100cqh - 16px - var(--st) - var(--sb)); margin:auto 0; width:min(330px,52cqw); padding:14px 16px; overflow:hidden; } #card.left { left:calc(14px + var(--sl)); } #card.right { right:calc(14px + var(--sr)); }
+    #card small { font-size:13px; } #card h2 { margin:3px 0 11px; font-size:38px; } #card p { margin:-3px 0 11px; font-size:14px; line-height:1.3; } #card dl { justify-content:space-between; gap:8px 10px; } #card dt { font-size:12px; } #card dd { margin-top:1px; font-size:21px; }
+    #card ul { display:grid; grid-template-columns:1fr 1fr; gap:6px 8px; margin-top:11px; padding-top:11px; font-size:13px; white-space:nowrap; } #card li { gap:6px; } #card i { width:20px; height:20px; font-size:10px; } #card em { margin-top:10px; font-size:13px; }
+    body:has(#card.right:not([hidden])) #words { top:calc(20px + var(--st)); bottom:auto; max-width:calc(100cqw - min(330px,52cqw) - 40px - max(5cqw,calc(var(--sl) + 12px)) - var(--sr)); } body:has(#card.right:not([hidden])) #words b { font-size:clamp(28px,5cqw,42px); } }
+  @container (max-height:350px) { #card { padding:10px 14px; } #card h2 { margin:2px 0 8px; font-size:31px; } #card p { margin-bottom:8px; font-size:13px; line-height:1.25; } #card ul { gap:4px 8px; margin-top:8px; padding-top:8px; } #card em { margin-top:7px; } }
   #pause button { white-space:nowrap; }
   /* settings: the name on the left, what it is set to on the right */
   #pause .quiet button { display:flex; justify-content:space-between; gap:18px; } #pause button[hidden] { display:none !important; } #pause em,#levels em { font-style:normal; color:var(--accent); } #pause em.off,#levels em.off { color:var(--soft); opacity:.75; } #pause button:focus em,#levels .on em { color:inherit; opacity:1; }
@@ -1397,7 +1404,7 @@ function lookAround(dt){ // every frame: glide there
   const to=view(),was=close; if(to.z===was.z&&to.x===was.x&&to.y===was.y) return;
   if(Math.abs(to.z-was.z)<.001&&Math.hypot(to.x-was.x,to.y-was.y)<.1) look(to);
   else { const z=was.z+(to.z-was.z)*(1-Math.exp(-dt*20)),k=1-Math.exp(-dt*9),mid=(size,a,b)=>{ const p=(size/2-a)/was.z,q=(size/2-b)/to.z; return clamp(size/2-(p+(q-p)*k)*z,size*(1-z),0); }; look({z,x:mid(viewW,was.x,to.x),y:mid(viewH,was.y,to.y)}); }
-  if(pid!==null&&dragAt){ mouse=pt(dragAt); sim.moveDrag(mouse); } if(hip&&hip.id!==null&&hipAt){ const p=pt(hipAt); hip.ox=p.x-hip.x; hip.oy=p.y-hip.y; }      // the wall slid under a finger: a hand stays with it, the hips stay put
+  if(pid!==null&&dragAt){ mouse=pt(dragAt,apart); sim.moveDrag(mouse); } if(hip&&hip.id!==null&&hipAt){ const p=pt(hipAt); hip.ox=p.x-hip.x; hip.oy=p.y-hip.y; }      // the wall slid under a finger: a hand stays with it, the hips stay put
 }
 function turnZoom(u){ zoom=clamp(u,home.z>1?-1:0,1); $('zoom').style.setProperty('--turn',(-zoom*ROLL).toFixed(1)+'px'); }
 function settle(){ if(Math.abs(zoom)<.08) turnZoom(0); }      // near the middle it clicks home
@@ -1918,12 +1925,22 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{ const k=e.key.toLowerCase(); if(k===' '&&leaping?.by==='key') letFly(); keys[ARROWS[k]||k]=false; });
 addEventListener('blur',()=>{ for(const k in keys) keys[k]=false; letFly(false); });
 
-const pt=e=>{ const d=cv.width/viewW,p=finger(e); return unproject(((p.x-close.x)/close.z*d-ox)/scale,((p.y-close.y)/close.z*d-oy)/scale); };
+const pt=(e,by={x:0,y:0})=>{ const d=cv.width/viewW,p=finger(e); p.x+=by.x; p.y+=by.y; return unproject(((p.x-close.x)/close.z*d-ox)/scale,((p.y-close.y)/close.z*d-oy)/scale); };
 let mouse={x:-999,y:0},pid=null;
 function pick(p,bd=44){ let b=-1; sim.limbs.forEach(l=>{ const d=Math.hypot(l.x-p.x,l.y-p.y); if(d<bd){bd=d;b=l.i;} }); return b; }
 /* Dragging the hips: they follow the pointer with the same effort as W A S D. One mouse cannot hold the hips
    and move a hand, so after letting go they keep that lean until the next hand or foot lands.
    With touch, one finger can hold the hips while another moves a limb. */
+/* Touch works from anywhere, so a thumb never has to stretch to him or cover the hold. Above his hips it takes the hand on that side, below them the foot, and beside them, within LEVEL
+   pixels, the hips. Right on a limb or on his body it takes that. A limb taken from afar moves as far as the thumb does: apart is how far from the thumb it is, on the page. */
+const LEVEL=36; let apart={x:0,y:0}; const onPage=q=>({x:(q.x*base.k+base.x)*close.z+close.x,y:(q.y*base.k+base.y)*close.z+close.y});
+function sense(e,p,leaning){ // leaning: another finger has the hips already
+  const i=leaning?pick(p,reach(44)):aim(p); if(i!==-1) return i; const f=finger(e),h=onPage(hipSpot()); return !leaning&&Math.abs(f.y-h.y)<LEVEL?'hips':(f.y<h.y?0:2)+(f.x<h.x?0:1);
+}
+function takeLimb(i,e,p){
+  const l=sim.limbs[i],near=!touch||pick(p,reach(44))===i,q=near?null:onPage(project(l.x,l.y)),f=finger(e); apart=near?{x:0,y:0}:{x:q.x-f.x,y:q.y-f.y}; mouse=near?p:{x:l.x,y:l.y};
+  pid=e.pointerId; dragAt=e; cv.setPointerCapture(pid); cv.classList.add('drag'); tapped=touch&&near&&i===taut?i:null; sim.startDrag(i,mouse);
+}
 let hipAt=null,dragAt=null;      // the last touch of each, for when the picture moves under a finger that does not
 let hip=null, touch=matchMedia('(pointer:coarse)').matches;      // hip: where they should go, and the pointer (id) holding them
 const reach=n=>touch?Math.max(n,30*unit()):n;            // a fingertip needs about the same room on any screen
@@ -1964,7 +1981,7 @@ const press=e=>{
   if(sim.air&&mode==='play'&&!paused&&!watching){ mouse=pt(e); holding=e.pointerId; grab=.3; return; }      // in the air: take the hold under the pointer
   if(mode==='play'&&!paused&&!watching&&sim.state==='climb'&&padLimb<0&&(pid!==null||hip&&hip.id!==null)){       // a second finger takes whatever the first one has not
     const p=pt(e); if(!touch) return; if(pid!==null){ if(!hip||hip.id===null) holdHips(e,p); return; }
-    const i=pick(p,reach(44)); if(i>=0){ mouse=p; pid=e.pointerId; dragAt=e; cv.setPointerCapture(pid); tapped=i===taut?i:null; sim.startDrag(i,p); } return;
+    return takeLimb(sense(e,p,true),e,p);
   }
   wake(); mouse=pt(e);
   if(mode==='title') return start(grade);
@@ -1973,10 +1990,10 @@ const press=e=>{
   if(paused||mode!=='play'||pid!==null||padLimb>=0) return;
   if(watching) return stopWatch();
   if(sim.state==='fall'){ if(after>.6) cut(retry); return; }
-  const i=aim(mouse); if(i==='hips'||(i<0&&touch)) return holdHips(e,mouse); if(i<0) return; pid=e.pointerId; dragAt=e; cv.setPointerCapture(pid); cv.classList.add('drag'); tapped=touch&&i===taut?i:null; sim.startDrag(i,mouse);
+  const i=touch?sense(e,mouse):aim(mouse); if(i==='hips') return holdHips(e,mouse); if(i>=0) takeLimb(i,e,mouse);
 };
 cv.addEventListener('pointerdown',press);
-cv.addEventListener('pointermove',e=>{ idle=0; if(hip&&e.pointerId===hip.id){ hipAt=e; const p=pt(e); hip.x=p.x-hip.ox; hip.y=p.y-hip.oy; if(Math.hypot(hip.x-sim.b.x,hip.y-sim.b.y)>10) usedKeys=true; return; } if(pid!==null&&e.pointerId!==pid) return; mouse=pt(e); if(pid!==null){ dragAt=e; sim.moveDrag(mouse); } });
+cv.addEventListener('pointermove',e=>{ idle=0; if(hip&&e.pointerId===hip.id){ hipAt=e; const p=pt(e); hip.x=p.x-hip.ox; hip.y=p.y-hip.oy; if(Math.hypot(hip.x-sim.b.x,hip.y-sim.b.y)>10) usedKeys=true; return; } if(pid!==null&&e.pointerId!==pid) return; mouse=pid!==null?pt(e,apart):pt(e); if(pid!==null){ dragAt=e; sim.moveDrag(mouse); } });
 const up=e=>{ if(e.pointerId===holding) holding=null; if(hip&&e.pointerId===hip.id){ hip.id=null; if(pid===null) cv.classList.remove('drag'); return; } if(e.pointerId!==pid) return; pid=null; if(!hip||hip.id===null) cv.classList.remove('drag'); const tap=tapped!==null&&tapped===sim.drag&&sim.limbs[tapped].mode==='on'?tapped:-1; tapped=null; if(sim.drag>=0) sim.endDrag(); if(tap>=0&&e.type!=='pointercancel'&&canDrop()&&sim.drop(tap)){ drops++; taut=-1; } };
 cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
 
@@ -2138,14 +2155,15 @@ let tally={},clock=-1,lastKind='',flakes=[],totals={walls:0,flashes:0,attempts:0
 const clockText=t=>{ t=Math.round(t); return (t/60|0)+':'+String(t%60).padStart(2,'0'); };
 function showCard(top,title,stats,verdicts,sideName,note=''){
   const c=$('card'); c.className='glass '+sideName; c.hidden=false;
-  c.innerHTML=`<small>${top}</small><h2>${title}</h2>${note?`<p>${note}</p>`:''}<dl>${stats.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`+(verdicts.length?`<ul>${verdicts.map(k=>`<li><i style="background:${RATING[k].c}">${RATING[k].m}</i>${RATING[k].t} ×${tally[k]}</li>`).join('')}</ul>`:'');
+  c.innerHTML=`<small>${top}</small><h2>${title}</h2>${note?`<p>${note}</p>`:''}<dl>${stats.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`+(verdicts.length?`<ul>${verdicts.map(k=>`<li><i style="background:${RATING[k].c}">${RATING[k].m}</i>${RATING[k].t} ×${tally[k]}</li>`).join('')}</ul>`:'')+(touch?'<em>Tap to go on</em>':'');
 }
 const angle=q=>Math.abs(q*50)<3?'vertical':q<0?`a ${Math.round(-q*50)}° slab`:`a ${Math.round(q*50)}° overhang`, crux=w=>w.why?`Crux: ${w.why}${w.fold?`, on a wall that goes from ${angle(w.steep)} to ${angle(w.fold.steep)}`:w.steep*50>=10?`, on a ${Math.round(w.steep*50)}° overhang`:w.steep<0?`, on a ${Math.round(-w.steep*50)}° slab`:''}`+(w.needs&&w.needs.length?`. It needs ${w.needs.slice(0,2).map(q=>MOVE_NAMES[q]).join(' and ')}`:''):'';      // what earned it the grade
 function sendCard(){
-  const q=party; if(q.card) return; q.card=true; sfx('card'); q.end=q.t+4.2;
-  if(panel) return showCard(`Wall ${lvl+1} of ${PANEL.walls.length}`,'Sent!',[['Attempts',attempts],['Time',clockText(q.time)]],[],q.x<640?'right':'left','Next: your grade for it.');
-  if(drill){ const D=DRILLS[drill],c=counter; q.end+=2; return showCard(`${D.name}, wall ${lvl+1} of ${runLength()}`,c.passed?'Nailed it!':'Sent!',[[D.stat,D.goal?c.good:`${c.good} of ${c.n}`],['Attempts',attempts],['Time',clockText(q.time)]],[],q.x<640?'right':'left',c.passed?'':D.tip+'.'); }
-  showCard(`About ${CLUB.grades[grade].name}, wall ${lvl+1} of ${CLUB.walls}${ROUTES[wall.shape]?', '+ROUTES[wall.shape].name.toLowerCase():''}`,q.flash?'Flash!':'Sent!',[['Attempts',attempts],['Time',clockText(q.time)],['Moves',Object.values(tally).reduce((a,b)=>a+b,0)]],Object.keys(RATING).filter(k=>tally[k]),(q.x<640?'right':'left')+(q.flash?' flash':''),crux(wall));
+  const q=party; if(q.card) return; const free=onPage({x:q.x,y:0}).x<viewW/2?'right':'left';      // the side he is not on, as zoomed now
+  q.card=true; sfx('card'); q.end=q.t+4.2;
+  if(panel) return showCard(`Wall ${lvl+1} of ${PANEL.walls.length}`,'Sent!',[['Attempts',attempts],['Time',clockText(q.time)]],[],free,'Next: your grade for it.');
+  if(drill){ const D=DRILLS[drill],c=counter; q.end+=2; return showCard(`${D.name}, wall ${lvl+1} of ${runLength()}`,c.passed?'Nailed it!':'Sent!',[[D.stat,D.goal?c.good:`${c.good} of ${c.n}`],['Attempts',attempts],['Time',clockText(q.time)]],[],free,c.passed?'':D.tip+'.'); }
+  showCard(`About ${CLUB.grades[grade].name}, wall ${lvl+1} of ${CLUB.walls}${ROUTES[wall.shape]?', '+ROUTES[wall.shape].name.toLowerCase():''}`,q.flash?'Flash!':'Sent!',[['Attempts',attempts],['Time',clockText(q.time)],['Moves',Object.values(tally).reduce((a,b)=>a+b,0)]],Object.keys(RATING).filter(k=>tally[k]),free+(q.flash?' flash':''),crux(wall));
 }
 function skipParty(){ if(after<.6) return; party.card?party.end=0:sendCard(); }                 // first press brings the card, the next moves on
 function confetti(n){ const cols=[sim.lv.color,sim.lv.color,'#f6f2e8','#f5c518']; for(let i=0;i<n;i++) flakes.push({x:party.x+(Math.random()-.5)*520,y:-20-Math.random()*260,vx:(Math.random()-.5)*50,vy:150+Math.random()*130,a:Math.random()*7,w:5+Math.random()*6,c:cols[Math.random()*4|0]}); }
@@ -2857,7 +2875,7 @@ function draw(){
       const q=!hand&&sim.hooks(l,h)?1:hand?clamp((h.face?volHand(h,r)[0]:quality(h.t,h.x,h.y,r,h.a))*goodness(h.z,h.k),0,1):clamp(sim.toe(h,r)*1.3-.5,0,1); holdPath(g,h0); g.lineWidth=k===n?4.5:2.5; g.strokeStyle=`rgba(255,255,255,${k===n?1:.2+q*.6})`; g.stroke();
       if(h.face&&k===n){ facePath(g,h0,h); g.fillStyle=`rgba(255,255,255,${.1+.3*q})`; g.fill(); } });      // the face it will land on: brighter means it holds better there
   } else if(mode==='play'&&sim.state==='climb'){
-    const i=aim(mouse); sim.limbs.forEach(m=>{ const intro=!sim.moved&&lvl===0&&isHand(m.i)?.35+.35*Math.sin(sim.t*3.5):0,a=m.i===i||m.i===sim.drag?.9:intro; if(a>0){ g.beginPath(); g.arc(m.x,m.y,16,0,7); g.lineWidth=2; g.strokeStyle=`rgba(255,255,255,${a})`; g.stroke(); } });
+    const i=aim(mouse); sim.limbs.forEach(m=>{ const intro=!sim.moved&&lvl===0&&isHand(m.i)?.35+.35*Math.sin(sim.t*3.5):0,a=m.i===i||m.i===sim.drag?.9:intro; if(a>0){ g.beginPath(); g.arc(m.x,m.y,16,0,7); g.lineWidth=touch&&m.i===sim.drag?4:2; g.strokeStyle=`rgba(255,255,255,${a})`; g.stroke(); } });
   }
   if(sim.air&&sim.air.aim&&!sim.air.push&&sim.state==='climb'){ const q=sim.passing(sim.air.aim); if(q){ holdPath(g,sim.holds[q.k]); g.fillStyle=q.near?'rgba(255,214,140,.3)':'rgba(255,255,255,.15)'; g.fill(); g.lineJoin='round'; g.lineWidth=q.near?10:7; g.strokeStyle='rgba(24,20,17,.7)'; g.stroke(); g.lineWidth=q.near?6:3.5; g.strokeStyle=q.near?'#ffc861':'#fff'; g.stroke(); } }      // the hold under the pointer: gold once it can be reached
   if(spot&&sim.state==='climb'){ holdPath(g,spot.h); g.lineWidth=4; g.strokeStyle=`rgba(255,255,255,${Math.sin(Math.min(1,spot.t/2.2)*Math.PI)*.9})`; g.stroke(); }
@@ -2887,7 +2905,7 @@ pool(h.x+6,HINGE+14,clamp(120-(HINGE-h.y)*.12,44,120),13,.5);
   }
   if(party&&party.air) drawParty();
   dress(); drawCrowd(); pops.forEach(drawPop); onScreen(()=>{ drawFilm(); g.translate(safe.l*cv.width/viewW/scale,safe.t*cv.width/viewW/scale); drawSigns(); drawPanel(); drawDrill(); }); if(!leaping&&!sim.air) drawTag(); drawJump(); if(!leaping) drawPadHelp(); onScreen(drawWatch);
-  if(keyHint>.02&&touch){ g.globalAlpha=keyHint; if(!stuck()) onScreen(()=>pill('Drag the hips to shift your weight',640,44,26,'rgba(24,20,17,.78)','#f3e9dc')); g.globalAlpha=1; }
+  if(keyHint>.02&&touch){ g.globalAlpha=keyHint; if(!stuck()) { const h=onPage(hipSpot()),u=1/base.k; onScreen(()=>{ pill('Drag from anywhere around him',640,44,26,'rgba(24,20,17,.78)','#f3e9dc'); for(const [t,y] of [['Hand',-74],['Hips',0],['Foot',74]]) for(const s of [-1,1]) pill(t,(clamp(h.x+s*125,40,viewW-40)-base.x)*u,(h.y+y-base.y)*u,14*u,t==='Hips'?'#eeb35f':'rgba(24,20,17,.78)',t==='Hips'?'#1d1712':'#f3e9dc'); }); } g.globalAlpha=1; }
   else if(keyHint>.02){ const kx=wall.holds[2][1]<640?1040:240; g.globalAlpha=keyHint*.75; g.font='400 17px Chunky,"Arial Black",Arial,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; for(const [k,x,y] of [['W',0,0],['A',-38,38],['S',0,38],['D',38,38]]){ g.strokeStyle=g.fillStyle=wall.steep>.35?'#f3e9dc':'#2a2623'; g.lineWidth=1.6; if(pad.using){ g.beginPath(); g.arc(kx,619,30,0,7); g.moveTo(kx+17,619); g.arc(kx,619,17,0,7); g.stroke(); g.fillText('L',kx,620); break; } g.beginPath(); g.rect(kx+x-16,600+y-16,32,32); g.stroke(); g.fillText(k,kx+x,601+y); } g.globalAlpha=1; }
   onScreen(()=>{
   if(danger>.02){ const q=g.createRadialGradient(cv.width/2,cv.height/2,cv.height*.35,cv.width/2,cv.height/2,cv.width*.62); q.addColorStop(0,'rgba(0,0,0,0)'); q.addColorStop(1,`rgba(10,5,5,${danger*.6})`); g.fillStyle=q; g.fillRect(0,0,cv.width,cv.height); }
