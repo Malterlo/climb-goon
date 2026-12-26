@@ -53,6 +53,10 @@
   /* phones, in the browser: put it on the home screen */
   #install { position:fixed; right:calc(12px + var(--sr)); top:calc(12px + var(--st)); width:236px; box-sizing:border-box; padding:12px; pointer-events:auto; text-shadow:none; background:rgba(24,20,17,.86); } #install[hidden] { display:none; }
   #words #install b { font-size:18px; letter-spacing:0; line-height:1; color:var(--accent); } #words #install span { margin:6px 0 10px; font-size:14px; font-weight:bold; line-height:1.2; color:var(--ink); } #install button { font-size:16px; padding:14px 15px; border:0; color:var(--ink); background:none; } #install #getapp { color:#1d1712; background:var(--accent); }
+  /* the opening: the same dark as the app's own splash, until the first wall is up and the letters are in. It clears itself after a while, whatever happens */
+  #cover { position:fixed; inset:0; z-index:9; display:flex; align-items:center; justify-content:center; gap:16px; background:#0d0c0b; animation:clear .3s 9s forwards; transition:opacity .35s; } #cover.up { opacity:0; pointer-events:none; } @keyframes clear { to { opacity:0; visibility:hidden; } }
+  #cover i { width:11px; height:11px; background:var(--accent); opacity:.25; animation:beat 1s ease-in-out infinite; } #cover i:nth-child(2) { animation-delay:.16s; } #cover i:nth-child(3) { animation-delay:.32s; } @keyframes beat { 40% { opacity:1; } }
+  body:has(#cover:not(.up)) #shelf > div { animation-duration:0s !important; }
   /* showcase: the menu hidden, only the name and a small Menu button left over the wall */
   #handle { display:none; font-size:17px; padding:13px 15px; border:0; color:var(--ink); background:rgba(24,20,17,.72); } #handle:hover { background:rgba(24,20,17,.92); } .shut #handle { display:block; } .shut > :not(#handle) { display:none !important; } #shelf:not(.shut) > div { animation:slidein .28s cubic-bezier(.2,.8,.2,1); } @keyframes slidein { from { opacity:0; translate:-24px 0; } } @media (prefers-reduced-motion:reduce) { #shelf:not(.shut) > div { animation:none; } }
   @container (max-height:480px) { #shelf { gap:10px; margin-top:12px; } #go { font-size:27px; padding:14px 24px; } }
@@ -121,6 +125,7 @@
 </style>
 </head>
 <body>
+<div id="cover" aria-hidden="true"><i></i><i></i><i></i></div>
 <i id="safe" aria-hidden="true"></i><div id="stage"><canvas id="sideL" class="side" aria-hidden="true" hidden></canvas><canvas id="sideR" class="side" aria-hidden="true" hidden></canvas>
 <canvas id="head" aria-hidden="true" hidden></canvas><canvas id="wall" aria-hidden="true"></canvas><canvas id="upper" aria-hidden="true" hidden></canvas></div>
 <canvas id="c" aria-label="A climbing wall. Drag the climber's hands and feet onto holds of one colour. Drag the hips, or use W A S D, to shift body weight. Game controllers work too."></canvas>
@@ -1431,12 +1436,26 @@ function resize(){
   scale=Math.min(cv.width/W,cv.height/H); ox=(cv.width-W*scale)/2; oy=cv.height-H*scale; dots=cv.width/viewW; base={k:scale/dots,x:ox/dots,y:oy/dots}; if(sim){ paintWall(); setLean(wall); fit(wall); }
 }
 /* Full screen on phones and tablets: a page may only ask for it as a finger lifts, so the first tap does it, and so does the next one after leaving the game. The pause menu turns it off.
-   The installed app opens that way by itself (manifest.webmanifest), has no switch, and asks as well, for phones that still leave a bar. On an iPhone installing is the only way */
-let full=true; try{ full=localStorage.getItem('full')!=='off'; }catch{} const canFull=()=>!!document.documentElement.requestFullscreen&&matchMedia('(pointer:coarse)').matches,installed=['fullscreen','standalone'].some(q=>matchMedia(`(display-mode:${q})`).matches)||!!navigator.standalone;
-function goFull(){ if(!full&&!installed||!canFull()||document.fullscreenElement) return; try{ document.documentElement.requestFullscreen({navigationUI:'hide'})?.catch(()=>{}); }catch{} }
+   The installed app opens that way by itself (manifest.webmanifest), has no switch, and never asks: asking is what makes the browser show its "drag from the top to exit" message, which a page cannot hide. On an iPhone installing is the only way */
+let full=true; try{ full=localStorage.getItem('full')!=='off'; }catch{} const canFull=()=>!!document.documentElement.requestFullscreen&&matchMedia('(pointer:coarse)').matches; let installed=['fullscreen','standalone'].some(q=>matchMedia(`(display-mode:${q})`).matches)||!!navigator.standalone;
+function goFull(){ if(!full||installed||!canFull()||document.fullscreenElement) return; try{ document.documentElement.requestFullscreen({navigationUI:'hide'})?.catch(()=>{}); }catch{} }
 function setFull(on){ full=on; const b=document.querySelector('[data-do=full]'); b.hidden=installed||!canFull(); setting(b,'Full screen',on?'on':'off'); b.setAttribute('aria-pressed',on); try{ localStorage.setItem('full',on?'on':'off'); }catch{} if(!on&&document.fullscreenElement) document.exitFullscreen().catch(()=>{}); }
 addEventListener('pointerup',e=>{ if(e.pointerType==='touch'&&!e.target.closest?.('[data-install]')) goFull(); },true);      // a tap can open one thing: full screen or the install window
-addEventListener('resize',resize); screen.orientation?.addEventListener?.('change',resize);
+/* Phones keep an old copy of the page for a while, and an app left open keeps it for days. So on the title screen, when it opens and whenever it is looked at again, the game asks if the
+   page has changed since this copy, and if so loads the new one, once. latest: the time stamp of the one that is out there, when it is newer. Never during a climb. */
+let latest='',checkedAt=-1e9; let reloadPage=()=>location.reload(); const idleTitle=()=>mode==='title'&&!fadeFn&&!helpOn&&!choosing&&!paused&&!panel&&!document.hidden;
+async function checkNew(){
+  if(!location.protocol.startsWith('http')||performance.now()-checkedAt<6e4) return; checkedAt=performance.now();
+  try{ const r=await fetch(location.pathname,{method:'HEAD',cache:'no-store'}),t=r.ok&&r.headers.get('last-modified'); if(t&&Date.parse(t)-Date.parse(document.lastModified)>1500) latest=t; }catch{}
+  takeNew();
+}
+async function takeNew(){
+  if(!latest||!idleTitle()) return; const t=latest; latest=''; try{ if(sessionStorage.getItem('took')===t) return; sessionStorage.setItem('took',t); }catch{ return; }      // once for each version, or a stubborn copy would reload for ever
+  try{ const r=await fetch(location.pathname,{cache:'reload'}); await r.arrayBuffer(); if(!r.ok) return; }catch{ return; } if(idleTitle()) reloadPage(); else { latest=t; try{ sessionStorage.removeItem('took'); }catch{} }
+}
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) checkNew(); });
+let sizeAt='',sizedAt=0; function resized(){ const p=getComputedStyle($('safe')).padding,t=[innerWidth,innerHeight,devicePixelRatio,upright(),p].join(); if(t===sizeAt) return; sizeAt=t; sizedAt=performance.now(); resize(); }      // a phone says so several times for one turn: the wall is painted again only if something changed
+addEventListener('resize',resized); screen.orientation?.addEventListener?.('change',resized);
 
 /* soft, physical sounds made from filtered noise */
 /* ---- sound: everything is made here, there are no sound files ----
@@ -1640,8 +1659,8 @@ function keepNext(lv){ const {D,T,...w}=lv; try{ localStorage.setItem('next',JSO
 try{ const w=JSON.parse(localStorage.getItem('next')); if(w&&w.holds&&w.beta&&w.others&&!stale('title',w)) ready.title=w; }catch{}
 function titleWall(){ if(trying()) return folded(0); const w=ready.title; delete ready.title; if(w&&!stale('title',w)) return w; return spare(LEVELS,avoid('title')); }
 const goHome=()=>{ prepare('title'); cut(toTitle,'title'); };
-function toTitle(){ mode='title'; panel=null; endDrill(); words(CLUB.title,''); $('shelf').hidden=false; mark(); showInstall(); lvl=0; visit(titleWall()); prepareAll(); bot=showBot(sim); if(invited()) panelIntro(); }
-function begin(n){ if(n===0){ usedKeys=false; totals={walls:0,flashes:0,attempts:0,time:0,skips:0,good:0,n:0,passed:0}; } enter(n); }
+function toTitle(){ mode='title'; panel=null; endDrill(); words(CLUB.title,''); $('shelf').hidden=false; mark(); showInstall(); lvl=0; visit(titleWall()); prepareAll(); bot=showBot(sim); if(invited()) panelIntro(); takeNew(); checkNew(); }
+function begin(n){ if(n===0){ usedKeys=false; felt.clear(); totals={walls:0,flashes:0,attempts:0,time:0,skips:0,good:0,n:0,passed:0}; } enter(n); }
 function enter(n,quick){ mode='play'; bot=null; attempts=1; words('',''); $('shelf').hidden=true; lvl=n; if(panel){ onWall={t:0,seen:false}; return visit({...panelWall(n)}); } if(drill){ const w=drillWall(drill); grade=clamp(Math.round(w.v/2),0,CLUB.grades.length-1); return visit(w); } visit(takeWall(grade+'.'+n,quick)); stock(n); }
 /* Practice drills: a short run of easy ready-made walls. drill: which one, or ''. counter: the count for this try */
 let drill='',counter=null,homeGrade=0; const runLength=()=>drill?CLUB.drillWalls:CLUB.walls;      // homeGrade: the grade to go back to afterwards
@@ -1934,6 +1953,7 @@ function pick(p,bd=44){ let b=-1; sim.limbs.forEach(l=>{ const d=Math.hypot(l.x-
 /* Touch works from anywhere, so a thumb never has to stretch to him or cover the hold. Above his hips it takes the hand on that side, below them the foot, and beside them, within LEVEL
    pixels, the hips. Right on a limb or on his body it takes that. A limb taken from afar moves as far as the thumb does: apart is how far from the thumb it is, on the page. */
 const LEVEL=36; let apart={x:0,y:0}; const onPage=q=>({x:(q.x*base.k+base.x)*close.z+close.x,y:(q.y*base.k+base.y)*close.z+close.y});
+const felt=new Set();      // what has been moved by touch this run, so its label can go
 function sense(e,p,leaning){ // leaning: another finger has the hips already
   const i=leaning?pick(p,reach(44)):aim(p); if(i!==-1) return i; const f=finger(e),h=onPage(hipSpot()); return !leaning&&Math.abs(f.y-h.y)<LEVEL?'hips':(f.y<h.y?0:2)+(f.x<h.x?0:1);
 }
@@ -1993,7 +2013,7 @@ const press=e=>{
   const i=touch?sense(e,mouse):aim(mouse); if(i==='hips') return holdHips(e,mouse); if(i>=0) takeLimb(i,e,mouse);
 };
 cv.addEventListener('pointerdown',press);
-cv.addEventListener('pointermove',e=>{ idle=0; if(hip&&e.pointerId===hip.id){ hipAt=e; const p=pt(e); hip.x=p.x-hip.ox; hip.y=p.y-hip.oy; if(Math.hypot(hip.x-sim.b.x,hip.y-sim.b.y)>10) usedKeys=true; return; } if(pid!==null&&e.pointerId!==pid) return; mouse=pid!==null?pt(e,apart):pt(e); if(pid!==null){ dragAt=e; sim.moveDrag(mouse); } });
+cv.addEventListener('pointermove',e=>{ idle=0; if(hip&&e.pointerId===hip.id){ hipAt=e; const p=pt(e); hip.x=p.x-hip.ox; hip.y=p.y-hip.oy; if(Math.hypot(hip.x-sim.b.x,hip.y-sim.b.y)>10){ usedKeys=true; if(touch) felt.add('Hips'); } return; } if(pid!==null&&e.pointerId!==pid) return; mouse=pid!==null?pt(e,apart):pt(e); if(pid!==null){ dragAt=e; sim.moveDrag(mouse); if(touch&&(apart.x||apart.y)&&sim.limbs[sim.drag]?.mode==='drag') felt.add(isHand(sim.drag)?'Hand':'Foot'); } });
 const up=e=>{ if(e.pointerId===holding) holding=null; if(hip&&e.pointerId===hip.id){ hip.id=null; if(pid===null) cv.classList.remove('drag'); return; } if(e.pointerId!==pid) return; pid=null; if(!hip||hip.id===null) cv.classList.remove('drag'); const tap=tapped!==null&&tapped===sim.drag&&sim.limbs[tapped].mode==='on'?tapped:-1; tapped=null; if(sim.drag>=0) sim.endDrag(); if(tap>=0&&e.type!=='pointercancel'&&canDrop()&&sim.drop(tap)){ drops++; taut=-1; } };
 cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
 
@@ -2267,7 +2287,7 @@ function tick(dt){
   pops=pops.filter(p=>(p.t+=dt)<1.35);
   const tired=1-Math.min(sim.limbs[0].st,sim.limbs[1].st); breath-=dt; if(tired>.45&&sim.state==='climb'&&breath<0){ breath=1.7-tired; sfx('breath',sim.b.x,.35+tired*.65); }
   danger+=((sim.state==='climb'&&mode==='play'&&sim.touch().length<=2?1:0)-danger)*dt*5;
-  keyHint+=((mode==='play'&&lvl===0&&!usedKeys&&!watching&&hints?1:0)-keyHint)*dt*3;
+  keyHint+=((mode==='play'&&(touch?lvl<3&&felt.size<3:lvl===0&&!usedKeys)&&!watching&&hints?1:0)-keyHint)*dt*3;
   fade=clamp(fade+fadeDir*dt*3.4,0,1); const coming=need&&asked[need]&&!line.includes(need); if(fadeFn&&fade===1&&coming) waited+=dt; if(fadeFn&&fade===1&&!(coming&&waited<3)){ need=null; waited=0; const f=fadeFn; fadeFn=null; fadeDir=-1; f(); }
   if(mode==='play'){ idle+=dt; if(Object.values(keys).some(Boolean)||pid!==null||hip&&hip.id!==null) idle=0; if(idle>CLUB.idleSeconds*(panel?8:1)){ idle=0; goHome(); } }
 }
@@ -2905,7 +2925,7 @@ pool(h.x+6,HINGE+14,clamp(120-(HINGE-h.y)*.12,44,120),13,.5);
   }
   if(party&&party.air) drawParty();
   dress(); drawCrowd(); pops.forEach(drawPop); onScreen(()=>{ drawFilm(); g.translate(safe.l*cv.width/viewW/scale,safe.t*cv.width/viewW/scale); drawSigns(); drawPanel(); drawDrill(); }); if(!leaping&&!sim.air) drawTag(); drawJump(); if(!leaping) drawPadHelp(); onScreen(drawWatch);
-  if(keyHint>.02&&touch){ g.globalAlpha=keyHint; if(!stuck()) { const h=onPage(hipSpot()),u=1/base.k; onScreen(()=>{ pill('Drag from anywhere around him',640,44,26,'rgba(24,20,17,.78)','#f3e9dc'); for(const [t,y] of [['Hand',-74],['Hips',0],['Foot',74]]) for(const s of [-1,1]) pill(t,(clamp(h.x+s*125,40,viewW-40)-base.x)*u,(h.y+y-base.y)*u,14*u,t==='Hips'?'#eeb35f':'rgba(24,20,17,.78)',t==='Hips'?'#1d1712':'#f3e9dc'); }); } g.globalAlpha=1; }
+  if(keyHint>.02&&touch){ g.globalAlpha=keyHint; if(!stuck()) { const h=onPage(hipSpot()),u=1/base.k; onScreen(()=>{ pill('Drag from anywhere around him',640,44,26,'rgba(24,20,17,.78)','#f3e9dc'); for(const [t,y] of [['Hand',-74],['Hips',0],['Foot',74]]) if(!felt.has(t)) for(const s of [-1,1]) pill(t,(clamp(h.x+s*125,40,viewW-40)-base.x)*u,(h.y+y-base.y)*u,14*u,t==='Hips'?'#eeb35f':'rgba(24,20,17,.78)',t==='Hips'?'#1d1712':'#f3e9dc'); }); } g.globalAlpha=1; }
   else if(keyHint>.02){ const kx=wall.holds[2][1]<640?1040:240; g.globalAlpha=keyHint*.75; g.font='400 17px Chunky,"Arial Black",Arial,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; for(const [k,x,y] of [['W',0,0],['A',-38,38],['S',0,38],['D',38,38]]){ g.strokeStyle=g.fillStyle=wall.steep>.35?'#f3e9dc':'#2a2623'; g.lineWidth=1.6; if(pad.using){ g.beginPath(); g.arc(kx,619,30,0,7); g.moveTo(kx+17,619); g.arc(kx,619,17,0,7); g.stroke(); g.fillText('L',kx,620); break; } g.beginPath(); g.rect(kx+x-16,600+y-16,32,32); g.stroke(); g.fillText(k,kx+x,601+y); } g.globalAlpha=1; }
   onScreen(()=>{
   if(danger>.02){ const q=g.createRadialGradient(cv.width/2,cv.height/2,cv.height*.35,cv.width/2,cv.height/2,cv.width*.62); q.addColorStop(0,'rgba(0,0,0,0)'); q.addColorStop(1,`rgba(10,5,5,${danger*.6})`); g.fillStyle=q; g.fillRect(0,0,cv.width,cv.height); }
@@ -2916,7 +2936,13 @@ pool(h.x+6,HINGE+14,clamp(120-(HINGE-h.y)*.12,44,120),13,.5);
 let last=0,acc=0;
 let pace=1;                                            // slows down while he is in the air
 function frame(t){ pollPad(); const dt=Math.min(.1,(t-last)/1000||0); acc+=dt; last=t; if(helpOn){ idle=0; helpIdle+=Math.min(.1,acc); if(helpIdle>180) help(false); } if(paused){ idle+=acc; acc=0; if(idle>(choosing&&choosing!=='pick'&&PANEL_ASKS.includes(choosing)?1e9:CLUB.idleSeconds*(panel?8:1))){ pause(false); goHome(); } } while(acc>=1/120){ aimJump(1/120); pace+=((sim.air&&!sim.air.push&&mode==='play'?SLOW:1)-pace)*.12; tick(pace/120); acc-=1/120; } lookAround(dt); draw(); musicTick(); requestAnimationFrame(frame); }
-$('grit').style.background=`url(${GRIT.toDataURL()})`; setHints(hints); setMusic(tuneOn); setFull(full); setStyle(style); setRes(res); setGraphics(gfx); toTitle(); requestAnimationFrame(frame); document.fonts?.load('20px Chunky');
+$('grit').style.background=`url(${GRIT.toDataURL()})`; setHints(hints); setMusic(tuneOn); setFull(full); setStyle(style); setRes(res); setGraphics(gfx);
+/* Opening. Building the first wall takes a phone a second or so, so the cover is drawn first, and an installed app held upright gets a moment to turn. Then the cover lifts, once there is a picture, the letters are in and the screen has settled. */
+let letters=false; { const p=document.fonts?.load('20px Chunky'),ok=()=>{ letters=true; }; p?p.then(ok,ok):ok(); }
+function lift(t0=performance.now()){ const c=$('cover'),now=performance.now(); if(!c) return; if(now-t0<4000&&!(letters&&now-sizedAt>150&&now-t0>80)) return requestAnimationFrame(()=>lift(t0)); c.classList.add('up'); setTimeout(()=>c.remove(),400); }
+function openUp(){ toTitle(); requestAnimationFrame(frame); requestAnimationFrame(()=>lift()); }
+if(!location.protocol.startsWith('http')) openUp();      // from a file, as the tests run it: at once
+else { const t0=performance.now(),wait=()=>installed&&upright()&&performance.now()-t0<450?requestAnimationFrame(wait):requestAnimationFrame(()=>setTimeout(()=>{ resized(); openUp(); })); requestAnimationFrame(wait); }
 </script>
 </body>
 </html>
