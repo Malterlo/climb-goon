@@ -50,6 +50,9 @@
   #more { display:flex; gap:8px; } #more button { font-size:17px; padding:13px 15px; border:0; color:var(--ink); background:rgba(24,20,17,.72); } #more button:hover { background:rgba(24,20,17,.92); }
   #words:has(#shelf:not([hidden])) { bottom:auto; top:calc(6cqh + var(--st)); } body:has(#levels:not([hidden])) #words > * { visibility:hidden; }      /* the title sits top left, and steps aside for a box, which opens in the same place */
   #starthint { text-shadow:0 1px 3px rgba(20,10,4,.9),0 2px 14px rgba(20,10,4,.8); }
+  /* phones, in the browser: put it on the home screen */
+  #install { position:fixed; right:calc(12px + var(--sr)); top:calc(12px + var(--st)); width:236px; box-sizing:border-box; padding:12px; pointer-events:auto; text-shadow:none; background:rgba(24,20,17,.86); } #install[hidden] { display:none; }
+  #words #install b { font-size:18px; letter-spacing:0; line-height:1; color:var(--accent); } #words #install span { margin:6px 0 10px; font-size:14px; font-weight:bold; line-height:1.2; color:var(--ink); } #install button { font-size:16px; padding:14px 15px; border:0; color:var(--ink); background:none; } #install #getapp { color:#1d1712; background:var(--accent); }
   /* showcase: the menu hidden, only the name and a small Menu button left over the wall */
   #handle { display:none; font-size:17px; padding:13px 15px; border:0; color:var(--ink); background:rgba(24,20,17,.72); } #handle:hover { background:rgba(24,20,17,.92); } .shut #handle { display:block; } .shut > :not(#handle) { display:none !important; } #shelf:not(.shut) > div { animation:slidein .28s cubic-bezier(.2,.8,.2,1); } @keyframes slidein { from { opacity:0; translate:-24px 0; } } @media (prefers-reduced-motion:reduce) { #shelf:not(.shut) > div { animation:none; } }
   @container (max-height:480px) { #shelf { gap:10px; margin-top:12px; } #go { font-size:27px; padding:14px 24px; } }
@@ -110,7 +113,7 @@
 <canvas id="head" aria-hidden="true" hidden></canvas><canvas id="wall" aria-hidden="true"></canvas><canvas id="upper" aria-hidden="true" hidden></canvas>
 <canvas id="c" aria-label="A climbing wall. Drag the climber's hands and feet onto holds of one colour. Drag the hips, or use W A S D, to shift body weight. Game controllers work too."></canvas></div>
 <div id="grit" aria-hidden="true"></div>
-<div id="words"><b id="big"></b><span id="small"></span><div id="shelf"><div id="first"><button id="go">Climb</button></div><div id="level"><div id="grades" role="group" aria-label="Grade"></div><span id="forwho" aria-live="polite"></span></div><div id="more" role="group" aria-label="More"></div><button id="handle" aria-controls="more">Menu</button><span id="starthint"></span></div></div>
+<div id="words"><b id="big"></b><span id="small"></span><div id="shelf"><div id="first"><button id="go">Climb</button></div><div id="level"><div id="grades" role="group" aria-label="Grade"></div><span id="forwho" aria-live="polite"></span></div><div id="more" role="group" aria-label="More"></div><div id="install" role="group" aria-label="Install the app" hidden><b>Get the app</b><span>Full screen, one tap to open</span><button id="getapp" data-install>Install</button><button id="notnow">Not now</button></div><button id="handle" aria-controls="more">Menu</button><span id="starthint"></span></div></div>
 <div id="help" role="dialog" aria-modal="true" aria-label="Learn to climb" hidden><section class="glass"><nav role="tablist"></nav><div id="page" role="tabpanel" tabindex="-1"></div></section></div>
 <div id="card" class="glass" role="status" hidden></div>
 <button id="tag" tabindex="-1" hidden></button>
@@ -1410,7 +1413,7 @@ function resize(){
 let full=true; try{ full=localStorage.getItem('full')!=='off'; }catch{} const canFull=()=>!!document.documentElement.requestFullscreen&&matchMedia('(pointer:coarse)').matches,installed=['fullscreen','standalone'].some(q=>matchMedia(`(display-mode:${q})`).matches)||!!navigator.standalone;
 function goFull(){ if(!full&&!installed||!canFull()||document.fullscreenElement) return; try{ document.documentElement.requestFullscreen({navigationUI:'hide'})?.catch(()=>{}); }catch{} }
 function setFull(on){ full=on; const b=document.querySelector('[data-do=full]'); b.hidden=installed||!canFull(); b.textContent='Full screen: '+(on?'on':'off'); b.setAttribute('aria-pressed',on); try{ localStorage.setItem('full',on?'on':'off'); }catch{} if(!on&&document.fullscreenElement) document.exitFullscreen().catch(()=>{}); }
-addEventListener('pointerup',e=>{ if(e.pointerType==='touch') goFull(); },true);
+addEventListener('pointerup',e=>{ if(e.pointerType==='touch'&&!e.target.closest?.('[data-install]')) goFull(); },true);      // a tap can open one thing: full screen or the install window
 addEventListener('resize',resize); screen.orientation?.addEventListener?.('change',resize);
 
 /* soft, physical sounds made from filtered noise */
@@ -1615,7 +1618,7 @@ function keepNext(lv){ const {D,T,...w}=lv; try{ localStorage.setItem('next',JSO
 try{ const w=JSON.parse(localStorage.getItem('next')); if(w&&w.holds&&w.beta&&w.others&&!stale('title',w)) ready.title=w; }catch{}
 function titleWall(){ if(trying()) return folded(0); const w=ready.title; delete ready.title; if(w&&!stale('title',w)) return w; return spare(LEVELS,avoid('title')); }
 const goHome=()=>{ prepare('title'); cut(toTitle,'title'); };
-function toTitle(){ mode='title'; panel=null; endDrill(); words(CLUB.title,''); $('shelf').hidden=false; mark(); lvl=0; visit(titleWall()); prepareAll(); bot=showBot(sim); if(invited()) panelIntro(); }
+function toTitle(){ mode='title'; panel=null; endDrill(); words(CLUB.title,''); $('shelf').hidden=false; mark(); showInstall(); lvl=0; visit(titleWall()); prepareAll(); bot=showBot(sim); if(invited()) panelIntro(); }
 function begin(n){ if(n===0){ usedKeys=false; totals={walls:0,flashes:0,attempts:0,time:0,skips:0,good:0,n:0,passed:0}; } enter(n); }
 function enter(n,quick){ mode='play'; bot=null; attempts=1; words('',''); $('shelf').hidden=true; lvl=n; if(panel){ onWall={t:0,seen:false}; return visit({...panelWall(n)}); } if(drill){ const w=drillWall(drill); grade=clamp(Math.round(w.v/2),0,CLUB.grades.length-1); return visit(w); } visit(takeWall(grade+'.'+n,quick)); stock(n); }
 /* Practice drills: a short run of easy ready-made walls. drill: which one, or ''. counter: the count for this try */
@@ -1688,8 +1691,21 @@ $('go').onclick=()=>{ wake(); $('go').blur(); start(grade); };
 let shut=false; try{ shut=localStorage.getItem('menu')==='shut'; }catch{}
 function showMenu(on){ shut=!on; $('shelf').classList.toggle('shut',shut); try{ localStorage.setItem('menu',on?'open':'shut'); }catch{} }
 $('handle').onclick=()=>{ wake(); $('handle').blur(); showMenu(true); }; showMenu(!shut);
+/* Installing. Chrome and its relatives on Android hand over their own install window (beforeinstallprompt), to be opened by a tap. An iPhone has none, so there it is the steps.
+   The card is on the title of a phone in the browser. Not now puts it away for two weeks, and Settings keeps an Install app button */
+let offer=null; const APPLE=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1,LATER=14*864e5;
+const canInstall=()=>!installed&&matchMedia('(pointer:coarse)').matches&&(!!offer||APPLE);
+function showInstall(){ let t=0; try{ t=+localStorage.getItem('install')||0; }catch{} $('install').hidden=!canInstall()||invited()||Date.now()-t<LATER; }
+function notNow(){ try{ localStorage.setItem('install',Date.now()); }catch{} showInstall(); }
+function install(){
+  if(offer){ const o=offer; offer=null; if(choosing) closeGrades(); Promise.resolve(o.prompt()).then(()=>o.userChoice).then(notNow,()=>{ offer=o; showInstall(); }); return; }      // each offer opens once. If it would not open, keep it
+  if(!APPLE||mode!=='title'||fadeFn||helpOn) return; if(!choosing) openBox('install'); choose('install','Put it on your home screen',[['Got it',()=>{ notNow(); closeGrades(); }]],0,'1. Tap Share (the square with an arrow). In newer Safari it is behind the ••• button.\n2. Tap Add to Home Screen, then Add.\n3. Open Chalk Up! from its new icon.');
+}
+addEventListener('beforeinstallprompt',e=>{ if(!matchMedia('(pointer:coarse)').matches) return; e.preventDefault(); offer=e; showInstall(); });
+addEventListener('appinstalled',()=>{ offer=null; notNow(); });
+$('getapp').onclick=()=>{ wake(); $('getapp').blur(); install(); }; $('notnow').onclick=()=>{ wake(); $('notnow').blur(); notNow(); };
 const SETTINGS=['hints','music','style','graphics','full'];      // the pause menu's buttons, which know their own words. The title shows the same ones in a box
-function openSettings(at=0){ if(mode!=='title'||fadeFn||helpOn||choosing&&choosing!=='settings') return; if(!choosing) openBox('settings'); choose('settings','Settings',SETTINGS.map(k=>menu.find(b=>b.dataset.do===k)).filter(b=>!b.hidden).map((b,i)=>[b.textContent,()=>{ b.onclick(); openSettings(i); }]),at); }
+function openSettings(at=0){ if(mode!=='title'||fadeFn||helpOn||choosing&&choosing!=='settings') return; if(!choosing) openBox('settings'); choose('settings','Settings',SETTINGS.map(k=>menu.find(b=>b.dataset.do===k)).filter(b=>!b.hidden).map((b,i)=>[b.textContent,()=>{ b.onclick(); openSettings(i); }]).concat(canInstall()?[['Install app',install]]:[]),at); choices().forEach(b=>{ if(b.textContent==='Install app') b.dataset.install=''; }); }
 function retry(){ if(mode==='play'){ if(sim.moved&&!watching) attempts++; load(wall); } }
 /* Show me how: the bot that proved this wall can be climbed climbs it again, with a caption for every
    move, then the wall is handed back. Pause 1.2 is the pace makeWall tested it at. */

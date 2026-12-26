@@ -29,6 +29,7 @@ A small bouldering demo with a ragdoll climber. Every wall is generated on the s
 - **Always landscape:** on a phone held upright the whole page lies on its side (`layDown`), and touches are turned to match (`finger`)
 - **Close-up on phones:** the picture is enlarged until the route fills the screen, with every hold in view and none under a button (`fit`). It does not move during a climb unless you turn the zoom wheel
 - **Full screen on phones:** the first tap hides the browser's bars (`goFull`), and **Full screen** in the pause menu turns that off. The installed app always opens full screen. An iPhone does not let a page do this: there, use Share, then Add to Home Screen. The buttons keep clear of the camera cutout (`safe`)
+- **Install card:** on a phone in the browser, the title screen offers to install the app (`install`). Android opens its own install window, an iPhone shows the steps. **Not now** hides the card for two weeks, and Settings keeps an **Install app** button
 - **Zoom wheel on touch**, above the jump stick: scroll it up to zoom in, down to zoom out to the whole wall. A flick keeps it turning. Zoomed in, the picture follows the climber (`view`, `lookAround`). Near the middle it clicks back to the normal close-up. The closest it goes is `CLOSEST`
 - **Jump stick on touch:** pull it back and let go. The ring shows the power (`moveStick`)
 - The further his hips hang off the wall, the **bigger** he is drawn (`bigOf`) and the further his shadow slides away (`withDepth`)
