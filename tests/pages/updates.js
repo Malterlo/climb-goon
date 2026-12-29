@@ -1,4 +1,4 @@
-// expects 12
+// expects 14
 (async()=>{ try{ finders.length=0; pollPad=()=>{}; hints=true; let n=0; reloadPage=()=>{}; }catch(e){}
 try{ const ev=(t,id,x,y)=>cv.dispatchEvent(new PointerEvent('pointer'+t,{pointerId:id,pointerType:'touch',clientX:x,clientY:y})); cv.setPointerCapture=()=>{}; sessionStorage.removeItem('took');
 let got=0; window.fetch=()=>{ got++; return Promise.resolve({ok:true,arrayBuffer:async()=>0}); }; const pause0=()=>new Promise(r=>setTimeout(r,30));
@@ -8,6 +8,7 @@ mode='play'; touch=true; lvl=0; felt.clear(); load(JSON.parse(JSON.stringify(LEV
 ok('three labels at first',said()==='Hand,Hips,Foot',said()); const X=viewW*.95;
 ev('down',3,X,viewH*.5); ev('move',3,X-40,viewH*.5); ev('up',3,X-40,viewH*.5); ok('the hips label goes, the others stay',said()==='Hand,Foot',said());
 { const y=viewH*.2; ev('down',4,X,y); ev('move',4,X-25,y+25); ev('up',4,X-25,y+25); } ok('then the hand',said()==='Foot',said());
+{ const where=()=>{ const m=[],p=pill; pill=(q,x,y,...z)=>{ if(/^(Left|Right) |^Hips$/.test(q)) m.push([q,Math.round(x*base.k+base.x),Math.round(y*base.k+base.y)].join(' ')); return p(q,x,y,...z); }; const f=new Set(felt); felt.clear(); keyHint=1; draw(); pill=p; f.forEach(q=>felt.add(q)); return m; }, seen=new Set(); let m; for(const l of LEVELS.slice(0,30)){ load(JSON.parse(JSON.stringify(l))); m=where(); seen.add(m.join()); } const P=m.map(q=>q.split(' ').slice(-2).map(Number)); ok('the labels are in the same places on every wall',seen.size===1&&m.length===6,[...seen].slice(0,2).join(' / ')); ok('and mirrored',P.length===6&&[0,2,4].every(i=>Math.abs(P[i][0]+P[i+1][0]-viewW)<3&&P[i][1]===P[i+1][1]),m.join()); load(JSON.parse(JSON.stringify(LEVELS[0]))); }
 lvl=1; for(let i=0;i<240;i++) tick(1/120); ok('the rest are still there on the next wall',keyHint>.9,keyHint); lvl=3; for(let i=0;i<360;i++) tick(1/120); ok('but not for ever',keyHint<.05,keyHint);
 if(!$('cover')){ const c=document.createElement('div'); c.id='cover'; document.body.prepend(c); } $('cover').className=''; letters=false; sizedAt=0; const t=performance.now()-500; lift(t); ok('the cover waits for the letters',$('cover')&&!$('cover').className); letters=true; sizedAt=performance.now(); lift(t); ok('and for the screen to settle',!$('cover').className); sizedAt=-1e9; lift(t); ok('then it lifts, out of the way',$('cover').className==='up'&&getComputedStyle($('cover')).pointerEvents==='none');
 { let n=0; const real=resize; resize=()=>{ n++; real(); }; sizeAt=''; dispatchEvent(new Event('resize')); dispatchEvent(new Event('resize')); resize=real; ok('told twice about one turn, it paints once',n===1,n); } sessionStorage.removeItem('took');

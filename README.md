@@ -53,8 +53,8 @@ A small bouldering demo with a ragdoll climber. Every wall is generated on the s
 - **Title screen**, most important first: Climb, then the grade and who it suits, then Learn, Drills and Settings (**O**, or **View** on a controller). The pause menu goes the same way: Resume, This wall, Go to, Settings
 - **Showcase:** **Hide menu** on the title screen (or **down**) leaves only the name and a small Menu button over the climbing wall. **Menu** (or **up**) brings it back. It stays however you left it, and a tap still starts
 - Stuck? The crowd shouts what to do next
-- Do not like a wall? **K** (**View** on a controller, **Skip** on a touchscreen, or **Skip wall** in the pause menu) swaps it for a new one of the same grade, in the same spot in the run. It costs nothing and is not a send. The end card counts your skips. Spare walls are found in the background while you climb, in `stock`
-- On a touchscreen, **Menu** in the corner opens the pause menu
+- Do not like a wall? **K** (**View** on a controller, the **skip icon** on a touchscreen, or **Skip wall** in the pause menu) swaps it for a new one of the same grade, in the same spot in the run. It costs nothing and is not a send. The end card counts your skips. Spare walls are found in the background while you climb, in `stock`
+- On a touchscreen, the **three bars** in the corner opens the pause menu
 - On a phone the **recap** after a wall is a smaller card on the side he is not on, and a tap goes on (`showCard`)
 - **R** retry, **M** mute everything, **N** music on or off (also in the pause menu), **Tab** pause
 - **Music and sound effects** are made by the game itself, so there are no sound files. A mellow groove loops while the tune on top is made up as it goes. The drums join in when you climb, the music goes muffled when an arm is nearly spent, and it drops out when you fall. Each type of hold sounds different. Loudness is in `MIX`, the chords in `CHORDS`, the effects in `FX`
