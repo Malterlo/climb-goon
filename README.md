@@ -150,10 +150,8 @@ In this order, because each step builds on the one before. Several steps come fr
 ### Later ideas
 
 - **Looks**: dress your climber. It never changes the climbing or the grades
-    - What to choose: top, trousers or shorts, shoes, chalk bag, and a hat (beanie, cap or none). Then hair, skin and body shapes, with one height and one reach for everyone
-    - Colours and a few patterns for each, plus a button that picks at random. Everything is free from the start
-    - The chalk bag has the colour of the route today, which helps on a busy wall, so that stays the default
-    - Both styles, cloth doll and realistic, have to wear every piece, also upside down, in the shadow and in the closing scene. Start with colours, then the chalk bag and hats, then shapes of clothes, because loose cloth has to follow every pose
-    - A Climber page from the title screen, with him turning to show it. It must work with mouse, keyboard, touch and controller, and be remembered on the device
+    - Done: a **Climber** page on the title screen (`C`, or LB), with him turning to show it. Vest or T-shirt, trousers or shorts, beanie or cap, four kinds of hair, and colours for those, the shoes, the chalk bag and skin. Works in both styles, is free from the start and is remembered on the device
+    - The chalk bag keeps the colour of the route unless you pick one, which helps on a busy wall. No long sleeves: forearms redden as they tire, and that has to stay in sight
+    - Next: a few patterns, and body shapes, with one height and one reach for everyone
     - With multiplayer, a ghost wears what your friend wears
 - **Multiplayer**: shared wall links, then ghosts, live versus on Cloudflare, and leaderboards
