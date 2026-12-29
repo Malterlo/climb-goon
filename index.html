@@ -1956,20 +1956,26 @@ function pick(p,bd=44){ let b=-1; sim.limbs.forEach(l=>{ const d=Math.hypot(l.x-
    and move a hand, so after letting go they keep that lean until the next hand or foot lands.
    With touch, one finger can hold the hips while another moves a limb. */
 /* Touch works from anywhere, so a thumb never has to stretch to him or cover the hold. The screen has fixed zones, which stay put wherever he climbs and however far it is zoomed:
-   the left and right half, each with the hand at the top, the hips across the middle (BAND, as shares of the height) and the foot at the bottom. Only right on a limb or on his body
-   does it take that instead. A limb taken from afar moves as far as the thumb does: apart is how far from the thumb it is, on the page. */
+   the left and right half, each with the hand at the top, the hips across the middle (BAND, as shares of the height) and the foot at the bottom. Where he is
+   makes no difference, not even right on him. A limb moves as far as the thumb does: apart is how far from the thumb it is, on the page. */
 const BAND=[.4,.6]; let apart={x:0,y:0}; const onPage=q=>({x:(q.x*base.k+base.x)*close.z+close.x,y:(q.y*base.k+base.y)*close.z+close.y});
 const felt=new Set();      // what has been moved by touch this run, so its label can go
-function sense(e,p,leaning){ // leaning: another finger has the hips already
-  const i=pick(p,24*unit()); if(i>=0) return i; if(!leaning&&offBody(p)<16*unit()) return 'hips';
+function sense(e,leaning){ // leaning: another finger has the hips already
   const f=finger(e),y=f.y/viewH; return !leaning&&y>BAND[0]&&y<BAND[1]?'hips':(y<.5?0:2)+(f.x<viewW/2?0:1);
 }
 let feltHold=null; function overHold(){ // a tick as a dragged hand or foot comes over a hold it could take
   const l=sim.drag>=0?sim.limbs[sim.drag]:null,k=l&&l.mode==='drag'&&pid!==null?sim.nearHold(l):null; if(k!==feltHold&&k!==null&&k!==sim.before?.[l.i]) rumble(12,.7); feltHold=k;
 }
+/* The zones, very faintly, behind him: a lighter band for the hips and dashes between the rest. The one under a thumb lights up a little. Hidden with the hints */
+const glow=[0,0,0,0,0]; function drawZones(){
+  const on=touch&&!pad.using&&mode==='play'&&!watching&&sim.state==='climb', now=[0,1,2,3].map(i=>on&&pid!==null&&sim.drag===i); now.push(on&&!!hip&&hip.id!==null); now.forEach((v,i)=>glow[i]+=((v?1:0)-glow[i])*.2); if(!on||!hints) return;
+  onScreen(()=>{ const u=1/base.k,X=x=>(x-base.x)*u,Y=y=>(y*viewH-base.y)*u,box=(x,y,w,h,a)=>{ if(a<.004) return; g.fillStyle=`rgba(255,246,230,${a})`; g.fillRect(X(x),Y(y),w*u,h*viewH*u); },[t,b]=BAND,half=viewW/2;
+    box(0,t,viewW,b-t,.11+.1*glow[4]); for(let i=0;i<4;i++) box(i%2?half:0,i<2?0:b,half,i<2?t:1-b,.17*glow[i]);
+    g.lineWidth=1.5*u; g.setLineDash([6*u,8*u]); for(const [c,o] of [['20,14,10',0],['255,246,230',7]]){ g.lineDashOffset=o*u; g.strokeStyle=`rgba(${c},${.3+.2*keyHint})`; g.beginPath(); for(const y of [t,b]){ g.moveTo(X(0),Y(y)); g.lineTo(X(viewW),Y(y)); } for(const [p,q] of [[0,t],[b,1]]){ g.moveTo(X(half),Y(p)); g.lineTo(X(half),Y(q)); } g.stroke(); } g.setLineDash([]); g.lineDashOffset=0; });      // dark and light dashes in turn: they show on any wood, and do not pass for a seam in it
+}
 function takeLimb(i,e,p){
-  const l=sim.limbs[i],near=!touch||pick(p,24*unit())===i,q=near?null:onPage(project(l.x,l.y)),f=finger(e); apart=near?{x:0,y:0}:{x:q.x-f.x,y:q.y-f.y}; mouse=near?p:{x:l.x,y:l.y};
-  pid=e.pointerId; dragAt=e; cv.setPointerCapture(pid); cv.classList.add('drag'); tapped=touch&&near&&i===taut?i:null; sim.startDrag(i,mouse);
+  const l=sim.limbs[i],near=!touch,q=near?null:onPage(project(l.x,l.y)),f=finger(e); apart=near?{x:0,y:0}:{x:q.x-f.x,y:q.y-f.y}; mouse=near?p:{x:l.x,y:l.y};
+  pid=e.pointerId; dragAt=e; cv.setPointerCapture(pid); cv.classList.add('drag'); sim.startDrag(i,mouse);
 }
 let hipAt=null,dragAt=null;      // the last touch of each, for when the picture moves under a finger that does not
 let hip=null, touch=matchMedia('(pointer:coarse)').matches;      // hip: where they should go, and the pointer (id) holding them
@@ -1984,7 +1990,7 @@ function hipInput(){
   return [clamp((hip.x-b.x)*.06-b.vx*.01,-1,1),clamp((hip.y-b.y)*.06-b.vy*.01,-1,1)];
 }
 const letGo=()=>{ if(hip&&hip.id===null) hip=null; };
-/* Letting a foot go: right-click the foot, or anywhere for the stretched one, also in the middle of a reach. On a touchscreen tap the stretched foot; on a controller press B. */
+/* Letting a foot go: right-click the foot, or anywhere for the stretched one, also in the middle of a reach. On a touchscreen tap the stretched foot, whatever zone it is in; on a controller press B. */
 let taut=-1,tautA=0,drops=0,mouseId=1,tapped=null;      // taut: the stretched foot. tautA: how bright its ring is. drops: feet let go so far, so the label can stop
 /* Jumping: hold, pull back, let go. In the air, press on a hold to take it. leaping.by is what does the winding: 'key', 'pad', or the finger on the jump stick */
 let leaping=null, holding=null, grab=0, jumps=0; const DRAW=130, THUMB=62;                       // how far the mouse (DRAW) and the thumb on the stick (THUMB) go for a full jump
@@ -2008,10 +2014,11 @@ cv.addEventListener('mouseup',e=>{ if(!touch&&e.button===0&&e.buttons&2) up({poi
 const press=e=>{
   if(e.button>0){ mouseId=e.pointerId; return; }
   touch=e.pointerType==='touch'; if(!touch) mouseId=e.pointerId;
+  if(touch&&taut>=0&&canDrop()){ const p=pt(e),l=sim.limbs[taut],f=finger(e); if(Math.hypot(l.x-p.x,l.y-p.y)<30*unit()) tapped={i:taut,id:e.pointerId,...f}; }
   if(sim.air&&mode==='play'&&!paused&&!watching){ mouse=pt(e); holding=e.pointerId; grab=.3; return; }      // in the air: take the hold under the pointer
   if(mode==='play'&&!paused&&!watching&&sim.state==='climb'&&padLimb<0&&(pid!==null||hip&&hip.id!==null)){       // a second finger takes whatever the first one has not
     const p=pt(e); if(!touch) return; if(pid!==null){ if(!hip||hip.id===null) holdHips(e,p); return; }
-    return takeLimb(sense(e,p,true),e,p);
+    return takeLimb(sense(e,true),e,p);
   }
   wake(); mouse=pt(e);
   if(mode==='title') return start(grade);
@@ -2020,13 +2027,17 @@ const press=e=>{
   if(paused||mode!=='play'||pid!==null||padLimb>=0) return;
   if(watching) return stopWatch();
   if(sim.state==='fall'){ if(after>.6) cut(retry); return; }
-  const i=touch?sense(e,mouse):aim(mouse); if(i==='hips') return holdHips(e,mouse); if(i>=0) takeLimb(i,e,mouse);
+  const i=touch?sense(e):aim(mouse); if(i==='hips') return holdHips(e,mouse); if(i>=0) takeLimb(i,e,mouse);
 };
 cv.addEventListener('pointerdown',press); addEventListener('pointerdown',offPad,true);
 /* The scroll wheel zooms from anywhere on the wall, and so does pinching a trackpad. over: where the mouse is on the page, since the wall may slide under it */
 let over=null; cv.addEventListener('wheel',e=>{ e.preventDefault(); if(mode!=='play'||paused||watching) return; wake(); idle=0; spin=0; turnZoom(zoom-e.deltaY*(e.deltaMode?33:1)*(e.ctrlKey?6:1)/600); if(zoom<.04&&e.deltaY>0&&home.z===1) turnZoom(0); },{passive:false}); cv.addEventListener('pointerleave',()=>over=null);
 cv.addEventListener('pointermove',e=>{ idle=0; over=e.pointerType==='mouse'?{clientX:e.clientX,clientY:e.clientY}:null; if(hip&&e.pointerId===hip.id){ hipAt=e; const p=pt(e); hip.x=p.x-hip.ox; hip.y=p.y-hip.oy; if(Math.hypot(hip.x-sim.b.x,hip.y-sim.b.y)>10){ usedKeys=true; if(touch) felt.add('Hips'); } return; } if(pid!==null&&e.pointerId!==pid) return; mouse=pid!==null?pt(e,apart):pt(e); if(pid!==null){ dragAt=e; sim.moveDrag(mouse); if(touch&&(apart.x||apart.y)&&sim.limbs[sim.drag]?.mode==='drag') felt.add(isHand(sim.drag)?'Hand':'Foot'); } });
-const up=e=>{ if(e.pointerId===holding) holding=null; if(hip&&e.pointerId===hip.id){ hip.id=null; if(pid===null) cv.classList.remove('drag'); return; } if(e.pointerId!==pid) return; pid=null; if(!hip||hip.id===null) cv.classList.remove('drag'); const tap=tapped!==null&&tapped===sim.drag&&sim.limbs[tapped].mode==='on'?tapped:-1; tapped=null; if(sim.drag>=0) sim.endDrag(); if(tap>=0&&e.type!=='pointercancel'&&canDrop()&&sim.drop(tap)){ drops++; taut=-1; } };
+const up=e=>{ // a tap on the ringed foot lets it go, once the finger has put down what its zone picked up
+  const t=tapped&&tapped.id===e.pointerId?tapped:null; if(t) tapped=null; putDown(e); if(!t||e.type!=='pointerup') return;
+  const f=finger(e); if(Math.hypot(f.x-t.x,f.y-t.y)<10&&canDrop()&&sim.limbs[t.i].mode==='on'&&sim.drop(t.i)){ drops++; taut=-1; }
+};
+const putDown=e=>{ if(e.pointerId===holding) holding=null; if(hip&&e.pointerId===hip.id){ hip.id=null; if(pid===null) cv.classList.remove('drag'); return; } if(e.pointerId!==pid) return; pid=null; if(!hip||hip.id===null) cv.classList.remove('drag'); if(sim.drag>=0) sim.endDrag(); };
 cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
 
 /* ---- controller: left stick moves the hips, right stick picks a hold ----
@@ -2944,7 +2955,7 @@ function draw(){
   if(!down) drawParts();
   copyUpper(); });
   upClose(()=>{ g=g0; g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,cv.width,cv.height); g.setTransform(scale,0,0,scale,ox,oy); drawMat();
-  if(!down){
+  if(!down){ drawZones();
   standOut(1,()=>drawDoll(false));
   if(mode==='play'&&!watching&&sim.state==='climb'){ // the hips can be dragged too
     const held=hip&&hip.id!==null,a=held?.95:sim.drag<0&&aim(mouse)==='hips'?.8:keyHint*(.4+.35*Math.sin(sim.t*3.5)),q=hipSpot(); if(a>.02){ g.lineWidth=2.5; g.strokeStyle=`rgba(255,255,255,${a})`; g.beginPath(); g.arc(q.x,q.y,25,0,7); g.stroke(); }
@@ -2962,8 +2973,7 @@ pool(h.x+6,HINGE+14,clamp(120-(HINGE-h.y)*.12,44,120),13,.5);
   }
   if(party&&party.air) drawParty();
   dress(); drawCrowd(); pops.forEach(drawPop); onScreen(()=>{ drawFilm(); g.translate(safe.l*cv.width/viewW/scale,safe.t*cv.width/viewW/scale); drawSigns(); drawPanel(); drawDrill(); }); if(!leaping&&!sim.air) drawTag(); drawJump(); if(!leaping) drawPadHelp(); onScreen(drawWatch);
-  if(keyHint>.02&&touch&&!pad.using){ g.globalAlpha=keyHint; if(!stuck()) { const u=1/base.k,o=onPage(hipSpot()),X=x=>(x-base.x)*u,Y=y=>(y*viewH-base.y)*u; onScreen(()=>{ g.lineWidth=1.5*u; g.strokeStyle='rgba(24,20,17,.4)'; g.setLineDash([7*u,6*u]); g.beginPath(); for(const y of BAND){ g.moveTo(X(0),Y(y)); g.lineTo(X(viewW),Y(y)); } for(const [p,q] of [[0,BAND[0]],[BAND[1],1]]){ g.moveTo(X(viewW/2),Y(p)); g.lineTo(X(viewW/2),Y(q)); } g.stroke(); g.setLineDash([]);      // the zones
-    pill('Drag anywhere in a zone',640,44,26,'rgba(24,20,17,.78)','#f3e9dc'); for(const [t,y] of [['Hand',.27],['Hips',.5],['Foot',.73]]) if(!felt.has(t)) for(const s of [0,1]){ const e=Math.min(155+Math.max(safe.l,safe.r),viewW/2-60),x=s?viewW-e:e,over=Math.abs(x-o.x)<95&&y*viewH>o.y-150*close.z&&y*viewH<o.y+75*close.z; g.globalAlpha=keyHint*(over?.4:1);      // the same mirrored spots on every wall, and see-through when he is behind one
+  if(keyHint>.02&&touch&&!pad.using){ g.globalAlpha=keyHint; if(!stuck()) { const u=1/base.k,o=onPage(hipSpot()),X=x=>(x-base.x)*u,Y=y=>(y*viewH-base.y)*u; onScreen(()=>{ pill('Drag anywhere in a zone',640,44,26,'rgba(24,20,17,.78)','#f3e9dc'); for(const [t,y] of [['Hand',.27],['Hips',.5],['Foot',.73]]) if(!felt.has(t)) for(const s of [0,1]){ const e=Math.min(155+Math.max(safe.l,safe.r),viewW/2-60),x=s?viewW-e:e,over=Math.abs(x-o.x)<95&&y*viewH>o.y-150*close.z&&y*viewH<o.y+75*close.z; g.globalAlpha=keyHint*(over?.4:1);      // the same mirrored spots on every wall, and see-through when he is behind one
       pill(t==='Hips'?t:(s?'Right ':'Left ')+t.toLowerCase(),X(x),Y(y),14*u,t==='Hips'?'#eeb35f':'rgba(24,20,17,.78)',t==='Hips'?'#1d1712':'#f3e9dc'); } }); } g.globalAlpha=1; }
   else if(keyHint>.02){ const kx=wall.holds[2][1]<640?1040:240; g.globalAlpha=keyHint*.75; g.font='400 17px Chunky,"Arial Black",Arial,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; for(const [k,x,y] of [['W',0,0],['A',-38,38],['S',0,38],['D',38,38]]){ g.strokeStyle=g.fillStyle=wall.steep>.35?'#f3e9dc':'#2a2623'; g.lineWidth=1.6; if(pad.using){ g.beginPath(); g.arc(kx,619,30,0,7); g.moveTo(kx+17,619); g.arc(kx,619,17,0,7); g.stroke(); g.fillText('L',kx,620); break; } g.beginPath(); g.rect(kx+x-16,600+y-16,32,32); g.stroke(); g.fillText(k,kx+x,601+y); } g.globalAlpha=1; }
   onScreen(()=>{
