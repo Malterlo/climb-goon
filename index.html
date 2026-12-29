@@ -19,6 +19,7 @@
   /* the picture runs under a phone's camera cutout, the buttons keep clear of it. On its side, the page's left is the phone's top */
   :root { --sl:env(safe-area-inset-left,0px); --sr:env(safe-area-inset-right,0px); --st:env(safe-area-inset-top,0px); --sb:env(safe-area-inset-bottom,0px); }
   .lying { --sl:env(safe-area-inset-top,0px); --sr:env(safe-area-inset-bottom,0px); --st:env(safe-area-inset-right,0px); --sb:env(safe-area-inset-left,0px); }
+  :root,.lying { --side:max(24px,var(--sl),var(--sr)); }      /* while climbing: the same gap on both sides, clear of a phone's round corners and its camera. sideGap is the same for what is drawn */
   #safe { position:fixed; visibility:hidden; pointer-events:none; padding:var(--st) var(--sr) var(--sb) var(--sl); }
   canvas { position:fixed; inset:0; width:100%; height:100%; }
   #wall,#upper,#head { transform-origin:0 0; will-change:transform; } #upper,#head { right:auto; bottom:auto; } #upper[hidden],#head[hidden] { display:none; } .side { width:auto; right:auto; } .side[hidden] { display:none; }
@@ -130,7 +131,7 @@
   #levels button:hover:not(.on) { background:rgba(238,179,95,.3); } #levels button:focus { box-shadow:0 0 0 3px var(--ink); }
   #tag { position:fixed; padding:0; border:0; background:none; cursor:pointer; outline:0; } #tag:hover { box-shadow:0 0 0 3px var(--ink); }
   /* the jump stick: a ring that fills with power, and a knob that follows the thumb. Far enough in that a thumb can pull it all the way in any direction */
-  #leap { --x:0px; --y:0px; --p:0; position:fixed; right:calc(22px + var(--sr)); bottom:calc(22px + var(--sb)); width:84px; height:84px; padding:0; border:0; border-radius:50%; outline:0; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent;
+  #leap { --x:0px; --y:0px; --p:0; position:fixed; right:var(--side); bottom:calc(22px + var(--sb)); width:84px; height:84px; padding:0; border:0; border-radius:50%; outline:0; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent;
     background:radial-gradient(circle,rgba(12,10,8,.9) 0 30%,rgba(24,20,17,.74) 62%,transparent 62.5%),conic-gradient(#ffd35c,#ff9434 calc(var(--p)*180deg),#d92f38 calc(var(--p)*360deg),rgba(24,20,17,.86) 0); box-shadow:0 3px 10px rgba(0,0,0,.35); }
   #leap::before { content:''; position:absolute; inset:0; background:var(--ink); opacity:.55; clip-path:polygon(50% 11%,55% 17%,45% 17%,50% 11%,50% 50%,89% 50%,83% 55%,83% 45%,89% 50%,50% 50%,50% 89%,45% 83%,55% 83%,50% 89%,50% 50%,11% 50%,17% 45%,17% 55%,11% 50%,50% 50%); }
   #leap b { position:absolute; left:14px; top:14px; width:56px; height:56px; border-radius:50%; display:grid; place-items:center; font:400 14px/1 Chunky,"Arial Black",Arial,sans-serif; color:#1d1712; transform:translate(var(--x),var(--y));
@@ -138,11 +139,11 @@
   #leap svg { width:34px; height:34px; fill:#1d1712; }
   #leap.held b { box-shadow:0 2px 0 #96601f,calc(var(--x)*-.2) 7px 10px rgba(0,0,0,.5); } #leap[hidden] { display:none; }
   /* the zoom wheel, over the jump stick: a ridged roller standing on end, scrolled with the thumb. The white ridge is in the middle when the route just fills the screen */
-  #zoom { --turn:0px; position:fixed; right:calc(41px + var(--sr)); bottom:calc(124px + var(--sb)); width:46px; height:min(112px,calc(100cqh - 194px - var(--st) - var(--sb))); overflow:hidden; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent; box-shadow:0 0 0 4px rgba(24,20,17,.86),0 6px 12px rgba(0,0,0,.45);
+  #zoom { --turn:0px; position:fixed; right:calc(19px + var(--side)); bottom:calc(124px + var(--sb)); width:46px; height:min(112px,calc(100cqh - 194px - var(--st) - var(--sb))); overflow:hidden; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent; box-shadow:0 0 0 4px rgba(24,20,17,.86),0 6px 12px rgba(0,0,0,.45);
     background:repeating-linear-gradient(#ffd08a 0 3px,#eeb35f 3px 8px,#96601f 8px 11px,#4a2f12 11px 14px) 0 calc(50% + var(--turn))/100% 280px; }
   #zoom::before { content:''; position:absolute; left:0; right:0; top:50%; height:8px; margin-top:-4px; background:#fff6e6; transform:translateY(var(--turn)); }
   #zoom::after { content:''; position:absolute; inset:0; background:linear-gradient(rgba(12,10,8,.88),rgba(12,10,8,.3) 24%,transparent 42%,transparent 58%,rgba(12,10,8,.3) 76%,rgba(12,10,8,.88)); } #zoom.held { box-shadow:0 0 0 4px var(--accent),0 6px 12px rgba(0,0,0,.45); } #zoom[hidden] { display:none; }
-  #tap { position:fixed; right:calc(12px + var(--sr)); top:calc(12px + var(--st)); display:flex; gap:8px; } #tap button { width:48px; height:48px; padding:12px; background:rgba(24,20,17,.72); touch-action:manipulation; } #tap svg { display:block; width:24px; height:24px; fill:currentColor; }
+  #tap { position:fixed; right:var(--side); top:calc(16px + var(--st)); display:flex; gap:8px; } #tap button { width:44px; height:44px; padding:10px; background:rgba(24,20,17,.72); touch-action:manipulation; } #tap svg { display:block; width:24px; height:24px; fill:currentColor; }
   @container (max-height:480px) { #levels .glass.ask { top:8px; max-height:calc(100cqh - 16px); box-sizing:border-box; } #levels .glass.ask h2 { padding-bottom:6px; font-size:19px; } #levels .glass.ask p { font-size:14px; line-height:1.32; padding-bottom:9px; max-width:none; } #levels .glass.ask textarea { height:84px; margin-top:6px; } #levels .glass.ask button { padding:11px 14px; font-size:18px; } }      /* phones: everything on one screen */
 </style>
 </head>
@@ -1403,7 +1404,7 @@ class Ragdoll {
 /* ============ GAME ============ */
 const $=id=>document.getElementById(id), cv=$('c'), g0=cv.getContext('2d'), plane=$('wall'), gw=plane.getContext('2d');   // plane leans with the wall; c is everything that does not
 let g=g0; const W=1280,H=800, wallCv=document.createElement('canvas'), shCv=document.createElement('canvas');
-let scale=1,ox=0,oy=0,dots=1,base={k:1,x:0,y:0},lvl=0,wall,sim,doll,bot=null,mode='title',after=0,parts=[],pops=[],breath=0,decoys=[],idle=0,muted=false,attempts=1,thudded=false;
+let scale=1,ox=0,oy=0,dots=1,base={k:1,x:0,y:0},lvl=0,wall,sim,doll,bot=null,mode='title',after=0,parts=[],pops=[],pulse=0,decoys=[],idle=0,muted=false,attempts=1,thudded=false;
 let fade=1,fadeDir=-1,fadeFn=null,danger=0,usedKeys=false,keyHint=0;
 const keys={};
 const words=(a,b)=>{ $('big').textContent=a; $('small').textContent=b; $('words').style.opacity=a?1:0; $('words').style.visibility=a?'visible':'hidden'; };
@@ -1422,13 +1423,13 @@ function layDown(){
    screen: as big as it goes with every hold in view, the mat at the bottom, and no hold under a corner button. That is home, and it does not move during a climb unless the player turns the zoom wheel.
    close: how much bigger, and where the picture's corner goes, on the screen. Signs and messages are drawn inside onScreen(), which leaves it out. */
 const safe={t:0,r:0,b:0,l:0};      // how far the camera cutout and the home bar reach in from each side
-let close={z:1,x:0,y:0}; const CORNERS=[[0,0,234,56],[-124,0,124,64],[-118,-118,118,118],[-94,-242,94,126]];      // the corner signs, Skip and Menu, the jump stick, the zoom wheel over it: x, y, width, height
+let close={z:1,x:0,y:0}; const CORNERS=[[0,0,218,60],[-104,0,104,66],[-96,-118,96,118],[-72,-242,72,126]], sideGap=()=>Math.max(touch?24:16,safe.l,safe.r);      // the corner signs, Skip and Menu, the jump stick, the zoom wheel over it: x, y, width, height, in from the gap at the sides
 function small(){ return matchMedia('(pointer:coarse)').matches&&viewH<600; }
 function fit(lv){
   home={z:1,x:0,y:0}; eye=null;
   if(mode!=='title'&&small()){
     const d=cv.width/viewW,k=scale/d,X0=ox/d,Y0=oy/d,B=lv.holds.filter(h=>h[0]!=='w').map(h=>{ const p=project(h[1],h[2]),m=Math.max(...sizeOf({t:h[0],x:h[1],y:h[2],a:h[3],z:h[4],k:h[5]}))*p.s; return [p.x-m,p.y-m,p.x+m,p.y+m].map((v,i)=>v*k+(i%2?Y0:X0)); });
-    const l=Math.min(...B.map(b=>b[0]))-45*k,t=Math.min(...B.map(b=>b[1])),q=Math.max(...B.map(b=>b[2]))+45*k,low=(HINGE+20)*k+Y0,mid=[viewW/2-165,0,330,34],taken=[...CORNERS.map(([x,y,w,h])=>[x<0?x-safe.r:x,y<0?y-safe.b:y,w+(x<0?safe.r:safe.l),h+(y<0?safe.b:safe.t)]),mid,[0,0,safe.l,viewH],[viewW-safe.r,0,safe.r,viewH]];      // mid: messages along the top
+    const l=Math.min(...B.map(b=>b[0]))-45*k,t=Math.min(...B.map(b=>b[1])),q=Math.max(...B.map(b=>b[2]))+45*k,low=(HINGE+20)*k+Y0,mid=[viewW/2-165,0,330,34],taken=[...CORNERS.map(([x,y,w,h])=>[x<0?x-sideGap():x,y<0?y-safe.b:y,w+sideGap(),h+(y<0?safe.b:safe.t)]),mid,[0,0,safe.l,viewH],[viewW-safe.r,0,safe.r,viewH]];      // mid: messages along the top
     search: for(let z=1.8;z>1;z-=.02){ const w=viewW/z,h=viewH/z; if(w<q-l||h<low-t+8/z) continue;
       for(const v of [0,.5,1]) for(const u of [.5,.3,.7,.1,.9,0,1]){ const x=clamp(q-w+(l-q+w)*u,0,viewW-w),y=clamp(low+(viewH-low)*v-h,0,viewH-h);
         if(B.some(b=>taken.some(([cx,cy,cw,ch])=>{ const L=cx<0?viewW+cx:cx,T=cy<0?viewH+cy:cy; return (b[2]-x)*z>L&&(b[0]-x)*z<L+cw&&(b[3]-y)*z>T&&(b[1]-y)*z<T+ch; }))) continue;
@@ -1567,7 +1568,7 @@ function setMusic(on){ tuneOn=on; const b=document.querySelector('[data-do=music
    dropping out for a fall. Called every frame, but it only touches anything when something changes. */
 function musicTick(){
   if(!stems) return; const t=ac.currentTime,menu=paused||helpOn,play=mode==='play'||mode==='won',fell=play&&sim.state==='fall',weak=play&&sim.state==='climb'?Math.min(sim.limbs[0].st,sim.limbs[1].st):1;
-  const w=[tuneOn?menu?.55:1:0,fell?380:menu?650:weak<.25?1300:play?16000:3200,play&&!fell?1:0,play&&!fell?.9:mode==='title'?.5:.7],key=w.join(); if(key!==band.want){ band.want=key; const go=(p,v,s)=>p.setTargetAtTime(v,t,s); go(bus.music.gain,w[0]*MIX.music,.25); go(bus.tone.frequency,w[1],fell?.05:.35); go(bus.part.drums.gain,w[2]*.85,fell?.03:.25); go(bus.part.bass.gain,w[3]*.8,.25); go(bus.part.keys.gain,play?.95:1.5,.6); }
+  const w=[tuneOn?menu?.55:1:0,fell?380:menu?650:weak<.25?1300:play?16000:3200,play&&!fell?weak<.25?.4:1:0,play&&!fell?.9:mode==='title'?.5:.7],key=w.join(); if(key!==band.want){ band.want=key; const go=(p,v,s)=>p.setTargetAtTime(v,t,s); go(bus.music.gain,w[0]*MIX.music,.25); go(bus.tone.frequency,w[1],fell?.05:.35); go(bus.part.drums.gain,w[2]*.85,fell?.03:.25); go(bus.part.bass.gain,w[3]*.8,.25); go(bus.part.keys.gain,play?.95:1.5,.6); }
   if(band.start+band.next*BEAT*2<t-1) band.next=Math.ceil((t-band.start)/BEAT/2);                      // back from a hidden tab
   while(band.start+band.next*BEAT*2<t+.25){ if(tuneOn&&!muted) phrase(band.start+band.next*BEAT*2,band.next); band.next++; }
 }
@@ -1597,7 +1598,7 @@ const FX={
   slip(t,o,v){ squeak(t,o,near(1250),.12*v,.2); hiss(ac,o,t,2400,.42*v,.26,{q:.7,f2:600}); note(ac,o,t+.03,170,.3*v,.16,{f2:75}); },
   fall(t,o,v){ hiss(ac,o,t,1500,.4*v,.6,{q:.6,a:.12,f2:300}); },
   mat(t,o,v){ note(ac,o,t,92,1.05*v,.4,{f2:38}); hiss(ac,o,t,330,.95*v,.2,{type:'lowpass',q:.4}); hiss(ac,o,t+.07,900,.17*v,.5,{q:.4,a:.08,f2:350}); },      // the thud, then the foam breathing out
-  breath(t,o,v){ hiss(ac,o,t,780,.36*v,.3,{q:1.3,a:.14}); hiss(ac,o,t+.46,520,.5*v,.42,{q:1.1,a:.08}); },
+  heart(t,o,v){ for(const [at,k,f] of [[0,1,1],[.19,.68,1.14]]){ note(ac,o,t+at,92*f,1.0*v*k,.17,{f2:50*f,glide:.1,a:.008}); note(ac,o,t+at,178*f,.34*v*k,.09,{type:'triangle',f2:105*f,a:.006}); hiss(ac,o,t+at,240,.3*v*k,.05,{type:'lowpass',q:.5,a:.006}); } },      // lub-dub, when an arm is nearly spent. The higher part of it is for phone speakers
   buff(t,o,v){ [74,78,81,86].forEach((m,i)=>bell(t+i*.06,o,m,.13*v)); },
   good(t,o,v){ bell(t+.03,o,78,.06*v); bell(t+.1,o,81,.055*v); },
   risky(t,o,v){ note(ac,o,t+.03,hz(65),.09*v,.16,{type:'triangle'}); note(ac,o,t+.15,hz(64),.08*v,.22,{type:'triangle'}); },
@@ -1841,6 +1842,7 @@ function panelDone(q,fresh){      // fresh: a text to send now
   if(!waiting) return say(some?'Not sent yet.':'Your answers have been sent. This is a copy for you.'); say('Sending your answers...'); flushAnswers(fresh).then(ok=>say(ok?'Your answers have been sent. This is a copy for you.':'Could not send your answers. Please copy this and send it to the person who gave you the link'+(many?'. Everyone who climbed on this device is in here.':'.')));
 }
 addEventListener('hashchange',()=>{ if(invited()&&!panel) goHome(); else if(dared()){ if(choosing) pause(false); if(helpOn) help(false); if(paused) pause(false); goHome(); } });
+const signAt=()=>{ const u=signSize()*scale*viewW/cv.width; return {x:sideGap()-16*u,y:touch?safe.t+38-35*u:safe.t}; };      // moves the signs to the gap, and on a phone level with the middle of Skip and Menu
 const signSize=()=>Math.max(1,(small()?.95:.72)/base.k);      // the corner signs: never too small to read on a phone
 function drawPanel(){ // instead of the corner icons: which wall, and how far it leans
   if(!panel||mode!=='play') return; const f=signSize(),t=`Wall ${Math.min(lvl+1,PANEL.walls.length)} of ${PANEL.walls.length}`,d=Math.round(wall.steep*50),l=d<0?`${-d}° slab`:d<3?'Vertical':`${d}° overhang`; g.save(); g.translate(-ox/scale+16*f,-oy/scale+16*f); g.scale(f,f); g.font='400 18px Chunky,"Arial Black",Arial,sans-serif'; g.textBaseline='middle'; g.textAlign='left'; const a=g.measureText(t).width,b=g.measureText(l).width;
@@ -2173,8 +2175,8 @@ let feltHold=null; function overHold(){ // a tick as a dragged hand or foot come
 const glow=[0,0,0,0,0]; function drawZones(){
   const on=touch&&!pad.using&&mode==='play'&&!watching&&sim.state==='climb', now=[0,1,2,3].map(i=>on&&pid!==null&&sim.drag===i); now.push(on&&!!hip&&hip.id!==null); now.forEach((v,i)=>glow[i]+=((v?1:0)-glow[i])*.2); if(!on||!hints) return;
   onScreen(()=>{ const u=1/base.k,X=x=>(x-base.x)*u,Y=y=>(y*viewH-base.y)*u,box=(x,y,w,h,a)=>{ if(a<.004) return; g.fillStyle=`rgba(255,246,230,${a})`; g.fillRect(X(x),Y(y),w*u,h*viewH*u); },[t,b]=BAND,half=viewW/2;
-    box(0,t,viewW,b-t,.11+.1*glow[4]); for(let i=0;i<4;i++) box(i%2?half:0,i<2?0:b,half,i<2?t:1-b,.17*glow[i]);
-    g.lineWidth=1.5*u; g.setLineDash([6*u,8*u]); for(const [c,o] of [['20,14,10',0],['255,246,230',7]]){ g.lineDashOffset=o*u; g.strokeStyle=`rgba(${c},${.3+.2*keyHint})`; g.beginPath(); for(const y of [t,b]){ g.moveTo(X(0),Y(y)); g.lineTo(X(viewW),Y(y)); } for(const [p,q] of [[0,t],[b,1]]){ g.moveTo(X(half),Y(p)); g.lineTo(X(half),Y(q)); } g.stroke(); } g.setLineDash([]); g.lineDashOffset=0; });      // dark and light dashes in turn: they show on any wood, and do not pass for a seam in it
+    box(0,t,viewW,b-t,.045+.05*glow[4]); for(let i=0;i<4;i++) box(i%2?half:0,i<2?0:b,half,i<2?t:1-b,.08*glow[i]);
+    g.lineWidth=1.5*u; g.setLineDash([6*u,8*u]); for(const [c,o] of [['20,14,10',0],['255,246,230',7]]){ g.lineDashOffset=o*u; g.strokeStyle=`rgba(${c},${.1+.12*keyHint})`; g.beginPath(); for(const y of [t,b]){ g.moveTo(X(0),Y(y)); g.lineTo(X(viewW),Y(y)); } for(const [p,q] of [[0,t],[b,1]]){ g.moveTo(X(half),Y(p)); g.lineTo(X(half),Y(q)); } g.stroke(); } g.setLineDash([]); g.lineDashOffset=0; });      // dark and light dashes in turn: they show on any wood, and do not pass for a seam in it
 }
 function takeLimb(i,e,p){
   const l=sim.limbs[i],near=!touch,q=near?null:onPage(project(l.x,l.y)),f=finger(e); apart=near?{x:0,y:0}:{x:q.x-f.x,y:q.y-f.y}; mouse=near?p:{x:l.x,y:l.y};
@@ -2327,7 +2329,7 @@ function drawSigns(size=0){
   const f=size||signSize(),ink='#f3e9dc',amber='#eeb35f',dim='rgba(243,233,220,.24)',F='px Chunky,"Arial Black",Arial,sans-serif';
   g.save(); g.translate(-ox/scale+16*f,-oy/scale+16*f); g.scale(f,f); g.font='20'+F; g.textBaseline='middle'; g.textAlign='left'; const name=CLUB.grades[grade].name,a=g.measureText(name).width+(size?26:42); g.font='14'+F; const b=g.measureText(Math.abs(signs.deg)+'°'+(wall.fold?' / 00°':'')).width+(signs.slab?54:50),w=a+b+(signs.hold?46:0)+44;
   g.fillStyle='rgba(24,20,17,.72)'; g.fillRect(0,0,w,38); g.fillStyle=amber; g.fillRect(0,0,a,38); g.fillStyle='#1d1712'; g.font='20'+F; g.fillText(name,13,20); if(!size){ g.beginPath(); g.moveTo(a-24,16); g.lineTo(a-11,16); g.lineTo(a-17.5,24); g.fill();      // the little arrow: this opens
-    const u=f*scale*viewW/cv.width,H=Math.max(38*u,40),q=[16*u+safe.l,16*u-(H-38*u)/2+safe.t,Math.max(a*u,44),H].map(v=>Math.round(v)),t=name+q; if(t!==tagAt){ tagAt=t; const b=$('tag'); ['left','top','width','height'].forEach((p,i)=>b.style[p]=q[i]+'px'); b.setAttribute('aria-label',name+', change grade'); $('ask').parentNode.style.top=q[1]+q[3]+10+'px'; } }
+    const u=f*scale*viewW/cv.width,H=Math.max(38*u,40),A=signAt(),q=[16*u+A.x,16*u-(H-38*u)/2+A.y,Math.max(a*u,44),H].map(v=>Math.round(v)),t=name+q; if(t!==tagAt){ tagAt=t; const b=$('tag'); ['left','top','width','height'].forEach((p,i)=>b.style[p]=q[i]+'px'); b.setAttribute('aria-label',name+', change grade'); $('ask').parentNode.style.top=q[1]+q[3]+10+'px'; $('ask').parentNode.style.left=q[0]+'px'; } }
   g.translate(a,0); g.lineCap='butt'; g.lineWidth=2; g.strokeStyle=dim; g.beginPath(); g.moveTo(13,30); g.lineTo(33,30); g.moveTo(signs.slab?17:29,30); g.lineTo(signs.slab?17:29,8); g.stroke();             // plumb line, and the wall leaning off it
   const t=signs.deg*Math.PI/180; g.lineWidth=4; g.strokeStyle=ink; const foot=signs.slab?17:29; g.beginPath(); g.moveTo(foot,30); g.lineTo(foot-Math.sin(t)*22,30-Math.cos(t)*22); g.stroke(); g.fillStyle=ink; g.font='14'+F; g.fillText(Math.abs(signs.deg)+'°'+(wall.fold?' / '+Math.round(wall.fold.steep*50)+'°':''),signs.slab?44:40,20);
   g.translate(b,0); if(signs.hold){ g.fillStyle=ink; g.beginPath(); const h=signs.hold; if(h==='j'){ g.moveTo(11,13); g.lineTo(17,13); g.lineTo(17,19); g.lineTo(29,19); g.lineTo(29,13); g.lineTo(35,13); g.lineTo(35,27); g.lineTo(11,27); } else if(h==='c') g.rect(10,17,26,7); else if(h==='s') g.arc(23,27,13,Math.PI,0); else if(h==='v'){ g.moveTo(9,11); g.lineTo(37,11); g.lineTo(23,29); } else if(h==='f'){ g.moveTo(12,9); g.lineTo(20,9); g.lineTo(21,16); g.lineTo(35,21); g.lineTo(35,27); g.lineTo(12,27); } else if(h==='b'){ g.rect(11,13,24,5); g.moveTo(23,18); g.lineTo(31,29); g.lineTo(15,29); } else g.rect(18,7,9,24); g.fill(); g.translate(46,0); }
@@ -2540,7 +2542,7 @@ function tick(dt){
   }
   parts=parts.filter(p=>(p.life-=dt*1.1)>0); parts.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.985;p.vy=p.vy*.985+.15;p.r+=dt*8;});
   pops=pops.filter(p=>(p.t+=dt)<1.35);
-  const tired=1-Math.min(sim.limbs[0].st,sim.limbs[1].st); breath-=dt; if(tired>.45&&sim.state==='climb'&&breath<0){ breath=1.7-tired; sfx('breath',sim.b.x,.35+tired*.65); }
+  const tired=1-Math.min(sim.limbs[0].st,sim.limbs[1].st); pulse-=dt; if(tired>.5&&sim.state==='climb'&&pulse<0){ pulse=1.5-tired*.95; sfx('heart',640,.25+(tired-.5)*1.5); }      // slow and quiet at half strength, fast and loud at the end
   danger+=((sim.state==='climb'&&mode==='play'&&sim.touch().length<=2?1:0)-danger)*dt*5;
   keyHint+=((mode==='play'&&(touch&&!pad.using?lvl<3&&felt.size<3:lvl===0&&!usedKeys)&&!watching&&hints?1:0)-keyHint)*dt*3;
   fade=clamp(fade+fadeDir*dt*3.4,0,1); const coming=need&&asked[need]&&!line.includes(need); if(fadeFn&&fade===1&&coming) waited+=dt; if(fadeFn&&fade===1&&!(coming&&waited<3)){ need=null; waited=0; const f=fadeFn; fadeFn=null; fadeDir=-1; f(); }
@@ -3224,8 +3226,8 @@ pool(h.x+6,HINGE+14,clamp(120-(HINGE-h.y)*.12,44,120),13,.5);
     wallShadow(body,clamp(after/.5,0,1)); body(false); drawParts();
   }
   if(party&&party.air) drawParty();
-  dress(); drawCrowd(); pops.forEach(drawPop); onScreen(()=>{ drawFilm(); g.translate(safe.l*cv.width/viewW/scale,safe.t*cv.width/viewW/scale); drawSigns(); drawPanel(); drawDrill(); drawRace(); }); if(!leaping&&!sim.air) drawTag(); drawJump(); if(!leaping) drawPadHelp(); onScreen(drawWatch);
-  if(keyHint>.02&&touch&&!pad.using){ g.globalAlpha=keyHint; if(!stuck()) { const u=1/base.k,o=onPage(hipSpot()),X=x=>(x-base.x)*u,Y=y=>(y*viewH-base.y)*u; onScreen(()=>{ pill('Drag anywhere in a zone',640,44,26,'rgba(24,20,17,.78)','#f3e9dc'); for(const [t,y] of [['Hand',.27],['Hips',.5],['Foot',.73]]) if(!felt.has(t)) for(const s of [0,1]){ const e=Math.min(155+Math.max(safe.l,safe.r),viewW/2-60),x=s?viewW-e:e,over=Math.abs(x-o.x)<95&&y*viewH>o.y-150*close.z&&y*viewH<o.y+75*close.z; g.globalAlpha=keyHint*(over?.4:1);      // the same mirrored spots on every wall, and see-through when he is behind one
+  dress(); drawCrowd(); pops.forEach(drawPop); onScreen(()=>{ drawFilm(); const q=signAt(),k=cv.width/viewW/scale; g.translate(q.x*k,q.y*k); drawSigns(); drawPanel(); drawDrill(); drawRace(); }); if(!leaping&&!sim.air) drawTag(); drawJump(); if(!leaping) drawPadHelp(); onScreen(drawWatch);
+  if(keyHint>.02&&touch&&!pad.using){ g.globalAlpha=keyHint; if(!stuck()) { const u=1/base.k,o=onPage(hipSpot()),X=x=>(x-base.x)*u,Y=y=>(y*viewH-base.y)*u; onScreen(()=>{ pill('Drag anywhere in a zone',viewW<700?X(viewW/2+57):640,44,26,'rgba(24,20,17,.78)','#f3e9dc'); for(const [t,y] of [['Hand',.27],['Hips',.5],['Foot',.73]]) if(!felt.has(t)) for(const s of [0,1]){ const e=Math.min(155+Math.max(safe.l,safe.r),viewW/2-60),x=s?viewW-e:e,over=Math.abs(x-o.x)<95&&y*viewH>o.y-150*close.z&&y*viewH<o.y+75*close.z; g.globalAlpha=keyHint*(over?.4:1);      // the same mirrored spots on every wall, and see-through when he is behind one
       pill(t==='Hips'?t:(s?'Right ':'Left ')+t.toLowerCase(),X(x),Y(y),14*u,t==='Hips'?'#eeb35f':'rgba(24,20,17,.78)',t==='Hips'?'#1d1712':'#f3e9dc'); } }); } g.globalAlpha=1; }
   else if(keyHint>.02){ const kx=wall.holds[2][1]<640?1040:240; g.globalAlpha=keyHint*.75; g.font='400 17px Chunky,"Arial Black",Arial,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; for(const [k,x,y] of [['W',0,0],['A',-38,38],['S',0,38],['D',38,38]]){ g.strokeStyle=g.fillStyle=wall.steep>.35?'#f3e9dc':'#2a2623'; g.lineWidth=1.6; if(pad.using){ g.beginPath(); g.arc(kx,619,30,0,7); g.moveTo(kx+17,619); g.arc(kx,619,17,0,7); g.stroke(); g.fillText('L',kx,620); break; } g.beginPath(); g.rect(kx+x-16,600+y-16,32,32); g.stroke(); g.fillText(k,kx+x,601+y); } g.globalAlpha=1; }
   onScreen(()=>{
