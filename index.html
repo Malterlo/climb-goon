@@ -47,7 +47,11 @@
   #words #starthint { position:fixed; left:50%; bottom:calc(max(4px,2cqh) + var(--sb)); translate:-50% 0; white-space:nowrap; margin:0; font-size:clamp(18px,3.4cqh,32px); font-family:Chunky,"Arial Black",Arial,sans-serif; font-weight:400; line-height:1; animation:beckon 1.8s ease-in-out infinite; } @keyframes beckon { 50% { opacity:.45; } } @media (prefers-reduced-motion:reduce) { #words #starthint { animation:none; } }
   #level { display:flex; flex-wrap:wrap; align-items:center; margin-top:5px; pointer-events:auto; text-shadow:none; background:rgba(24,20,17,.72); } #grades { display:flex; } #grades button { font-size:21px; padding:13px 16px; min-width:58px; border:0; color:var(--ink); background:none; } #grades button:hover { background:rgba(238,179,95,.2); } #grades button.on { color:#1d1712; background:var(--accent); }
   #words #forwho { margin:0; padding:0 16px; font-size:16px; font-weight:bold; line-height:44px; color:var(--ink); }
-  #more { display:flex; gap:8px; } #more button { font-size:17px; padding:13px 15px; border:0; color:var(--ink); background:rgba(24,20,17,.72); } #more button:hover { background:rgba(24,20,17,.92); }
+  #words #shelf button span { display:inline; margin:0; padding:0; font:inherit; line-height:1; letter-spacing:0; color:inherit; } #shelf svg { display:block; flex:none; fill:currentColor; fill-rule:evenodd; } #go,#handle,#grades button { display:flex; align-items:center; gap:14px; } #go svg { width:28px; height:28px; } #handle { gap:10px; } #handle svg { width:20px; height:20px; } #grades button { gap:9px; } #grades svg { width:22px; height:22px; } #grades .dim { opacity:.28; }
+  /* the rest: a picture over its word */
+  #more { display:flex; gap:8px; } #more button { position:relative; display:flex; flex-direction:column; align-items:center; gap:9px; width:88px; box-sizing:border-box; font-size:15px; padding:13px 0 12px; border:0; color:var(--ink); background:rgba(24,20,17,.8); } #more button:hover { background:rgba(24,20,17,.95); } #more svg { width:32px; height:32px; color:var(--tint); } #more button:active svg { color:inherit; } #more .strike { fill:none; stroke:var(--ink); stroke-width:3; }
+  @container (max-height:480px) { #more button { padding:10px 0 9px; gap:7px; } #more svg { width:28px; height:28px; } #go svg { width:24px; height:24px; } }
+  @container (max-width:640px) { #grades button { font-size:19px; padding:12px 10px; gap:6px; } #grades svg { width:18px; height:18px; } #words #forwho { padding:0 10px; font-size:14px; } }
   #words:has(#shelf:not([hidden])) { bottom:auto; top:calc(6cqh + var(--st)); } body:has(#levels:not([hidden])) #words > * { visibility:hidden; }      /* the title sits top left, and steps aside for a box, which opens in the same place */
   #starthint { text-shadow:0 1px 3px rgba(20,10,4,.9),0 2px 14px rgba(20,10,4,.8); }
   /* phones, in the browser: put it on the home screen */
@@ -59,14 +63,15 @@
   body:has(#cover:not(.up)) #shelf > div { animation-duration:0s !important; }
   /* a controller in use: the menus wear its button names */
   .pad [data-key]::after { content:attr(data-key); display:inline-block; margin-left:10px; padding:4px 6px; font-size:12px; line-height:1; letter-spacing:0; vertical-align:middle; color:#1d1712; background:var(--ink); } .pad #go[data-key]::after,.pad .top [data-key]::after { color:var(--ink); background:#1d1712; }
-  #more [data-key] { white-space:nowrap; } @container (max-width:700px) { .pad #more button { font-size:14px; padding:12px 9px; } .pad [data-key]::after { font-size:10px; margin-left:6px; padding:3px 4px; } }
+  #more [data-key] { white-space:nowrap; } #more [data-key]::after { position:absolute; top:-8px; right:-4px; margin:0 !important; } @container (max-width:700px) { .pad [data-key]::after { font-size:10px; margin-left:6px; padding:3px 4px; } }
   @container (max-height:480px) { #pause .quiet:has([data-do=shake]:not([hidden])) button { padding-top:7px; padding-bottom:7px; } }
   /* showcase: the menu hidden, only the name and a small Menu button left over the wall */
-  #handle { display:none; font-size:17px; padding:13px 15px; border:0; color:var(--ink); background:rgba(24,20,17,.72); } #handle:hover { background:rgba(24,20,17,.92); } .shut #handle { display:block; } .shut > :not(#handle) { display:none !important; } #shelf:not(.shut) > div { animation:slidein .28s cubic-bezier(.2,.8,.2,1); } @keyframes slidein { from { opacity:0; translate:-24px 0; } } @media (prefers-reduced-motion:reduce) { #shelf:not(.shut) > div { animation:none; } }
+  #shelf #handle { display:none; } #handle { font-size:17px; padding:13px 15px; border:0; color:var(--ink); background:rgba(24,20,17,.72); } #handle:hover { background:rgba(24,20,17,.92); } #shelf.shut #handle { display:flex; } .shut > :not(#handle) { display:none !important; } #shelf:not(.shut) > div { animation:slidein .28s cubic-bezier(.2,.8,.2,1); } @keyframes slidein { from { opacity:0; translate:-24px 0; } } @media (prefers-reduced-motion:reduce) { #shelf:not(.shut) > div { animation:none; } }
   @container (max-height:480px) { #shelf { gap:10px; margin-top:12px; } #go { font-size:27px; padding:14px 24px; } }
   #words span:empty { display:none; }
   #words span { display:block; margin-top:12px; font-size:18px; line-height:1.4; }
   #card { position:fixed; top:12cqh; width:min(340px,80cqw); padding:24px 26px 22px; pointer-events:none; font-family:"Helvetica Neue",Helvetica,Arial,sans-serif; animation:card .4s cubic-bezier(.2,.9,.3,1); }
+  #card button { display:block; margin:18px 0 0; } #card button + em { display:block; margin-top:12px; } #card button { padding:13px 15px; border:0; font:400 17px/1 Chunky,"Arial Black",Arial,sans-serif; color:#1d1712; background:var(--accent); cursor:pointer; pointer-events:auto; touch-action:manipulation; } #card button:hover { background:#f9c67c; } #card button:focus-visible { outline:3px solid var(--ink); outline-offset:3px; }
   #card[hidden] { display:none; } #card.left { left:6cqw; } #card.right { right:6cqw; }
   #card small { display:block; font-size:14px; font-weight:bold; color:var(--soft); } #card h2 { margin:4px 0 16px; font-family:Chunky,"Arial Black",Arial,sans-serif; font-weight:400; font-size:54px; line-height:1; letter-spacing:-.035em; } #card.flash h2 { color:var(--accent); }
   #card p { margin:-6px 0 18px; font-size:15px; font-weight:bold; line-height:1.4; }
@@ -145,7 +150,7 @@
 <canvas id="head" aria-hidden="true" hidden></canvas><canvas id="wall" aria-hidden="true"></canvas><canvas id="upper" aria-hidden="true" hidden></canvas></div>
 <canvas id="c" aria-label="A climbing wall. Drag the climber's hands and feet onto holds of one colour. Drag the hips, or use W A S D, to shift body weight. Game controllers work too."></canvas>
 <div id="grit" aria-hidden="true"></div>
-<div id="words"><b id="big"></b><span id="small"></span><div id="shelf"><div id="first"><button id="go">Climb</button></div><div id="level"><div id="grades" role="group" aria-label="Grade"></div><span id="forwho" aria-live="polite"></span></div><div id="more" role="group" aria-label="More"></div><div id="install" role="group" aria-label="Install the app" hidden><b>Get the app</b><span>Full screen, one tap to open</span><button id="getapp" data-install>Install</button><button id="notnow">Not now</button></div><button id="handle" aria-controls="more">Menu</button><span id="starthint"></span></div></div>
+<div id="words"><b id="big"></b><span id="small"></span><div id="shelf"><div id="first"><button id="go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2L22 12L4 22z"/></svg><span>Climb</span></button></div><div id="level"><div id="grades" role="group" aria-label="Grade"></div><span id="forwho" aria-live="polite"></span></div><div id="more" role="group" aria-label="More"></div><div id="install" role="group" aria-label="Install the app" hidden><b>Get the app</b><span>Full screen, one tap to open</span><button id="getapp" data-install>Install</button><button id="notnow">Not now</button></div><button id="handle" aria-controls="more"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v4H3zM3 10h18v4H3zM3 16h18v4H3z"/></svg><span>Menu</span></button><span id="starthint"></span></div></div>
 <div id="help" role="dialog" aria-modal="true" aria-label="Learn to climb" hidden><section class="glass"><nav role="tablist"></nav><div id="page" role="tabpanel" tabindex="-1"></div></section></div>
 <div id="climber" role="dialog" aria-modal="true" aria-label="Your climber" hidden><section class="glass"><nav><h2>Climber</h2><button id="anylook">Surprise me</button><button id="oldlook">Reset clothes</button><button class="close" id="lookdone">Done</button></nav><canvas id="glass" aria-label="Your climber. Click to turn around"></canvas><div id="rack"></div></section></div>
 <div id="card" class="glass" role="status" hidden></div>
@@ -1080,9 +1085,9 @@ function makeFold(v,seed=Math.random()*2147483000|0,avoid={}){
     const mine=H.filter(h=>!footOnly(h[0])),was=mine.map(h=>[h[4],h[5]]),ease=x=>mine.forEach((h,i)=>{ const [z,k]=was[i],pet=v<1&&h[0]==='s'; h[4]=Math.round(clamp(z+.2*x,Math.max(pet?1.14:0,smallest(v,0)),biggest(h[0],v,0))*100)/100; h[5]=Math.round(clamp(k-x,-1,pet?-.6:1)*100)/100; });
     const near=.15+.35*n/1500,guess=CRUX*hardest(lv).crux-EASY+.15*v-v; if(Math.abs(guess)>3.5) continue;
     let x=clamp(guess/3,-.9,.9),got=null; for(let k=0;k<5&&Math.abs(x)<1.6;k++){ ease(x); if(across(lv.fold)) break; const g=gradeWall(lv); if(!(g.tired>=0)){ x+=.5; continue; } if(Math.abs(g.v-v)>near){ x+=clamp((g.v-v)/3,-.7,.7); continue; } got=g; break; }
-    if(!got||!climbable(lv,false,1.2)||lv.low<.08) continue; const left=lv.low; if(!climbable(lv)||(v>1.7&&climbable(lv,true))||!settles(lv)) continue;
+    if(!got||!climbable(lv,false,1.2)||lv.low<.08) continue; const left=lv.low; if(!climbable(lv)||(Math.max(v,got.v)>1.7&&climbable(lv,true))||!settles(lv)) continue;
     delete lv.low; Object.assign(lv,{aim:v,v:got.v,why:got.why,left,needs:[],tries:n+1});
-    const N=H.length; spareFeet(lv); for(let k=H.length-1;k>=N;k--) if(crossesFold(H[k],lo,lv.fold)) H.splice(k,1); if(H.length>N&&(Math.abs(gradeWall(lv).v-lv.v)>.1||!climbable(lv)||!climbable(lv,false,1.2))) H.length=N; delete lv.low; delete lv.aim;      // spare footholds, unless they spoil it
+    const N=H.length; spareFeet(lv); for(let k=H.length-1;k>=N;k--) if(crossesFold(H[k],lo,lv.fold)) H.splice(k,1); if(H.length>N&&(Math.abs(gradeWall(lv).v-lv.v)>.1||!climbable(lv)||!climbable(lv,false,1.2)||(Math.max(v,lv.v)>1.7&&climbable(lv,true)))) H.length=N; delete lv.low; delete lv.aim;      // spare footholds, unless they spoil it
     if(lv.color===avoid.color){ const c=COLORS.filter(c=>c!==avoid.color); lv.color=c[seed%c.length]; } lv.others=neighbours(lv,clamp(v/7,0,.95)); return chart(lv); }
   return null;
 }
@@ -1657,7 +1662,7 @@ function unproject(X,Y){
 function standsAt(x,y,d,body){ const up=fold&&y<fold.y,q=up?fold:lean,h=up?fold.y-y:HINGE-y; let ns=q.s,nc=q.c; if(fold&&body){ const t=clamp((fold.y+60-y)/120,0,1),e=t*t*(3-2*t),a=Math.asin(lean.s),b=Math.asin(fold.s),m=a+(b-a)*e; ns=Math.sin(m); nc=Math.cos(m); }      // body: he passes the fold smoothly, not joint by joint
   const z=(up?fold.z:0)+h*q.s+d*nc,u=(up?fold.u:0)+h*q.c-d*ns,s=EYE/(EYE-z); return {x:lean.cx+(x-lean.cx)*s,y:EYE_Y+(HINGE-u-EYE_Y)*s,s,z,ns}; }
 const rise=(x,y,d,body)=>{ const q=standsAt(x,y,d,body); return unproject(q.x,q.y); };
-function load(lv){ if(!lv.D&&mode!=='title') chart(lv); counter=drill&&mode!=='title'?new Drill(drill):null; lv.used=lv.used||{}; wall=lv; pops=[]; if(lvl===0&&attempts===1&&mode==='play') padPlaced=drops=0; taut=-1; tautA=0; sim=new Sim(lv); doll=new Ragdoll(sim); for(let i=0;i<60;i++) doll.step(1/120,sim); after=0; thudded=false; parts=[]; pid=null; hip=null; cv.classList.remove('drag'); padLimb=-1; party=null; flakes=[]; tally={}; clock=-1; watching=false; $('card').hidden=true; makeDecoys(); paintWall(); setLean(lv); fit(lv); }
+function load(lv){ if(!lv.D&&mode!=='title') chart(lv); counter=drill&&mode!=='title'?new Drill(drill):null; lv.used=lv.used||{}; wall=lv; pops=[]; if(lvl===0&&attempts===1&&mode==='play') padPlaced=drops=0; taut=-1; tautA=0; sim=new Sim(lv); doll=new Ragdoll(sim); for(let i=0;i<60;i++) doll.step(1/120,sim); after=0; thudded=false; parts=[]; pid=null; hip=null; cv.classList.remove('drag'); padLimb=-1; party=null; flakes=[]; tally={}; clock=-1; watching=false; reel=[]; ghost=null; if(dare&&mode==='play') makeGhost(); $('card').hidden=true; makeDecoys(); paintWall(); setLean(lv); fit(lv); }
 let padLimb=-1;                                       // limb held by the controller
 let need=null,waited=0; function cut(fn,key=null){ if(fadeFn) return; fadeFn=fn; need=key; fadeDir=1; }          // fade to black, change scene, fade in
 /* Walls are found by background threads so play never stutters. Keys are "grade.wall". */
@@ -1695,9 +1700,87 @@ function keepNext(lv){ const {D,T,...w}=lv; try{ localStorage.setItem('next',JSO
 try{ const w=JSON.parse(localStorage.getItem('next')); if(w&&w.holds&&w.beta&&w.others&&!stale('title',w)) ready.title=w; }catch{}
 function titleWall(){ if(trying()) return folded(0); const w=ready.title; delete ready.title; if(w&&!stale('title',w)) return w; return spare(LEVELS,avoid('title')); }
 const goHome=()=>{ prepare('title'); cut(toTitle,'title'); };
-function toTitle(){ mode='title'; panel=null; endDrill(); words(CLUB.title,''); $('shelf').hidden=false; mark(); showInstall(); lvl=0; visit(titleWall()); prepareAll(); bot=showBot(sim); if(invited()) panelIntro(); takeNew(); checkNew(); }
+function toTitle(){ mode='title'; panel=null; endDrill(); endDare(); words(CLUB.title,''); $('shelf').hidden=false; mark(); showInstall(); lvl=0; visit(titleWall()); prepareAll(); bot=showBot(sim); if(invited()) panelIntro(); else if(dared()) dareIntro(); takeNew(); checkNew(); }
 function begin(n){ if(n===0){ usedKeys=false; felt.clear(); totals={walls:0,flashes:0,attempts:0,time:0,skips:0,good:0,n:0,passed:0}; } enter(n); }
-function enter(n,quick){ mode='play'; bot=null; attempts=1; words('',''); $('shelf').hidden=true; lvl=n; if(panel){ onWall={t:0,seen:false}; return visit({...panelWall(n)}); } if(drill){ const w=drillWall(drill); grade=clamp(Math.round(w.v/2),0,CLUB.grades.length-1); return visit(w); } visit(takeWall(grade+'.'+n,quick)); stock(n); }
+function enter(n,quick){ if(dare){ dare=ghost=null; } mode='play'; bot=null; attempts=1; words('',''); $('shelf').hidden=true; lvl=n; if(panel){ onWall={t:0,seen:false}; return visit({...panelWall(n)}); } if(drill){ const w=drillWall(drill); grade=clamp(Math.round(w.v/2),0,CLUB.grades.length-1); return visit(w); } visit(takeWall(grade+'.'+n,quick)); stock(n); }
+/* ============ DARE_LINK MY CLIMB ============
+   After a send, a link holds the wall and the climb itself, so a friend can race the ghost of it. Nothing is stored anywhere else: it is all in the link, after #beat=.
+   A link can come from anyone, so everything in it is checked, it holds only numbers, and no words from it are ever shown.
+   dare: the race that is on: {lv, tracks, time, tries, outfit}. reel: this try as it is climbed, FRAMES times a second. ghost: a second climber, moved by the tracks */
+let dare=null,reel=[],ghost=null; const FRAMES=15,TICKS=20,LONGEST=1800,DARE_LINK=/^#beat=([\w-]+)$/,LINK_KIND=1;      // TICKS: how finely the link keeps time. LONGEST: how many letters the link may take before the climb is kept more roughly
+const HOLD_KINDS='jcsrlfwv',OPEN_KINDS=['','split','side','hard','sit'];
+const LOOK_ORDER=[['body',['broad','slim','curvy']],['face',['strong','soft']],['beard',['none','stubble','full']],['hair',['crop','bun','tail','loose','braid','shaved']],['top',['vest','tee','sport']],['legs',['long','short']],['hat',['none','beanie','cap']]], HUE_ORDER=['hair','skin','top','legs','shoes','bag','hat'];      // links hold places in these lists: only ever add to the end of one, or change LINK_KIND
+const snap=t=>[t,sim.b.x,sim.b.y,sim.b.th*100,...sim.limbs.flatMap(l=>[l.x,l.y,l.mode==='on'?l.hold+2:l.mode==='smear'||l.mode==='palm'?1:0])];      // the last of each limb: 0 moving, 1 pressed on the wall, or the hold it is on plus 2
+function keepFrame(end){ const t=sim.t-clock; if(clock<0||watching||panel||drill) return; if(end||!reel.length||t-reel[reel.length-1][0]>=1/FRAMES) reel.push(snap(t)); }
+function sparse(p,far){ // drops every point that a straight line between its neighbours comes close enough to
+  const keep=new Set([0,p.length-1]),todo=[[0,p.length-1]]; while(todo.length){ const [a,b]=todo.pop(); let worst=far,at=-1; for(let i=a+1;i<b;i++){ const u=(p[i][0]-p[a][0])/(p[b][0]-p[a][0]||1); let d=0; for(let n=1;n<p[i].length;n++) d=Math.max(d,Math.abs(p[a][n]+(p[b][n]-p[a][n])*u-p[i][n])); if(d>worst){ worst=d; at=i; } } if(at>0){ keep.add(at); todo.push([a,at],[at,b]); } }
+  return p.filter((_,i)=>keep.has(i));
+}
+function tracksOf(T,far){ // five of them: the hips, then each hand and foot. On a hold one point is enough
+  const out=[sparse(T.map(f=>f.slice(0,4)),far)]; for(let i=0;i<4;i++){ const q=[]; for(let a=0;a<T.length;){ let b=a; while(b+1<T.length&&T[b+1][6+i*3]===T[a][6+i*3]) b++; const c=T[a][6+i*3],part=T.slice(a,b+1).map(f=>[f[0],f[4+i*3],f[5+i*3]]); for(const p of c?[[part[0][0],...part[part.length-1].slice(1)]]:sparse(part,far*1.3)) q.push([...p,c]); a=b+1; } out.push(q); } return out;
+}
+class Pack { // whole numbers as bytes, small ones short. The same class reads them back, and stops at anything odd
+  constructor(b=[]){ this.b=b; this.i=0; }
+  put(v){ v=Math.round(v); let u=v<0?-v*2-1:v*2; do{ this.b.push(u%128|(u>127?128:0)); u=Math.floor(u/128); }while(u); }
+  get(lo,hi){ let u=0,k=1,c; do{ c=this.b[this.i++]; if(c===undefined||k>2**40) throw Error('short'); u+=(c&127)*k; k*=128; }while(c>127); const v=u%2?-(u+1)/2:u/2; if(!(v>=lo&&v<=hi)) throw Error('range'); return v; }
+}
+const sumOf=b=>b.reduce((h,c)=>(h*31+c)%65521,7);
+function writeDare(lv,T,time,tries,look){
+  for(let far=3;;far*=1.4){
+    const p=new Pack(),n=lv.holds.length; p.put(LINK_KIND); p.put(n);
+    for(const [t,x,y,a=0,z=1,k=0] of lv.holds){ p.put(HOLD_KINDS.indexOf(t)); p.put(x*100); p.put(y*100); p.put(a*1000); p.put(z*100); p.put(k*100); }
+    p.put(Math.max(0,COLORS.indexOf(lv.color))); p.put(Math.max(0,Object.keys(SHAPES).indexOf(lv.shape))); p.put(lv.seed||0); p.put(lv.steep*1000); p.put(lv.fold?1:0); if(lv.fold){ p.put(lv.fold.y); p.put(lv.fold.steep*1000); }
+    lv.start.forEach(k=>p.put(k)); p.put(lv.top); p.put(lv.beta.length); for(const [i,k] of lv.beta){ p.put(i); p.put(k); }
+    p.put(Math.max(0,OPEN_KINDS.indexOf(lv.open||''))); p.put(lv.v*100); p.put((lv.left??1)*100); p.put(lv.tip??-1); p.put(lv.toe??-1); p.put(lv.jump?1:0); if(lv.jump){ lv.jump.at.forEach(k=>p.put(k)); p.put(lv.jump.k); lv.jump.feet.forEach(k=>p.put(k)); p.put(lv.jump.p*100); }
+    const M=Object.keys(MOVE_NAMES); p.put(M.reduce((m,q,i)=>m+((lv.needs||[]).includes(q)?2**i:0),0));
+    p.put(time*10); p.put(Math.min(tries,999)); for(const [k,L] of LOOK_ORDER) p.put(L.indexOf(look[k]||usualCut(k))); for(const k of HUE_ORDER) p.put(Object.values(PIECES[k].hues).indexOf(look[k+'Hue']));
+    for(const q of tracksOf(T,far)){ p.put(q.length); let was=q[0].map(()=>0); for(const f of q){ const now=f.map((v,n)=>Math.round(n?v:v*TICKS)); now.forEach((v,n)=>p.put(v-was[n])); was=now; } }
+    const c=sumOf(p.b),b=[...p.b,c>>8,c&255],url=btoa(b.map(v=>String.fromCharCode(v)).join('')).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); if(url.length<=LONGEST||(far>15&&url.length<=LONGEST*2)||far>200) return url;
+  }
+}
+function readDare(url){ // null if anything about it is wrong
+  try{
+    if(url.length>20000) return null; const raw=[...atob(url.replace(/-/g,'+').replace(/_/g,'/'))].map(c=>c.charCodeAt(0)),end=raw.splice(-2); if(sumOf(raw)!==end[0]*256+end[1]) return null;
+    const p=new Pack(raw),G=(a,b)=>p.get(a,b),bit=()=>G(0,1); G(LINK_KIND,LINK_KIND); const n=G(4,24),K=(lo=0)=>G(lo,n-1),grip=()=>{ const k=K(); if(footOnly(holds[k][0])) throw Error('grip'); return k; },holds=Array.from({length:n},()=>[HOLD_KINDS[G(0,7)],G(4000,124000)/100,G(6000,72000)/100,G(-1600,1600)/1000,G(30,250)/100,G(-100,100)/100]);
+    const lv={holds,color:COLORS[G(0,COLORS.length-1)],shape:Object.keys(SHAPES)[G(0,Object.keys(SHAPES).length-1)],seed:G(0,2**31),steep:G(-400,1000)/1000}; if(bit()) lv.fold={y:G(150,650),steep:G(-400,1000)/1000};
+    lv.start=[grip(),grip(),K(),K()]; lv.top=grip(); lv.beta=Array.from({length:G(1,80)},()=>[G(0,4),K()]); const open=OPEN_KINDS[G(0,4)]; if(open) lv.open=open; lv.v=G(0,1200)/100; lv.left=G(0,100)/100; const tip=K(-1),toe=K(-1); if(tip>=0) lv.tip=tip; if(toe>=0) lv.toe=toe; if(bit()) lv.jump={at:[K(),K(),K(),K()],k:grip(),feet:[K(),K()],p:G(0,200)/100};
+    const M=Object.keys(MOVE_NAMES),m=G(0,2**M.length-1); lv.needs=M.filter((_,i)=>m>>i&1); const time=G(1,36000)/10,tries=G(1,999),look={}; for(const [k,L] of LOOK_ORDER) look[k]=L[G(0,L.length-1)]; for(const k of HUE_ORDER){ const q=Object.values(PIECES[k].hues),i=G(-1,q.length-1); if(i>=0) look[k+'Hue']=q[i]; }
+    const tracks=[0,1,2,3,4].map(w=>{ const L=G(1,4000),q=[]; let was=[0,0,0,0]; for(let i=0;i<L;i++){ was=was.map(v=>v+G(-80000,80000)); const [t,x,y,c]=was; if(t<(i?q[i-1][0]*TICKS-.5:0)||t>80000||Math.abs(x-640)>1300||Math.abs(y-400)>1300||(w?c<0||c>n+1:Math.abs(c)>700)) throw Error('track'); q.push([t/TICKS,x,y,c]); } return q; }); if(p.i!==raw.length) return null;
+    lv.why=gradeWall(lv).why||''; chart(lv); if(!lv.D) return null; lv.others=neighbours(lv,clamp(lv.v/7,0,.95)); new Sim(lv).step(1/120,0,0); return {lv,tracks,time,tries,outfit:checkOutfit(look)};
+  }catch{ return null; }
+}
+/* The ghost: a doll of its own on a Sim that is never stepped, only put where the tracks say */
+function makeGhost(){ const s=new Sim(dare.lv); ghost={s,q:null,t:0,at:[0,0,0,0,0]}; haunt(); ghost.q=new Ragdoll(s); for(let i=0;i<60;i++) ghost.q.step(1/120,s); }
+function haunt(){
+  const {s,at,t}=ghost; dare.tracks.forEach((q,n)=>{ while(at[n]+1<q.length&&q[at[n]+1][0]<=t) at[n]++; const a=q[at[n]],b=q[at[n]+1]||a,still=n&&a[3]>0,u=still||b===a?0:clamp((t-a[0])/(b[0]-a[0]||1),0,1),x=a[1]+(b[1]-a[1])*u,y=a[2]+(b[2]-a[2])*u;
+    if(!n){ s.b.x=x; s.b.y=y; s.b.th=(a[3]+(b[3]-a[3])*u)/100; } else { const l=s.limbs[n-1]; l.x=x; l.y=y; l.h=null; l.mode=a[3]>1?'on':a[3]?'smear':'drag'; if(a[3]>1) l.hold=a[3]-2; } });
+  s.hang=0; for(const l of s.limbs) if(!isHand(l.i)&&l.mode==='on') s.hang=Math.max(s.hang,hipsOut(s.b,l.i,l.x,l.y));
+}
+function ghostTick(dt){ if(!ghost||watching) return; if(clock>=0) ghost.t+=dt; haunt(); ghost.q.step(dt,ghost.s); }      // it sets off with your first move
+const ghostCv=document.createElement('canvas'); function drawGhost(){
+  if(!ghost||watching) return; const was=[sim,doll,outfit,party]; g.save(); try{ sim=ghost.s; doll=ghost.q; outfit=dare.outfit; party=null; g.globalAlpha*=.5; standOut(1,()=>sheet(ghostCv,()=>drawDoll(false))); } finally{ [sim,doll,outfit,party]=was; g.restore(); }
+}
+function drawRace(){ // under the corner icons: the time to beat, and yours
+  if(!dare||mode!=='play'||watching) return; const f=signSize(),F='px Chunky,"Arial Black",Arial,sans-serif',t=clock<0?0:sim.t-clock,late=t>dare.time,a='Beat '+clockText(dare.time),b=clockText(t); g.save(); g.translate(-ox/scale+16*f,-oy/scale+60*f); g.scale(f,f); g.textBaseline='middle'; g.textAlign='left'; g.font='18'+F; const w=g.measureText(a).width; g.fillStyle='rgba(24,20,17,.82)'; g.fillRect(0,0,w+82,34); g.fillStyle='#f3e9dc'; g.fillText(a,13,18); g.fillStyle=late?'#ff8a70':'#eeb35f'; g.fillText(b,w+29,18); g.restore();
+}
+/* Sending one */
+const canDare=()=>mode==='won'&&!panel&&!drill&&reel.length>3, homePage=()=>location.protocol.startsWith('http')?location.origin+location.pathname:'https://malterlo.github.io/climb-goon/';
+let letter=null; function shareBox(){
+  if(!canDare()||fadeFn) return; const time=party.time; if(letter?.of!==party) letter={of:party,url:homePage()+'#beat='+writeDare(wall,reel,time,attempts,outfit)}; const url=letter.url,text=`Beat my climb! I got up this ${dareGrade(wall.v)} in ${clockText(time)}.`,phone=!!navigator.share&&matchMedia('(pointer:coarse)').matches; if(!choosing) openBox('share');
+  const copy=()=>{ const b=choices().find(b=>/^Copy/.test(b.textContent)),said=ok=>{ b.textContent=ok?'Copied!':'Copy it from here'; if(!ok){ const t=$('answers'); t.hidden=false; t.value=url; t.focus(); t.select(); } }; navigator.clipboard?.writeText?navigator.clipboard.writeText(text+' '+url).then(()=>said(true),()=>said(false)):said(false); };
+  choose('share','Challenge a friend',[...(phone?[['Send',()=>navigator.share({title:CLUB.title,text,url}).catch(()=>{})]]:[]),['Copy link',copy],['Back',()=>pause(false)]],0,'They get this wall, and race a ghost of the climb you just did.');
+}
+/* Getting one */
+const dareGrade=v=>CLUB.grades[clamp(Math.round(v/2),0,CLUB.grades.length-1)].name, dared=()=>DARE_LINK.test(location.hash), forget=()=>{ if(dared()) try{ history.replaceState(null,'',location.pathname+location.search); }catch{ location.hash=''; } };
+function dareIntro(){
+  const d=readDare(location.hash.match(DARE_LINK)[1]); fade=0; fadeDir=-1; openBox('dare');      // the scene stops while a box is open, so it has to be lit first
+  if(!d) return choose('dare','That link does not work',[['OK',()=>closeGrades()]],0,'Part of it may be missing. Ask your friend to send it again.');
+  choose('dare','Beat my climb!',[['Race',()=>{ pause(false); forget(); sfx('go'); cut(()=>race(d)); }],['Not now',()=>closeGrades()]],0,`Your friend got up this ${dareGrade(d.lv.v)} in ${clockText(d.time)}${d.tries===1?', first go':''}. Race their ghost to the top.\nIt sets off when you make your first move.`);
+}
+function race(d){ if(!drill&&!dare) homeGrade=grade; drill=''; panel=null; dare=d; grade=clamp(Math.round(d.lv.v/2),0,CLUB.grades.length-1); mode='play'; bot=null; attempts=1; lvl=0; usedKeys=false; felt.clear(); words('',''); $('shelf').hidden=true; load(d.lv); }
+function endDare(){ if(dare){ dare=null; ghost=null; grade=homeGrade; } }
+const leadBy=()=>Math.round(party.time*10)-Math.round(dare.time*10);      // in tenths of a second: under 0 is a win
+function dareDone(){ const n=leadBy(); openBox('dared'); choose('dared',n<0?'You beat the ghost!':n?'The ghost was faster':'Dead heat!',[['Challenge back',shareBox],['Race again',()=>{ pause(false); cut(()=>{ mode='play'; attempts++; load(wall); }); }],['New climbs',()=>{ const q=grade; pause(false); newRun(q); }]],n<0||!n?0:1,n?`By ${(Math.abs(n)/10).toFixed(1)} seconds.`:'Exactly the same time.'); }
 /* Practice drills: a short run of easy ready-made walls. drill: which one, or ''. counter: the count for this try */
 let drill='',counter=null,homeGrade=0; const runLength=()=>drill?CLUB.drillWalls:CLUB.walls;      // homeGrade: the grade to go back to afterwards
 function endDrill(){ if(drill){ drill=''; grade=homeGrade; } }
@@ -1722,7 +1805,7 @@ function flushAnswers(more){
 /* Several people can share one computer: finished answers are kept, and copied together */
 const kept=()=>{ try{ const q=JSON.parse(localStorage.getItem('panel-kept')); return Array.isArray(q)?q:[]; }catch{ return []; } };
 function panelNext(q){ try{ if(q&&q.a.length) localStorage.setItem('panel-kept',JSON.stringify([...kept(),panelText(q)])); localStorage.removeItem('panel'); }catch{} panel=null; panelIntro(); }
-function panelAsk(kind,...a){ askedAt=performance.now(); openBox('skip'); choose(kind,...a); }
+function panelAsk(kind,...a){ askedAt=performance.now(); if(mode==='title'){ fade=0; fadeDir=-1; } openBox('skip'); choose(kind,...a); }
 function panelIntro(){
   if(unsent().length) flushAnswers();
   const q=oldPanel(),n=q?q.a.length:0,all=PANEL.walls.length; if(n>=all) return panelDone(q);
@@ -1740,7 +1823,7 @@ function panelDone(q,fresh){      // fresh: a text to send now
   panelAsk('done',!q?'Answers so far':some?`${q.a.length} of ${PANEL.walls.length} walls graded`:'All done, thank you!',[['Copy',()=>{ const t=$('answers'),b=choices()[0],said=ok=>{ b.textContent=ok?'Copied!':'Select it and copy'; if(!ok){ t.focus(); t.select(); } }; if(navigator.clipboard?.writeText) navigator.clipboard.writeText(t.value).then(()=>said(true),()=>said(false)); else { t.focus(); t.select(); let ok=false; try{ ok=document.execCommand('copy'); }catch{} said(ok); } }],...(some&&q?[['Send these',()=>panelDone(q,panelText(q))]]:[]),...(some?[['Back',()=>panelIntro()]]:[['Next climber',()=>panelNext(q)]])],0,''); const say=t=>{ if(choosing==='done'){ $('askmore').hidden=false; $('askmore').textContent=t; } },waiting=fresh||unsent().length;
   if(!waiting) return say(some?'Not sent yet.':'Your answers have been sent. This is a copy for you.'); say('Sending your answers...'); flushAnswers(fresh).then(ok=>say(ok?'Your answers have been sent. This is a copy for you.':'Could not send your answers. Please copy this and send it to the person who gave you the link'+(many?'. Everyone who climbed on this device is in here.':'.')));
 }
-addEventListener('hashchange',()=>{ if(invited()&&!panel) goHome(); });
+addEventListener('hashchange',()=>{ if(invited()&&!panel) goHome(); else if(dared()){ if(choosing) pause(false); if(helpOn) help(false); if(paused) pause(false); goHome(); } });
 const signSize=()=>Math.max(1,(small()?.95:.72)/base.k);      // the corner signs: never too small to read on a phone
 function drawPanel(){ // instead of the corner icons: which wall, and how far it leans
   if(!panel||mode!=='play') return; const f=signSize(),t=`Wall ${Math.min(lvl+1,PANEL.walls.length)} of ${PANEL.walls.length}`,d=Math.round(wall.steep*50),l=d<0?`${-d}° slab`:d<3?'Vertical':`${d}° overhang`; g.save(); g.translate(-ox/scale+16*f,-oy/scale+16*f); g.scale(f,f); g.font='400 18px Chunky,"Arial Black",Arial,sans-serif'; g.textBaseline='middle'; g.textAlign='left'; const a=g.measureText(t).width,b=g.measureText(l).width;
@@ -1761,9 +1844,10 @@ function skip(){ if(mode!=='play'||fadeFn) return; if(panel) return panelRate(si
 function start(q){ if(mode==='title') newRun(q); }
 function newRun(q){ if(fadeFn) return; sfx('go'); drill=''; grade=q; mark(); prepare(q+'.0'); cut(()=>begin(0),q+'.0'); }
 /* The title: a tap anywhere, Enter or A climbs at the grade that is picked. Picking one does not start */
-function mark(){ const G=CLUB.grades[grade]; [...$('grades').children].forEach((b,i)=>{ b.classList.toggle('on',i===grade); b.setAttribute('aria-pressed',i===grade); }); $('go').textContent='Climb '+G.name; $('forwho').textContent=G.who; }
+function mark(){ const G=CLUB.grades[grade]; [...$('grades').children].forEach((b,i)=>{ b.classList.toggle('on',i===grade); b.setAttribute('aria-pressed',i===grade); }); $('go').lastChild.textContent='Climb '+G.name; $('forwho').textContent=G.who; }
 function aimGrade(q){ if(fadeFn) return; grade=clamp(q,0,CLUB.grades.length-1); mark(); }
-CLUB.grades.forEach((G,q)=>{ const b=document.createElement('button'); b.textContent=G.name; b.onclick=()=>{ wake(); b.blur(); aimGrade(q); }; $('grades').append(b); });
+const svgOf=inside=>`<svg viewBox="0 0 24 24" aria-hidden="true">${inside}</svg>`;      // the icons of the title. Every one keeps its word: a picture alone has to be guessed at
+CLUB.grades.forEach((G,q)=>{ const b=document.createElement('button'); b.innerHTML=svgOf(CLUB.grades.map((_,i)=>`<path class="${i<=q?'':'dim'}" d="M${1+i*6} ${17-i*4}h4V21h-4z"/>`).join(''))+`<span>${G.name}</span>`; b.onclick=()=>{ wake(); b.blur(); aimGrade(q); }; $('grades').append(b); });
 $('go').onclick=()=>{ wake(); $('go').blur(); start(grade); };
 /* Showcase: the menu can be put away for a clear view of the wall, and stays however it was left. A tap still starts */
 let shut=false; try{ shut=localStorage.getItem('menu')==='shut'; }catch{}
@@ -1835,7 +1919,7 @@ const choices=()=>[...$('levels').querySelectorAll('button')], partway=()=>lvl>0
 function choose(kind,title,list,at,text=''){ choosing=kind; $('askmore').textContent=text; $('askmore').hidden=!text; $('answers').hidden=kind!=='done'; $('ask').textContent=title; $('ask').parentNode.classList.toggle('ask',!['pick','drill','settings'].includes(kind)); const box=$('levels').querySelector('.glass div'); box.replaceChildren(...list.map(([name,fn,more],i)=>{ const b=document.createElement('button'); b.textContent=name; if(more){ const m=document.createElement('small'); m.textContent=more; b.append(m); } b.classList.toggle('on',i===at&&kind!=='settings'&&(kind!=='drill'||!!drill)); if(kind==='pick'&&i===at) b.setAttribute('aria-current','true'); b.onclick=()=>{ wake(); fn(); }; return b; })); choices()[at].focus({preventScroll:true}); $('ask').parentNode.scrollTop=0; }
 let boxFrom='grade'; function openBox(from){ boxFrom=from; viaMenu=paused; if(!paused) sfx('open'); paused=true; idle=0; for(const k in keys) keys[k]=false; $('pause').hidden=true; $('levels').hidden=false; }
 function openGrades(){ if(panel||mode!=='play'||fadeFn||helpOn||choosing) return; openBox('grade'); choose('pick','Grade',CLUB.grades.map((G,q)=>[G.name,()=>pickGrade(q)]),grade); }
-function closeGrades(){ if(!choosing) return; if(PANEL_ASKS.includes(choosing)){ if(choosing==='rate'&&mode==='play') pause(false); return; } const back=viaMenu; if(!back) return pause(false); choosing=''; $('levels').hidden=true; $('pause').hidden=false; menu.find(b=>b.dataset.do===boxFrom).focus(); }
+function closeGrades(){ if(!choosing) return; if(choosing==='dare') forget(); if(choosing==='dared'){ pause(false); return goHome(); } if(PANEL_ASKS.includes(choosing)){ if(choosing==='rate'&&mode==='play') pause(false); return; } const back=viaMenu; if(!back) return pause(false); choosing=''; $('levels').hidden=true; $('pause').hidden=false; menu.find(b=>b.dataset.do===boxFrom).focus(); }
 function pickGrade(q){ if(q===grade&&!drill) return closeGrades(); prepare(q+'.0'); const go=()=>{ pause(false); newRun(q); }; if(!partway()) return go(); const n=CLUB.grades[q].name; choose('ask',`Start a new ${n} run?`,[['Start '+n,go],['Keep climbing',()=>pause(false)]],0); }
 const chooseMove=d=>{ const all=choices(); all[(all.indexOf(document.activeElement)+d+all.length)%all.length].focus(); };
 $('levels').onclick=e=>{ if(e.target===$('levels')) closeGrades(); };
@@ -2001,7 +2085,13 @@ function help(on){
   if(on){ showTab(helpTab); helpTabs.find(b=>b.textContent===helpTab).focus(); } else if(paused) menu.find(b=>b.dataset.do==='learn').focus(); else document.activeElement.blur();
 }
 const helpStep=d=>{ const n=helpTabs.length,i=(helpTabs.findIndex(b=>b.textContent===helpTab)+d+n)%n; helpTabs[i].focus(); showTab(helpTabs[i].textContent); };
-for(const [t,f] of [['Learn',()=>help(true)],['Drills',openDrills],['Climber',()=>tailor(true)],['Settings',()=>openSettings()],['Hide menu',()=>showMenu(false)]]){ const b=document.createElement('button'); b.textContent=t; b.onclick=()=>{ wake(); b.blur(); f(); }; $('more').append(b); }
+for(const [t,tint,shape,f] of [
+  ['Learn','#6cb8f5','M1 4H9L11 6V21L9 19H1zM15 4H23V19H15L13 21V6z',()=>help(true)],                                  // an open book
+  ['Drills','#ff7f92','M0 9H3V4H9V10H15V4H21V9H24V15H21V20H15V14H9V20H3V15H0z',openDrills],      // a dumbbell
+  ['Climber','#ffd53d','M8 3L1 7L4 12.5L6.5 11V21H17.5V11L20 12.5L23 7L16 3L12 7z',()=>tailor(true)],                    // a shirt
+  ['Settings','#7ddb9f','M9.9 4.3L9.8 .7H14.2L14.1 4.3L15.9 5L18.4 2.5L21.5 5.6L19 8.1L19.7 9.9L23.3 9.8V14.2L19.7 14.1L19 15.9L21.5 18.4L18.4 21.5L15.9 19L14.1 19.7L14.2 23.3H9.8L9.9 19.7L8.1 19L5.6 21.5L2.5 18.4L5 15.9L4.3 14.1L.7 14.2V9.8L4.3 9.9L5 8.1L2.5 5.6L5.6 2.5L8.1 5zM12 8.2L8.2 12L12 15.8L15.8 12z',()=>openSettings()],
+  ['Hide','#c9a4f5','M1 12L7 5.5H17L23 12L17 18.5H7zM12 8L8 12L12 16L16 12z',()=>showMenu(false)]]){                   // an eye
+  const b=document.createElement('button'); b.innerHTML=svgOf(`<path d="${shape}"/>${t==='Hide'?'<path class="strike" d="M3 21L21 3"/>':''}`)+`<span>${t}</span>`; b.style.setProperty('--tint',tint); if(t==='Hide') b.setAttribute('aria-label','Hide menu'); b.onclick=()=>{ wake(); b.blur(); f(); }; $('more').append(b); }
 menu.forEach(b=>b.onclick=()=>{ wake(); if(b.dataset.do==='learn') return help(true); if(b.dataset.do==='hints') return setHints(!hints); if(b.dataset.do==='music') return setMusic(!tuneOn); if(b.dataset.do==='style') return flipStyle(); if(b.dataset.do==='res') return nextRes(); if(b.dataset.do==='shake'){ setShake(!shake); return rumble(120,.6,.3,true); } if(b.dataset.do==='graphics') return nextGraphics(); if(b.dataset.do==='full'){ setFull(!full); return goFull(); } if(b.dataset.do==='grade') return openGrades(); if(b.dataset.do==='drill') return openDrills(); pause(false); if(b.dataset.do==='skip') skip(); if(b.dataset.do==='retry') cut(retry); if(b.dataset.do==='watch') cut(watch); if(b.dataset.do==='quit') goHome(); });
 const menuMove=d=>{ const all=menu.filter(b=>!b.hidden); all[(all.indexOf(inMenu())+d+all.length)%all.length].focus(); };
 const ARROWS={arrowup:'w',arrowleft:'a',arrowdown:'s',arrowright:'d'};
@@ -2016,6 +2106,7 @@ addEventListener('keydown',e=>{
     if(e.ctrlKey||e.metaKey) return; if(choosing==='rate'&&/^\d$/.test(k)){ if(!e.repeat) choices()[+k].click(); return; }
     if(k==='escape'||k==='c'||k==='p'){ e.preventDefault(); if(!e.repeat) closeGrades(); } else if(choosing==='drill'&&choices()[k-1]&&!e.repeat) choices()[k-1].click(); else if(k==='tab'||'wasd'.includes(m)){ e.preventDefault(); chooseMove(m==='a'||m==='w'||k==='tab'&&e.shiftKey?-1:1); } else if(choosing==='pick'&&CLUB.grades[k-1]&&!e.repeat) pickGrade(k-1); else if(e.repeat) e.preventDefault(); return;
   }
+  if(k==='c'&&!e.repeat&&mode==='won'&&party.card) return shareBox();
   if(k==='h'&&!e.repeat&&(mode==='title'||paused)) return help(true);
   if(k==='tab'&&(mode==='play'||paused)){ e.preventDefault(); if(!e.repeat) pause(!paused); return; }
   if(paused){ const d={w:-1,s:1}[m],q={a:-1,d:1}[m]; if(d||q){ e.preventDefault(); d?menuMove(d):menuSide(q); } else if(k==='escape'&&!e.repeat) pause(false); return; }
@@ -2183,7 +2274,7 @@ function pollPad(){
     const d=(hit('right')?1:0)-(hit('left')?1:0); if(d){ aimGrade(grade+d); showMenu(true); } if(hit('up')||hit('down')) showMenu(hit('up'));
     if(hit('x')) help(true); else if(hit('y')) openDrills(); else if(hit('lb')) tailor(true); else if(hit('back')) openSettings(); else if(hit('a')||hit('start')) start(grade);
   } else if(mode==='end'){ if(hit('a')&&after>1.5) goHome(); }
-  else if(mode==='won'){ if(hit('a')) skipParty(); }
+  else if(mode==='won'){ if(hit('a')) skipParty(); else if(hit('x')&&party.card) shareBox(); }
   else if(mode==='play'){
     if(hit('start')) pause(true); else if(hit('back')) skip(); else if(watching){ if(hit('a')||hit('b')||hit('x')||hit('y')) stopWatch(); } else if(leaping?.by==='pad'){ if(hit('b')) letFly(false); else if(!now.a) letFly(); } else if(sim.air){ if(hit('a')||hit('lb')||hit('rb')) grab=.3; } else if(hit('a')&&canDrop()) windUp('pad'); else if(hit('b')) dropFoot(); else if(hit('x')) cut(watch); else if(hit('y')||(hit('a')&&sim.state==='fall'&&after>.6)) cut(retry);
   }
@@ -2315,16 +2406,19 @@ function showCard(top,title,stats,verdicts,sideName,note=''){
   c.innerHTML=`<small>${top}</small><h2>${title}</h2>${note?`<p>${note}</p>`:''}<dl>${stats.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`+(verdicts.length?`<ul>${verdicts.map(k=>`<li><i style="background:${RATING[k].c}">${RATING[k].m}</i>${RATING[k].t} ×${tally[k]}</li>`).join('')}</ul>`:'')+(touch?'<em>Tap to go on</em>':'');
 }
 const angle=q=>Math.abs(q*50)<3?'vertical':q<0?`a ${Math.round(-q*50)}° slab`:`a ${Math.round(q*50)}° overhang`, crux=w=>w.why?`Crux: ${w.why}${w.fold?`, on a wall that goes from ${angle(w.steep)} to ${angle(w.fold.steep)}`:w.steep*50>=10?`, on a ${Math.round(w.steep*50)}° overhang`:w.steep<0?`, on a ${Math.round(-w.steep*50)}° slab`:''}`+(w.needs&&w.needs.length?`. It needs ${w.needs.slice(0,2).map(q=>MOVE_NAMES[q]).join(' and ')}`:''):'';      // what earned it the grade
-function sendCard(){
+function sendCard(){ cardFor(); if(!canDare()) return; const b=document.createElement('button'); b.id='challenge'; b.textContent=dare?'Challenge back':'Challenge a friend'; b.dataset.key=btn(2); b.onclick=()=>{ wake(); b.blur(); shareBox(); }; $('card').insertBefore(b,$('card').querySelector('em')); party.end+=2; }
+function cardFor(){
   const q=party; if(q.card) return; const free=onPage({x:q.x,y:0}).x<viewW/2?'right':'left';      // the side he is not on, as zoomed now
   q.card=true; sfx('card'); q.end=q.t+4.2;
+  if(dare){ const n=leadBy(); return showCard(`Beat my climb, ${dareGrade(wall.v)}`,n<0?'You win!':n>50?'Sent!':n?'So close!':'Dead heat!',[['You',clockText(q.time)],['Ghost',clockText(dare.time)],['Attempts',attempts]],[],free+(n<0?' flash':''),n?`${(Math.abs(n)/10).toFixed(1)} seconds ${n<0?'faster than':'behind'} the ghost.`:'Exactly the same time.'); }
   if(panel) return showCard(`Wall ${lvl+1} of ${PANEL.walls.length}`,'Sent!',[['Attempts',attempts],['Time',clockText(q.time)]],[],free,'Next: your grade for it.');
   if(drill){ const D=DRILLS[drill],c=counter; q.end+=2; return showCard(`${D.name}, wall ${lvl+1} of ${runLength()}`,c.passed?'Nailed it!':'Sent!',[[D.stat,D.goal?c.good:`${c.good} of ${c.n}`],['Attempts',attempts],['Time',clockText(q.time)]],[],free,c.passed?'':D.tip+'.'); }
   showCard(`About ${CLUB.grades[grade].name}, wall ${lvl+1} of ${CLUB.walls}${ROUTES[wall.shape]?', '+ROUTES[wall.shape].name.toLowerCase():''}`,q.flash?'Flash!':'Sent!',[['Attempts',attempts],['Time',clockText(q.time)],['Moves',Object.values(tally).reduce((a,b)=>a+b,0)]],Object.keys(RATING).filter(k=>tally[k]),free+(q.flash?' flash':''),crux(wall));
 }
-function skipParty(){ if(after<.6) return; party.card?party.end=0:sendCard(); }                 // first press brings the card, the next moves on
+function skipParty(){ if(after<.6||!party) return; party.card?party.end=0:sendCard(); }                 // first press brings the card, the next moves on
 function confetti(n){ const cols=[sim.lv.color,sim.lv.color,'#f6f2e8','#f5c518']; for(let i=0;i<n;i++) flakes.push({x:party.x+(Math.random()-.5)*520,y:-20-Math.random()*260,vx:(Math.random()-.5)*50,vy:150+Math.random()*130,a:Math.random()*7,w:5+Math.random()*6,c:cols[Math.random()*4|0]}); }
 function startParty(){
+  keepFrame(true);
   const h=project(doll.P[0].x,doll.P[0].y),x=clamp(h.x,150,1130),npc=crowd.reduce((a,p)=>Math.abs(p.x-x)<Math.abs(a.x-x)?p:a),tall=Math.max(0,STAND-h.y)/900;
   let T=.62+tall, land=.45+T, dir=npc.x<x?-1:1; if(x+dir*92<40||x+dir*92>1240) dir=-dir;
   const flash=attempts===1, kinds=['bump','flip','clap','miss'].filter(k=>k!==lastKind), kind=lastKind=flash?'flip':kinds[Math.random()*kinds.length|0];
@@ -2412,13 +2506,13 @@ function tick(dt){
   padTick(dt);
   toast=Math.max(0,toast-dt); if(watching) watchTick(); if(mode==='title'||watching) [ix,iy]=bot.input(dt);
   if(mode==='play'&&clock<0&&sim.moved) clock=sim.t;
-  if(panel&&mode==='play'&&!watching&&sim.moved) onWall.t+=dt; if(counter) counter.step(sim,dt); sim.step(dt,ix,iy); { const was=taut; taut=mode==='play'&&!watching&&sim.state==='climb'&&!leaping&&!sim.air?sim.taut(was):-1; if(taut!==was&&taut>=0) tautA=0; tautA+=((taut>=0?1:0)-tautA)*Math.min(1,dt*9); } events(); if(!party||!partyTick(dt)) doll.step(dt,sim); crowdTick(dt); after+=dt;
+  if(panel&&mode==='play'&&!watching&&sim.moved) onWall.t+=dt; if(counter) counter.step(sim,dt); sim.step(dt,ix,iy); if(mode==='play'&&sim.state==='climb') keepFrame(); ghostTick(dt); { const was=taut; taut=mode==='play'&&!watching&&sim.state==='climb'&&!leaping&&!sim.air?sim.taut(was):-1; if(taut!==was&&taut>=0) tautA=0; tautA+=((taut>=0?1:0)-tautA)*Math.min(1,dt*9); } events(); if(!party||!partyTick(dt)) doll.step(dt,sim); crowdTick(dt); after+=dt;
   if(doll.hit>3&&!thudded){ thudded=true; rumble(240,.5,1); sfx('mat',doll.P[0].x); chalk(doll.P[0].x,FLOOR+10,16,70); }
   if(sim.state!=='climb'){
     if(mode==='title'&&after>2) goHome();
     if(mode==='play'&&sim.state==='fall'&&after>1.9) cut(retry);
     if(watching&&sim.state==='win'&&after>1.8) stopWatch();
-    if(mode==='won'&&party.t>party.end){ if(panel) panelRate(true); else if(lvl+1<runLength()) cut(()=>begin(lvl+1),drill?null:grade+'.'+(lvl+1)); else ending(); }
+    if(mode==='won'&&party.t>party.end){ if(dare){ if(!fadeFn) dareDone(); } else if(panel) panelRate(true); else if(lvl+1<runLength()) cut(()=>begin(lvl+1),drill?null:grade+'.'+(lvl+1)); else ending(); }
     if(mode==='end'&&after>12) goHome();
   }
   parts=parts.filter(p=>(p.life-=dt*1.1)>0); parts.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.985;p.vy=p.vy*.985+.15;p.r+=dt*8;});
@@ -3084,7 +3178,7 @@ function draw(){
   if(!down) drawParts();
   copyUpper(); });
   upClose(()=>{ g=g0; g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,cv.width,cv.height); g.setTransform(scale,0,0,scale,ox,oy); drawMat();
-  if(!down){ drawZones();
+  drawGhost(); if(!down){ drawZones();
   standOut(1,()=>drawDoll(false));
   if(mode==='play'&&!watching&&sim.state==='climb'){ // the hips can be dragged too
     const held=hip&&hip.id!==null,a=held?.95:sim.drag<0&&aim(mouse)==='hips'?.8:keyHint*(.4+.35*Math.sin(sim.t*3.5)),q=hipSpot(); if(a>.02){ g.lineWidth=2.5; g.strokeStyle=`rgba(255,255,255,${a})`; g.beginPath(); g.arc(q.x,q.y,25,0,7); g.stroke(); }
@@ -3101,7 +3195,7 @@ pool(h.x+6,HINGE+14,clamp(120-(HINGE-h.y)*.12,44,120),13,.5);
     wallShadow(body,clamp(after/.5,0,1)); body(false); drawParts();
   }
   if(party&&party.air) drawParty();
-  dress(); drawCrowd(); pops.forEach(drawPop); onScreen(()=>{ drawFilm(); g.translate(safe.l*cv.width/viewW/scale,safe.t*cv.width/viewW/scale); drawSigns(); drawPanel(); drawDrill(); }); if(!leaping&&!sim.air) drawTag(); drawJump(); if(!leaping) drawPadHelp(); onScreen(drawWatch);
+  dress(); drawCrowd(); pops.forEach(drawPop); onScreen(()=>{ drawFilm(); g.translate(safe.l*cv.width/viewW/scale,safe.t*cv.width/viewW/scale); drawSigns(); drawPanel(); drawDrill(); drawRace(); }); if(!leaping&&!sim.air) drawTag(); drawJump(); if(!leaping) drawPadHelp(); onScreen(drawWatch);
   if(keyHint>.02&&touch&&!pad.using){ g.globalAlpha=keyHint; if(!stuck()) { const u=1/base.k,o=onPage(hipSpot()),X=x=>(x-base.x)*u,Y=y=>(y*viewH-base.y)*u; onScreen(()=>{ pill('Drag anywhere in a zone',640,44,26,'rgba(24,20,17,.78)','#f3e9dc'); for(const [t,y] of [['Hand',.27],['Hips',.5],['Foot',.73]]) if(!felt.has(t)) for(const s of [0,1]){ const e=Math.min(155+Math.max(safe.l,safe.r),viewW/2-60),x=s?viewW-e:e,over=Math.abs(x-o.x)<95&&y*viewH>o.y-150*close.z&&y*viewH<o.y+75*close.z; g.globalAlpha=keyHint*(over?.4:1);      // the same mirrored spots on every wall, and see-through when he is behind one
       pill(t==='Hips'?t:(s?'Right ':'Left ')+t.toLowerCase(),X(x),Y(y),14*u,t==='Hips'?'#eeb35f':'rgba(24,20,17,.78)',t==='Hips'?'#1d1712':'#f3e9dc'); } }); } g.globalAlpha=1; }
   else if(keyHint>.02){ const kx=wall.holds[2][1]<640?1040:240; g.globalAlpha=keyHint*.75; g.font='400 17px Chunky,"Arial Black",Arial,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; for(const [k,x,y] of [['W',0,0],['A',-38,38],['S',0,38],['D',38,38]]){ g.strokeStyle=g.fillStyle=wall.steep>.35?'#f3e9dc':'#2a2623'; g.lineWidth=1.6; if(pad.using){ g.beginPath(); g.arc(kx,619,30,0,7); g.moveTo(kx+17,619); g.arc(kx,619,17,0,7); g.stroke(); g.fillText('L',kx,620); break; } g.beginPath(); g.rect(kx+x-16,600+y-16,32,32); g.stroke(); g.fillText(k,kx+x,601+y); } g.globalAlpha=1; }

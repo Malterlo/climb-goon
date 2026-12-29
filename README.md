@@ -51,7 +51,7 @@ A small bouldering demo with a ragdoll climber. Every wall is generated on the s
 - About one wall in four is a **slab**, 6 to 20 degrees back from vertical, at any grade. Small footholds slide sooner there if your hips are off to one side. Slabs are graded on footing, balance, reach and holds, in `hardest`. Change how often they come up with `SLABS`
 - Many walls have a **special move** you cannot avoid: a high step, a foot swap, a hand and foot on one hold, a smear, a tiptoe reach, a heel hook or a toe hook. The send card names it, and the crowd and **Show me how** talk you through it. Black rubber scuffs on bare wall mark where a climb needs a smear. The list is `MOVES`, and `SPECIAL` sets how many walls go looking for a rare one
 - **Title screen**, most important first: Climb, then the grade and who it suits, then Learn, Drills and Settings (**O**, or **View** on a controller). The pause menu goes the same way: Resume, This wall, Go to, Settings
-- **Showcase:** **Hide menu** on the title screen (or **down**) leaves only the name and a small Menu button over the climbing wall. **Menu** (or **up**) brings it back. It stays however you left it, and a tap still starts
+- **Showcase:** **Hide** on the title screen (or **down**) leaves only the name and a small Menu button over the climbing wall. **Menu** (or **up**) brings it back. It stays however you left it, and a tap still starts
 - Stuck? The crowd shouts what to do next
 - Do not like a wall? **K** (**View** on a controller, the **skip icon** on a touchscreen, or **Skip wall** in the pause menu) swaps it for a new one of the same grade, in the same spot in the run. It costs nothing and is not a send. The end card counts your skips. Spare walls are found in the background while you climb, in `stock`
 - On a touchscreen, the **three bars** in the corner opens the pause menu
@@ -156,3 +156,6 @@ In this order, because each step builds on the one before. Several steps come fr
     - Next: a few patterns
     - With multiplayer, a ghost wears what your friend wears
 - **Multiplayer**: shared wall links, then ghosts, live versus on Cloudflare, and leaderboards
+    - Done: **Beat my climb**. After a send, **Challenge a friend** (`C`, or X) makes a link with the wall, the climb and your look in it. Whoever opens it races your ghost, then can challenge back. There is no server: everything is in the link (`writeDare`, `readDare`), it holds only numbers, and every one is checked
+    - Lists that links point into (`LOOK_ORDER`, the colours, `SHAPES`, `MOVE_NAMES`) may only grow at the end, or old links break. Otherwise raise `LINK_KIND`
+    - Next, if people use it: live versus and leaderboards, which do need a server
