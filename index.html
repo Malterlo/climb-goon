@@ -981,8 +981,9 @@ const OPENINGS={split:0,side:1,hard:1.8,sit:1.8}, STARTS=.5;    // STARTS: the s
 function settles(lv){ const s=new Sim(lv); for(let t=0;t<5;t+=1/60){ s.step(1/60,0,0); if(s.state!=='climb'||s.events.some(e=>e[0]==='slip')||lv.open==='sit'&&s.b.y<SEAT-3) return false; } return true; }
 const VOLUMES=.35;                                      // the share of new walls that look for room for a volume; about one in four ends up with one
 const SLABS=.25;                                        // the share of new walls that are slabs, at any grade
-/* v: the grade wanted. avoid: {not: route shapes to skip, color: the last wall's colour, right: start clear of the title, vol: true or false to insist on a volume or none, open: a kind of start to insist on ('' for the plain one), tilt: a lean to insist on, slab: true or false to insist, want: a special move to look for, ms: how long to search before a ready-made wall will do} */
+/* v: the grade wanted. avoid: {not: route shapes to skip, color: the last wall's colour, right: start clear of the title, vol: true or false to insist on a volume or none, open: a kind of start to insist on ('' for the plain one), tilt: a lean to insist on, slab: true or false to insist, want: a special move to look for, fold: true for a wall with two angles, ms: how long to search before a ready-made wall will do} */
 function makeWall(v,seed=Math.random()*2147483000|0,avoid={}){
+  if(avoid.fold){ const w=makeFold(v,seed,{...avoid,ms:(avoid.ms||20000)/2}); if(w) return w; }
   const not=avoid.not||[],fits=lv=>!avoid.right||lv.holds[lv.start[0]][1]>720, repaint=lv=>{ if(lv.color===avoid.color){ const c=COLORS.filter(c=>c!==avoid.color); lv.color=c[seed%c.length]; } return lv; };
   const kinds=['smear','match','tip','heel','toe',...(v>=3?['jump']:[])],q=seed%9973/9973,turn=q/SPECIAL*kinds.length|0,wants=avoid.want?[avoid.want]:q<SPECIAL?[...kinds.slice(turn),...kinds.slice(0,turn),'high','swap']      /* the rare ones first */:[];
   const finish=lv=>{ const seen=[{},{},{},{}]; let got=special(lv,null,seen); for(const w of wants){ got=special(lv,w,seen); if(got.needs.includes(w)) break; }
@@ -1055,6 +1056,25 @@ function gradeWall(lv,known){
   return {v:Math.max(0,CRUX*crux*(slab||lv.fold?1:1+LEAN*lv.steep)+TIRED*tired-EASY),why,crux,tired};
 }
 
+/* A new wall with two angles, of grade v: build a plain one, fold it at a height where no hold sits on the edge, then make its holds kinder or meaner until the grade is right.
+   KICKS: the share that is easy below and steep above. The others go from steep to vertical, over a lip. Returns null if none turns up in time. avoid: as in makeWall */
+const KICKS=.6;
+function makeFold(v,seed=Math.random()*2147483000|0,avoid={}){
+  const not=avoid.not||[],stop=Date.now()+(avoid.ms||20000),kick=seed%9973/9973<KICKS,names=Object.keys(SHAPES).filter(k=>!not.includes(k)),first=seed%names.length;
+  for(let n=0;n<1500&&Date.now()<stop;n++){
+    const s=(seed+n*7919)%2147483000,r=rng(s%2147483646+1); r(); r(); const lo=kick?(r()<.5?0:-(.15+.15*r())):.45+.35*r(),hi=kick?.4+(.25+.02*v)*r():0;      // 0 is vertical, 1 is 50 degrees of overhang
+    const lv=buildWall(clamp(v/7,0,.95),s,names[(first+(n/200|0))%names.length],false,(Math.max(0,lo)+hi)/2,'',''); if(!lv) continue; lv.steep=lo;
+    const H=lv.holds,top=H[lv.top][2],low=Math.min(...lv.start.slice(0,2).map(k=>H[k][2])) /* the hands start below the edge, so it has to be climbed over */,across=f=>H.some(h=>crossesFold(h,lo,f)),ys=[]; for(let y=Math.ceil(Math.max(270,top+60)/5)*5;y<=low-35;y+=5) if(!across({y,steep:hi})) ys.push(y);
+    if(!ys.length) continue; lv.fold={y:ys[r()*ys.length|0],steep:hi};
+    const mine=H.filter(h=>!footOnly(h[0])),was=mine.map(h=>[h[4],h[5]]),ease=x=>mine.forEach((h,i)=>{ const [z,k]=was[i],pet=v<1&&h[0]==='s'; h[4]=Math.round(clamp(z+.2*x,Math.max(pet?1.14:0,smallest(v,0)),biggest(h[0],v,0))*100)/100; h[5]=Math.round(clamp(k-x,-1,pet?-.6:1)*100)/100; });
+    const near=.15+.35*n/1500,guess=CRUX*hardest(lv).crux-EASY+.15*v-v; if(Math.abs(guess)>3.5) continue;
+    let x=clamp(guess/3,-.9,.9),got=null; for(let k=0;k<5&&Math.abs(x)<1.6;k++){ ease(x); if(across(lv.fold)) break; const g=gradeWall(lv); if(!(g.tired>=0)){ x+=.5; continue; } if(Math.abs(g.v-v)>near){ x+=clamp((g.v-v)/3,-.7,.7); continue; } got=g; break; }
+    if(!got||!climbable(lv,false,1.2)||lv.low<.08) continue; const left=lv.low; if(!climbable(lv)||(v>1.7&&climbable(lv,true))||!settles(lv)) continue;
+    delete lv.low; Object.assign(lv,{aim:v,v:got.v,why:got.why,left,needs:[],tries:n+1});
+    const N=H.length; spareFeet(lv); for(let k=H.length-1;k>=N;k--) if(crossesFold(H[k],lo,lv.fold)) H.splice(k,1); if(H.length>N&&(Math.abs(gradeWall(lv).v-lv.v)>.1||!climbable(lv)||!climbable(lv,false,1.2))) H.length=N; delete lv.low; delete lv.aim;      // spare footholds, unless they spoil it
+    if(lv.color===avoid.color){ const c=COLORS.filter(c=>c!==avoid.color); lv.color=c[seed%c.length]; } lv.others=neighbours(lv,clamp(v/7,0,.95)); return chart(lv); }
+  return null;
+}
 /* Walls with two angles: steep up to the height fold.y, fold.steep above it. The first three were folded by hand, the rest were found by folding new walls, then climbed
    both ways round, rested and tired. Graded by gradeWall like every wall, and just as much an estimate. hide: it can be climbed carelessly, so it is not worth its grade and stays out of normal play */
 const FOLDS=[{seed:947472019,shape:"traverse",color:"#f5c518",steep:0,start:[0,0,6,7],top:5,beta:[[2,7],[1,1],[0,1],[3,8],[1,2],[0,2],[2,8],[1,3],[3,9],[2,9],[1,4],[0,4],[3,10],[1,5],[0,5]],holds:[["j",300,415,0,1.18,-1],["s",390,373,-0.08,1.22,-1],["j",507,404,-0.02,1.11,-0.45],["c",607,337,-0.03,1.02,-0.15],["j",700,387,0,1.14,-1],["j",794,356,0.09,1.23,-0.69],["f",247,632,0,1.18],["f",336,617,0,1.3],["f",490,561,0,1.17],["f",632,512,0,1.11],["f",784,497,0,1.25],["f",387,544,0,1.3]],needs:[],left:null,v:3.33,why:"holding the crimp",fold:{y:470,steep:0.7}},
@@ -1646,16 +1666,16 @@ const stale=(key,w)=>{ const a=avoid(key); return (a.not.includes(w.shape)||w.co
 function visit(lv){ trail=[...trail,{shape:lv.shape,color:lv.color}].slice(-2); try{ localStorage.setItem('trail',JSON.stringify(trail)); }catch{} load(lv); }
 /* Searching on several threads at once costs frames, so only one works while someone climbs, and two on the title screen. The rest wait in line. */
 let line=[]; function pump(){ line=line.filter(k=>asked[k]); let busy=finders.reduce((n,w)=>n+w.jobs,0);
-  while(line.length&&busy<(mode==='title'?2:1)){ const w=finders.find(w=>!w.jobs); if(!w) return; const key=line.shift(); w.jobs++; busy++; w.postMessage([key,level(key),{...JSON.parse(asked[key]),ms:20000}]); } }
+  while(line.length&&busy<(mode==='title'?2:1)){ const w=finders.find(w=>!w.jobs); if(!w) return; const key=line.shift(); w.jobs++; busy++; w.postMessage([key,level(key),{...JSON.parse(asked[key]),ms:20000,fold:+key.split('.')[1]>0&&Math.random()<TWO_ANGLES}]); } }
 function prepare(key){ if(ready[key]&&stale(key,ready[key])) delete ready[key]; if(finders.length&&!ready[key]&&!asked[key]){ asked[key]=JSON.stringify(avoid(key)); line.push(key); } pump(); }
 const prepareAll=()=>[CLUB.pick+'.0','title',...[...CLUB.grades.keys()].map(q=>q+'.0')].forEach(prepare);
 const trying=()=>location.hash==='#fold'&&FOLDS.length, folded=n=>JSON.parse(JSON.stringify(FOLDS[n%FOLDS.length]));      // the address with #fold at the end goes through all of them in order
-/* Now and then a wall with two angles, near the level asked for and of that grade. Never the first wall of a run, and none twice until all that fit have been climbed */
+/* About one wall in five has two angles, never the first of a run. They are made in the background like the rest (makeFold). A ready-made one steps in when nothing is ready yet: near the level asked for and of that grade. Never the first wall of a run, and none twice until all that fit have been climbed */
 let TWO_ANGLES=.2; const bent=new Set(); function takeTwo(key){
   if(!+key.split('.')[1]||Math.random()>=TWO_ANGLES) return null; const v=level(key),a=avoid(key),fit=FOLDS.filter(l=>!l.hide&&Math.abs(l.v-v)<.7&&Math.round(l.v/2)===+key.split('.')[0]&&!a.not.includes(l.shape)); if(!fit.length) return null;
   let fresh=fit.filter(l=>!bent.has(l.seed)); if(!fresh.length){ fit.forEach(l=>bent.delete(l.seed)); fresh=fit; } const w=JSON.parse(JSON.stringify(spare(fresh,a))); bent.add(w.seed); return w;
 }
-function takeWall(key,quick){ if(trying()) return folded(+key.split('.')[1]||0); const two=takeTwo(key); if(two) return two; for(const k of [key,key+'.2']){ const w=ready[k]; delete ready[k]; if(w&&!stale(k,w)) return w; } if(!finders.length&&!quick) return makeWall(level(key),undefined,{...avoid(key),ms:2500});
+function takeWall(key,quick){ if(trying()) return folded(+key.split('.')[1]||0); for(const k of [key,key+'.2']){ const w=ready[k]; delete ready[k]; if(w&&!stale(k,w)) return w; } const two=takeTwo(key); if(two) return two; if(!finders.length&&!quick) return makeWall(level(key),undefined,{...avoid(key),ms:2500});
   const v=level(key); return spare(LEVELS.filter(l=>Math.round(l.v/2)===Math.round(v/2)),avoid(key)); }
 const mirror=l=>({...l,start:[1,0,3,2].map(i=>l.start[i]),beta:l.beta.map(([i,k])=>[i>3?i:i^1,k]),...(l.jump?{jump:{...l.jump,at:[1,0,3,2].map(i=>l.jump.at[i]),feet:[l.jump.feet[1],l.jump.feet[0]]}}:{}),holds:l.holds.map(([t,x,y,a,z,s])=>[t==='r'?'l':t==='l'?'r':t,1280-x,y,-a,z,s])});
 function spare(set,a){ const R=v=>v[Math.random()*v.length|0],fresh=set.filter(l=>!a.not.includes(l.shape)),l=R(fresh.length?fresh:set),far=l.holds[l.start[0]][1]>720; return {...((a.right?far:Math.random()<.5)?l:mirror(l)),color:R(COLORS.filter(c=>c!==a.color))}; }
@@ -1842,6 +1862,7 @@ const LEARN={
     [-14,'Slab','Leans away from you. Stand up tall over your feet and trust them. Your hands are mostly for balance. Do not hug the wall. Footholds are often tiny, so keep your hips over your feet and smear when there is nothing to stand on.'],
     [0,'Vertical','Straight up. Keep your hips close to the wall and push with your legs. It can be any grade: small or sloping holds and long moves make it hard.'],
     [32,'Overhang','Leans toward you, so your arms tire fast. Keep your arms straight, keep your feet on, and do not hang around. Steep does not have to mean hard: big holds make an easy overhang. Harder grades still lean more on average.'],
+    ['L','Two angles','The wall changes angle partway up, and the corner icon shows both numbers. Steep first: keep your arms straight and your feet on, and save strength for the edge where it eases off, called the lip. Steep last: rest on the easy part, because your arms tire fast once the wall leans over you.'],
     ['','Reading a wall','Here, each colour is one climb, called a problem or a boulder. In some gyms a colour means a level instead. Two slanted strips of tape mark the start here, or one under each hold if there is a start hold for each hand. Two bars mark the top, but gyms differ, so check the signs. Finish with both hands in control on the top hold.'],
     ['V','Grades','V0 is the easiest here and the numbers go up from there. Some gyms have VB below it. Here a grade comes mostly from the hardest move (the crux), which gets harder the more the wall leans, plus how tiring the whole climb is. Poor handholds, long reaches, poor footing, bad balance and bunched-up positions all count. On a slab the footholds and the balance count most. Take any grade as give or take one. Even experienced climbers grading the same board climb agree exactly less than half the time, and gyms differ too.'],
     ['i','The corner icons','What you are in for: the grade, how far the wall leans and which way, what makes the hardest move hard (a type of hold, your footing, or your balance and body position), and how tiring it is, from one bar to three.'] ],
@@ -1866,6 +1887,7 @@ const LEARN={
     ['Hand and foot together','Short of footholds? Put a foot on the hold your hand is on. Leave room beside your fingers, then stand up on it.'],
     ['Shift your hips, then reach','Put your weight over the foot that is staying on. The other hand or foot then comes off easily.'],
     ['Stop the barn door','If you swing open like a door, press harder through both feet, or stretch a free leg out to the side. Try standing on the foot opposite your holding hand.'],
+    ['Getting over the lip','Where a steep wall eases off, get your hands on good holds above the edge. Then bring a foot up high, or hook a heel over the edge if there is a hold for it. Pull with that leg to help your arms, bring your hips over the foot, and stand up. Turn the heel into a toe as you rise. In the gym, commit once you start, because a fall with hands and feet over an edge is awkward. If you are not ready, climb back down and try again later.'],
     ['Toe hook','If your body wants to swing away from a good hold low on one side, hook it with the top of your foot. Pull your toes up toward your shin, keep that leg stiff, and stand on the other foot under your body. It stops the swing, so you can lean out and reach further. Here it happens by itself when you lean away from a good hold with that leg stretched out. In the gym, warm up your ankles and shins, start on big holds near the mat, and plan how the foot comes off, because relaxing makes it pop and you swing.'],
     ['No foothold? Smear','Press the front of your shoe on the bare wall below you, heel low and hips over it. Friction holds a little of your weight for a moment, so move on soon. It hardly works on steep walls.'],
     ['Use the whole volume','Where you touch it matters. Use as much palm or shoe as you can, and move slowly. To hang on it, stay low with straight arms. Once you are above it, press down with a flat hand. To go one way, push the other way, against the face that looks where you want to go. Standing on it, you balance best out from the wall, near the peak.'],
@@ -1889,6 +1911,11 @@ function picture(kind){
     k.fillStyle='#b98a55'; k.beginPath(); k.moveTo(...at(0,0)); k.lineTo(...at(66,0)); k.lineTo(104,Y(66)); k.lineTo(104,68); k.fill(); k.fillStyle='#33353a'; k.fillRect(0,68,104,10);
     for(const h of [12,27,42,55]){ k.fillStyle='#2f9a5b'; k.beginPath(); k.arc(...at(h,1),3,0,7); k.fill(); }
     line('#8b9bb0',4.5,at(12,3),at(23,11),at(27,10)); line('#e2d9cb',6,at(27,10),at(40,10)); line('#be8868',3.2,at(39,10),at(46,7),at(55,3)); k.fillStyle='#be8868'; k.beginPath(); k.arc(...at(46,12),4,0,7); k.fill();
+  } else if(kind==='L'){                              // the same side view, steep below and vertical above, with a foot up over the lip
+    const A=36*Math.PI/180,F=32,s=Math.sin(A),c=Math.cos(A),at=(h,o)=>h<F?[74-s*h-c*o,68-c*h+s*o]:[74-s*F-o,68-c*F-(h-F)];
+    k.fillStyle='#b98a55'; k.beginPath(); k.moveTo(74,68); k.lineTo(...at(F-.01,0)); k.lineTo(...at(68,0)); k.lineTo(104,at(68,0)[1]); k.lineTo(104,68); k.fill(); k.fillStyle='#33353a'; k.fillRect(0,68,104,10);
+    for(const h of [13,28,37,53,63]){ k.fillStyle='#2f9a5b'; k.beginPath(); k.arc(...at(h,1),3,0,7); k.fill(); }
+    line('#8b9bb0',4.5,at(13,3),at(26,9),at(37,13)); line('#8b9bb0',4.5,at(37,3),at(45,12),at(37,13)); line('#e2d9cb',6,at(37,13),at(49,10)); line('#be8868',3.2,at(48,10),at(57,8),at(63,3)); k.fillStyle='#be8868'; k.beginPath(); k.arc(...at(55,12),4,0,7); k.fill();
   } else if(ROUTES[kind]){                             // the line a route takes, start to top
     const P=ROUTES[kind].line; line('rgba(238,179,95,.35)',2,...P); P.forEach(([x,y],i)=>{ k.fillStyle=i&&i<P.length-1?'#2c8f86':'#eeb35f'; k.beginPath(); k.arc(x,y,i&&i<P.length-1?4:5.5,0,7); k.fill(); });
     const [a,b]=P.slice(-2),t=Math.atan2(b[1]-a[1],b[0]-a[0]),q=n=>[b[0]+Math.cos(t+n)*9.5,b[1]+Math.sin(t+n)*9.5]; line('#eeb35f',2,q(-.75),[b[0]+Math.cos(t)*14,b[1]+Math.sin(t)*14],q(.75));

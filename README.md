@@ -133,9 +133,11 @@ In this order, because each step builds on the one before. Several steps come fr
    - Done: `node tools/compare-grades.js answers.txt` compares the answers (the form's spreadsheet, downloaded as CSV) with the game: wall by wall, and by lean, grade and tiredness
    - Next: at least five experienced climbers do it, then the weights in `gradeWall` are tuned, lean and tiredness first
    - Do not change the 20 walls (`PANEL`) while people are grading
-10. **Walls with two angles** (ready-made ones are in the game)
+10. **Walls with two angles** (done, apart from the climbers' check)
     - Done: the picture, the climbing, and grading that leans each move by the angle where his chest is. 26 walls, climbed by the bot both ways round, rested and tired
-    - Next: grades checked by climbers, new ones made while you play, and a Learn page. A kickboard is left out for now: lean is judged at the chest, so it would change nothing
+    - Done: new ones made while you play, about one wall in five, never the first of a run (`makeFold`). Easy below and steep above, or steep below with a lip to get over. The hands always start below the edge
+    - Done: Learn has **Two angles** and **Getting over the lip**, checked against two coaching articles
+    - Next, with the answers of step 9: check these grades with climbers too. `LEAN` and the lean at the chest set them, so they move when `gradeWall` is tuned. A kickboard is left out for now: lean is judged at the chest, so it would change nothing
     - What it is: the wall changes angle once, at a level fold. Three kinds first: a slab or vertical wall that kicks out to 20 to 45 degrees, a steep wall that eases to vertical above a lip, and a short vertical kickboard under a steep wall
     - What we know: gyms state angles from about 5 degrees of slab to 65 or 70 of overhang, and one gym design guide suggests 15 to 20% of the wall for 20 to 45 degrees. No source found says how high a fold sits or how common two-angle walls are, so those numbers will be our own estimates
     - Step 1, the data: `steep` stays the lower angle, and a wall may add `fold: {y, steep}` for the part above. One helper, `steepAt(lv, y)`, answers for any height. Walls without a fold must behave exactly as now, which the stored grades can prove
@@ -147,5 +149,11 @@ In this order, because each step builds on the one before. Several steps come fr
 
 ### Later ideas
 
-- **Looks**: clothes, hair, skin and body shapes, with one height for everyone
+- **Looks**: dress your climber. It never changes the climbing or the grades
+    - What to choose: top, trousers or shorts, shoes, chalk bag, and a hat (beanie, cap or none). Then hair, skin and body shapes, with one height and one reach for everyone
+    - Colours and a few patterns for each, plus a button that picks at random. Everything is free from the start
+    - The chalk bag has the colour of the route today, which helps on a busy wall, so that stays the default
+    - Both styles, cloth doll and realistic, have to wear every piece, also upside down, in the shadow and in the closing scene. Start with colours, then the chalk bag and hats, then shapes of clothes, because loose cloth has to follow every pose
+    - A Climber page from the title screen, with him turning to show it. It must work with mouse, keyboard, touch and controller, and be remembered on the device
+    - With multiplayer, a ghost wears what your friend wears
 - **Multiplayer**: shared wall links, then ghosts, live versus on Cloudflare, and leaderboards

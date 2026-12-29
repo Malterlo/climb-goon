@@ -19,7 +19,13 @@ const end=Date.now()+(g>4?45000:25000); while(Date.now()<end){      // the clock
   const moved=Math.abs(gradeWall(w).v-w.v); most=Math.max(most,moved); if(moved>.15) no('spare footholds moved the grade',w.seed);     // a foot can snap to one in passing, so a little is normal
   if(routes(w)<2) no('too few other routes',w.seed);
 }
+// walls with two angles, for a quarter as long
+let folds=0,none=0,kicks=0; const stop=Date.now()+(g>4?12000:7000); while(Date.now()<stop){
+  const v=Math.max(.2,g-.65)+Math.random()*(g+.65-Math.max(.2,g-.65)),w=makeWall(v,undefined,{fold:true,ms:20000,color:'#2478c4',not:['dip']}); if(!w.fold){ none++; continue; } folds++; if(w.fold.steep>w.steep) kicks++; const c=()=>JSON.parse(JSON.stringify({...w,D:0,T:0}));
+  if(!climbable(c())||!climbable(c(),false,1.2)||!settles(c())) no('two-angle: cannot be climbed',w.seed); if(w.v>1.75&&climbable(c(),true)) no('two-angle: too easy to climb carelessly',w.seed); if(Math.abs(w.v-v)>.55) no('two-angle: wrong grade',w.seed); if(Math.abs(gradeWall(c()).v-w.v)>.15) no('two-angle: spare footholds moved the grade',w.seed);
+  if(w.holds.some(h=>crossesFold(h,w.steep,w.fold))) no('two-angle: a hold on the fold',w.seed); if(w.start.slice(0,2).some(k=>w.holds[k][2]<w.fold.y)||w.holds[w.top][2]>w.fold.y) no('two-angle: does not cross the edge',w.seed); if(w.color==='#2478c4'||w.shape==='dip') no('two-angle: ignores what to avoid',w.seed); if(routes(w)<2||!w.D) no('two-angle: no other routes, or no hints',w.seed); }
+if(!folds) no('two-angle: none made',0);
 const failed=Object.keys(bad).length||!n;
-console.log((failed?'FAIL':'PASS')+' walls V'+g+': '+n+' new walls ('+slabs+' slabs, the rest lean '+Math.min(...lean)+' to '+Math.max(...lean)+' degrees), starts '+Object.entries(opens).map(e=>e.join(' ')).join(' ')+', volumes '+vols+', '+late+' times a ready-made one was used, grade moved by '+most.toFixed(3)+' at most'+(failed?' '+JSON.stringify(bad):''));
+console.log((failed?'FAIL':'PASS')+' walls V'+g+': '+n+' new walls ('+slabs+' slabs, the rest lean '+Math.min(...lean)+' to '+Math.max(...lean)+' degrees), starts '+Object.entries(opens).map(e=>e.join(' ')).join(' ')+', volumes '+vols+', '+late+' times a ready-made one was used, grade moved by '+most.toFixed(3)+' at most, and '+folds+' with two angles ('+kicks+' steep above, '+none+' not found)'+(failed?' '+JSON.stringify(bad):''));
 process.exit(failed?1:0);`;
 new Function('require','process',cut+check)(require,process);
