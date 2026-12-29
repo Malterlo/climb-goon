@@ -150,8 +150,9 @@ In this order, because each step builds on the one before. Several steps come fr
 ### Later ideas
 
 - **Looks**: dress your climber. It never changes the climbing or the grades
-    - Done: a **Climber** page on the title screen (`C`, or LB), with him turning to show it. Vest or T-shirt, trousers or shorts, beanie or cap, four kinds of hair, and colours for those, the shoes, the chalk bag and skin. Works in both styles, is free from the start and is remembered on the device
+    - Done: a **Climber** page on the title screen (`C`, or LB), with him turning to show it. Vest, T-shirt or sports top, trousers or shorts, beanie or cap, six kinds of hair, and colours for those, the shoes, the chalk bag and skin. Works in both styles, is free from the start and is remembered on the device
     - The chalk bag keeps the colour of the route unless you pick one, which helps on a busy wall. No long sleeves: forearms redden as they tire, and that has to stay in sight
-    - Next: a few patterns, and body shapes, with one height and one reach for everyone
+    - Done: three bodies (broad, slim, curvy), two faces and beards. The game never asks for a gender: these are picked apart from each other and from the clothes, and everything fits every body. All have the same height, reach, strength and grades. A first visit starts with a random body, face and hair
+    - Next: a few patterns
     - With multiplayer, a ghost wears what your friend wears
 - **Multiplayer**: shared wall links, then ghosts, live versus on Cloudflare, and leaderboards
