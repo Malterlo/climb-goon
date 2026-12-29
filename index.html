@@ -1954,18 +1954,20 @@ function pick(p,bd=44){ let b=-1; sim.limbs.forEach(l=>{ const d=Math.hypot(l.x-
 /* Dragging the hips: they follow the pointer with the same effort as W A S D. One mouse cannot hold the hips
    and move a hand, so after letting go they keep that lean until the next hand or foot lands.
    With touch, one finger can hold the hips while another moves a limb. */
-/* Touch works from anywhere, so a thumb never has to stretch to him or cover the hold. Above his hips it takes the hand on that side, below them the foot, and beside them, within LEVEL
-   pixels, the hips. Right on a limb or on his body it takes that. A limb taken from afar moves as far as the thumb does: apart is how far from the thumb it is, on the page. */
-const LEVEL=36; let apart={x:0,y:0}; const onPage=q=>({x:(q.x*base.k+base.x)*close.z+close.x,y:(q.y*base.k+base.y)*close.z+close.y});
+/* Touch works from anywhere, so a thumb never has to stretch to him or cover the hold. The screen has fixed zones, which stay put wherever he climbs and however far it is zoomed:
+   the left and right half, each with the hand at the top, the hips across the middle (BAND, as shares of the height) and the foot at the bottom. Only right on a limb or on his body
+   does it take that instead. A limb taken from afar moves as far as the thumb does: apart is how far from the thumb it is, on the page. */
+const BAND=[.4,.6]; let apart={x:0,y:0}; const onPage=q=>({x:(q.x*base.k+base.x)*close.z+close.x,y:(q.y*base.k+base.y)*close.z+close.y});
 const felt=new Set();      // what has been moved by touch this run, so its label can go
 function sense(e,p,leaning){ // leaning: another finger has the hips already
-  const i=leaning?pick(p,reach(44)):aim(p); if(i!==-1) return i; const f=finger(e),h=onPage(hipSpot()); return !leaning&&Math.abs(f.y-h.y)<LEVEL?'hips':(f.y<h.y?0:2)+(f.x<h.x?0:1);
+  const i=pick(p,24*unit()); if(i>=0) return i; if(!leaning&&offBody(p)<16*unit()) return 'hips';
+  const f=finger(e),y=f.y/viewH; return !leaning&&y>BAND[0]&&y<BAND[1]?'hips':(y<.5?0:2)+(f.x<viewW/2?0:1);
 }
 let feltHold=null; function overHold(){ // a tick as a dragged hand or foot comes over a hold it could take
   const l=sim.drag>=0?sim.limbs[sim.drag]:null,k=l&&l.mode==='drag'&&pid!==null?sim.nearHold(l):null; if(k!==feltHold&&k!==null&&k!==sim.before?.[l.i]) rumble(12,.7); feltHold=k;
 }
 function takeLimb(i,e,p){
-  const l=sim.limbs[i],near=!touch||pick(p,reach(44))===i,q=near?null:onPage(project(l.x,l.y)),f=finger(e); apart=near?{x:0,y:0}:{x:q.x-f.x,y:q.y-f.y}; mouse=near?p:{x:l.x,y:l.y};
+  const l=sim.limbs[i],near=!touch||pick(p,24*unit())===i,q=near?null:onPage(project(l.x,l.y)),f=finger(e); apart=near?{x:0,y:0}:{x:q.x-f.x,y:q.y-f.y}; mouse=near?p:{x:l.x,y:l.y};
   pid=e.pointerId; dragAt=e; cv.setPointerCapture(pid); cv.classList.add('drag'); tapped=touch&&near&&i===taut?i:null; sim.startDrag(i,mouse);
 }
 let hipAt=null,dragAt=null;      // the last touch of each, for when the picture moves under a finger that does not
@@ -2959,7 +2961,9 @@ pool(h.x+6,HINGE+14,clamp(120-(HINGE-h.y)*.12,44,120),13,.5);
   }
   if(party&&party.air) drawParty();
   dress(); drawCrowd(); pops.forEach(drawPop); onScreen(()=>{ drawFilm(); g.translate(safe.l*cv.width/viewW/scale,safe.t*cv.width/viewW/scale); drawSigns(); drawPanel(); drawDrill(); }); if(!leaping&&!sim.air) drawTag(); drawJump(); if(!leaping) drawPadHelp(); onScreen(drawWatch);
-  if(keyHint>.02&&touch&&!pad.using){ g.globalAlpha=keyHint; if(!stuck()) { const h=onPage(hipSpot()),u=1/base.k; onScreen(()=>{ pill('Drag from anywhere around him',640,44,26,'rgba(24,20,17,.78)','#f3e9dc'); for(const [t,y] of [['Hand',-74],['Hips',0],['Foot',74]]) if(!felt.has(t)) for(const s of [-1,1]) pill(t,(clamp(h.x+s*125,40,viewW-40)-base.x)*u,(h.y+y-base.y)*u,14*u,t==='Hips'?'#eeb35f':'rgba(24,20,17,.78)',t==='Hips'?'#1d1712':'#f3e9dc'); }); } g.globalAlpha=1; }
+  if(keyHint>.02&&touch&&!pad.using){ g.globalAlpha=keyHint; if(!stuck()) { const u=1/base.k,o=onPage(hipSpot()),X=x=>(x-base.x)*u,Y=y=>(y*viewH-base.y)*u; onScreen(()=>{ g.lineWidth=1.5*u; g.strokeStyle='rgba(24,20,17,.4)'; g.setLineDash([7*u,6*u]); g.beginPath(); for(const y of BAND){ g.moveTo(X(0),Y(y)); g.lineTo(X(viewW),Y(y)); } for(const [p,q] of [[0,BAND[0]],[BAND[1],1]]){ g.moveTo(X(viewW/2),Y(p)); g.lineTo(X(viewW/2),Y(q)); } g.stroke(); g.setLineDash([]);      // the zones
+    pill('Drag anywhere in a zone',640,44,26,'rgba(24,20,17,.78)','#f3e9dc'); for(const [t,y] of [['Hand',.27],['Hips',.5],['Foot',.75]]) if(!felt.has(t)) for(const s of [0,1]){ let x=s?Math.max(viewW-185-safe.r,viewW*.5+60):Math.min(120+safe.l,viewW*.5-60); if(Math.abs(x-o.x)<95&&y*viewH>o.y-150*close.z&&y*viewH<o.y+75*close.z) x=s?Math.max(viewW/2+55,o.x-150):Math.min(viewW/2-55,o.x+150);      // steps aside for him
+      pill(t==='Hips'?t:(s?'Right ':'Left ')+t.toLowerCase(),X(x),Y(y),14*u,t==='Hips'?'#eeb35f':'rgba(24,20,17,.78)',t==='Hips'?'#1d1712':'#f3e9dc'); } }); } g.globalAlpha=1; }
   else if(keyHint>.02){ const kx=wall.holds[2][1]<640?1040:240; g.globalAlpha=keyHint*.75; g.font='400 17px Chunky,"Arial Black",Arial,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; for(const [k,x,y] of [['W',0,0],['A',-38,38],['S',0,38],['D',38,38]]){ g.strokeStyle=g.fillStyle=wall.steep>.35?'#f3e9dc':'#2a2623'; g.lineWidth=1.6; if(pad.using){ g.beginPath(); g.arc(kx,619,30,0,7); g.moveTo(kx+17,619); g.arc(kx,619,17,0,7); g.stroke(); g.fillText('L',kx,620); break; } g.beginPath(); g.rect(kx+x-16,600+y-16,32,32); g.stroke(); g.fillText(k,kx+x,601+y); } g.globalAlpha=1; }
   onScreen(()=>{
   if(danger>.02){ const q=g.createRadialGradient(cv.width/2,cv.height/2,cv.height*.35,cv.width/2,cv.height/2,cv.width*.62); q.addColorStop(0,'rgba(0,0,0,0)'); q.addColorStop(1,`rgba(10,5,5,${danger*.6})`); g.fillStyle=q; g.fillRect(0,0,cv.width,cv.height); }
