@@ -7,8 +7,8 @@ A small bouldering demo with a ragdoll climber. Every wall is generated on the s
 - **Drag** hands and feet onto holds of the same colour as the start hold
 - **Drag the hips** (or press **W A S D**) to shift body weight. Let go and they hold that lean until your next hand or foot lands
 - A foot that holds you back, because its leg is stretched out straight, gets a **yellow ring**. **Right-click** anywhere to let it go, even in the middle of a reach, or right-click either foot to take that one off. On a touchscreen, tap the ringed foot, whichever zone it is in. `TAUT` sets how straight the leg has to be
-- On a touchscreen you can **drag from anywhere**: the screen has fixed zones, the same wherever he is. The top left and top right take that hand, the bottom left and right that foot, and the band across the middle the hips. It moves as far as your thumb does (`sense`, `BAND`). Touching him makes no difference: only the zone counts. With hints on, the zones show very faintly, and the one under your thumb lights up a little (`drawZones`). While one thumb holds a hand or foot, the other moves the hips from anywhere, and the other way round
-- **Jump** like a slingshot: hold **Space**, pull the mouse back, let go. The further you pull, the harder he jumps, and poor feet or tired arms weaken it. A poor handhold to push from takes a little off too, up to about a tenth of the height (`LOOSE`, `FIRM`). Time slows in the air: **click a hold** as you pass it, best near the top of the flight, where the catch costs the least. Miss it and you fall. After the catch, the feet swing back onto the wall by themselves. Right-click while pulling calls it off. On a touchscreen, hold **Jump**, slide your thumb back, lift it, then tap a hold. The numbers are `KICK`, `FLY` and `SLOW`
+- On a touchscreen you can **drag from anywhere**: the screen has fixed zones, the same wherever the climber is. The top left and top right take that hand, the bottom left and right that foot, and the band across the middle the hips. It moves as far as your thumb does (`sense`, `BAND`). Touching the climber makes no difference: only the zone counts. With hints on, the zones show very faintly, and the one under your thumb lights up a little (`drawZones`). While one thumb holds a hand or foot, the other moves the hips from anywhere, and the other way round
+- **Jump** like a slingshot: hold **Space**, pull the mouse back, let go. The further you pull, the harder the jump, and poor feet or tired arms weaken it. A poor handhold to push from takes a little off too, up to about a tenth of the height (`LOOSE`, `FIRM`). Time slows in the air: **click a hold** as you pass it, best near the top of the flight, where the catch costs the least. Miss it and you fall. After the catch, the feet swing back onto the wall by themselves. Right-click while pulling calls it off. On a touchscreen, hold **Jump**, slide your thumb back, lift it, then tap a hold. The numbers are `KICK`, `FLY` and `SLOW`
 - Let an arm hang to shake it out. Strength comes back quickly at first, then ever slower, and hard effort leaves you a little weaker for the rest of the climb. Straight arms and big holds tire you less. The numbers are in `REST` (recovery) and `PUMP` (how fast arms tire)
 - Keep at least **two points of contact** or you fall
 - Put both hands on the taped top hold to finish, then enjoy the celebration and your send card (click, **Enter** or **A** skips ahead)
@@ -31,13 +31,13 @@ A small bouldering demo with a ragdoll climber. Every wall is generated on the s
 - **Full screen on phones:** the first tap hides the browser's bars (`goFull`), and **Full screen** in the pause menu turns that off. The browser then shows its own "drag from the top" message, which a page cannot hide. The installed app always opens full screen, without asking, so without the message. An iPhone does not let a page do this: there, use Share, then Add to Home Screen. The buttons keep clear of the camera cutout (`safe`)
 - **Opening:** a dark cover with three dots stays until the first wall is up (`lift`, `openUp`)
 - **New versions load by themselves:** on the title screen the game checks if the page has changed, and if so reloads once (`checkNew`). Never during a climb
-- **Labels for touch:** Hand, Hips and Foot show beside him for the first three walls, and each goes once that part has been moved from afar (`felt`)
+- **Labels for touch:** Hand, Hips and Foot show beside the climber for the first three walls, and each goes once that part has been moved from afar (`felt`)
 - **Install card:** on a phone in the browser, the title screen offers to install the app (`install`). Android opens its own install window, an iPhone shows the steps. **Not now** hides the card for two weeks, and Settings keeps an **Install app** button
 - **Scroll wheel** (or a trackpad pinch) zooms from anywhere on the wall
 - **Vibration** on controllers and Android phones: a tap for a grip, a tremble when the arms are nearly done, a thud on the mat (`rumble`). There is a switch in Settings. iPhones do not let a page do it
 - **Zoom wheel on touch**, above the jump stick: scroll it up to zoom in, down to zoom out to the whole wall. A flick keeps it turning. Zoomed in, the picture follows the climber (`view`, `lookAround`). Near the middle it clicks back to the normal close-up. The closest it goes is `CLOSEST`
 - **Jump stick on touch:** pull it back and let go. The ring shows the power (`moveStick`)
-- The further his hips hang off the wall, the **bigger** he is drawn (`bigOf`) and the further his shadow slides away (`withDepth`)
+- The further the hips hang off the wall, the **bigger** the climber is drawn (`bigOf`) and the further the shadow slides away (`withDepth`)
 - Holds are **rocks**: a height map with the pocket carved in, drawn from the eye's angle and lit by its own slope, once per wall (`rock`)
 - Holds are **solid** and the climber hangs **in front of** the wall: `standsAt` works out where the eye sees a point that sticks out, so the sides of holds show, and hips hang low on an overhang (`solid`, `standOut`)
 - A **lamp** by the ceiling lights the climber: each limb is shaded from its direction, its place and the lean of the wall (`shine`)
@@ -46,8 +46,8 @@ A small bouldering demo with a ragdoll climber. Every wall is generated on the s
 - **Resolution: Native, 80% or 60%** is beside it (`RESOLUTION`). Native draws every dot the screen has. Lower is faster. A 4K screen starts at 80%
 - **Sharp at any zoom:** the climber and the signs are painted afresh at the size they are seen (`upClose`, `onScreen`), and the wall is painted finer than the screen, up to `MOST` dots (`inWall`)
 - About one wall in five after the first of a run has **two angles**: it kicks out into an overhang, or eases off over a lip (`FOLDS`, 26 ready-made walls from V0 to V6). `TWO_ANGLES` sets how often. Add `#fold` to the address to go through them in order
-- In the realistic style his **hands** fit the hold: wrapped into a jug, bunched on a crimp, spread on a sloper, round the side of a sidepull (`GRIPS`), with a dark line where skin meets rock (`handShade`)
-- His **clothes** follow the pose: folds at the hip and behind a bent knee, and a shirt that pulls and lifts on the side that reaches. `PUNCH` sets how strongly he answers the lamp
+- In the realistic style the **hands** fit the hold: wrapped into a jug, bunched on a crimp, spread on a sloper, round the side of a sidepull (`GRIPS`), with a dark line where skin meets rock (`handShade`)
+- The **clothes** follow the pose: folds at the hip and behind a bent knee, and a shirt that pulls and lifts on the side that reaches. `PUNCH` sets how strongly the climber answers the lamp
 - About one wall in four is a **slab**, 6 to 20 degrees back from vertical, at any grade. Small footholds slide sooner there if your hips are off to one side. Slabs are graded on footing, balance, reach and holds, in `hardest`. Change how often they come up with `SLABS`
 - Many walls have a **special move** you cannot avoid: a high step, a foot swap, a hand and foot on one hold, a smear, a tiptoe reach, a heel hook or a toe hook. The send card names it, and the crowd and **Show me how** talk you through it. Black rubber scuffs on bare wall mark where a climb needs a smear. The list is `MOVES`, and `SPECIAL` sets how many walls go looking for a rare one
 - **Title screen**, most important first: Climb, then the grade and who it suits, then Learn, Drills and Settings (**O**, or **View** on a controller). The pause menu goes the same way: Resume, This wall, Go to, Settings
@@ -55,9 +55,9 @@ A small bouldering demo with a ragdoll climber. Every wall is generated on the s
 - Stuck? The crowd shouts what to do next
 - Do not like a wall? **K** (**View** on a controller, the **skip icon** on a touchscreen, or **Skip wall** in the pause menu) swaps it for a new one of the same grade, in the same spot in the run. It costs nothing and is not a send. The end card counts your skips. Spare walls are found in the background while you climb, in `stock`
 - On a touchscreen, the **three bars** in the corner opens the pause menu
-- On a phone the **recap** after a wall is a smaller card on the side he is not on, and a tap goes on (`showCard`)
+- On a phone the **recap** after a wall is a smaller card on the side the climber is not on, and a tap goes on (`showCard`)
 - **R** retry, **M** mute everything, **N** music on or off (also in the pause menu), **Tab** pause
-- **Music and sound effects** are made by the game itself, so there are no sound files. A mellow groove loops while the tune on top is made up as it goes. The drums join in when you climb, the music goes muffled when an arm is nearly spent, and it drops out when you fall. Each type of hold sounds different. Loudness is in `MIX`, the chords in `CHORDS`, the effects in `FX`
+- **Music and sound effects** are made by the game itself, so there are no sound files. A dark electronica groove loops (a big kick, claps, rolling bass, low synth chords) while the tune on top is made up as it goes. The drums join in when you climb, the music goes muffled when an arm is nearly spent, and it drops out when you fall. Each type of hold sounds different. Loudness is in `MIX`, the chords in `CHORDS`, the effects in `FX`
 - **G** (or **Style** under Settings) switches between the cloth doll look and a realistic one
 - **T** (or **Hints** in the pause menu) turns hints on or off: hold names, prompts and advice from the crowd
 - **V** (**X** on a controller, or **Show me how** in the pause menu) shows the wall being climbed, with a caption for every move, then gives it back to you. The climber stands up on slabs and vertical walls and rises into each reach, as far as the wall allows (`standing`). Watching first still counts as a flash
@@ -109,7 +109,7 @@ In this order, because each step builds on the one before. Several steps come fr
    - Count foothold size, balance and awkward positions, not just grip, pull and reach
    - Slower, more realistic recovery: shaking out brings back less, and takes longer. It changes how tiring every wall is, so it belongs with the regrade
    - Show a grade as an estimate, give or take one. Climbers grading the same board problem match exactly less than half the time
-6. **Steep wall and dynamic moves**
+6. **Steep wall and dynamic moves** (done)
    - Done: heel hooks: the leg pulls and takes weight off the arms
    - Done: sit starts: a new body position, on steep walls
    - Done: foot release: the stretched foot is highlighted, and a right-click lets it go. Works on every wall, and the jump builds on it
@@ -134,28 +134,20 @@ In this order, because each step builds on the one before. Several steps come fr
    - Next: at least five experienced climbers do it, then the weights in `gradeWall` are tuned, lean and tiredness first
    - Do not change the 20 walls (`PANEL`) while people are grading
 10. **Walls with two angles** (done, apart from the climbers' check)
-    - Done: the picture, the climbing, and grading that leans each move by the angle where his chest is. 26 walls, climbed by the bot both ways round, rested and tired
+    - Done: the picture, the climbing, and grading that leans each move by the angle where the chest is. 26 walls, climbed by the bot both ways round, rested and tired
     - Done: new ones made while you play, about one wall in five, never the first of a run (`makeFold`). Easy below and steep above, or steep below with a lip to get over. The hands always start below the edge
     - Done: Learn has **Two angles** and **Getting over the lip**, checked against two coaching articles
     - Next, with the answers of step 9: check these grades with climbers too. `LEAN` and the lean at the chest set them, so they move when `gradeWall` is tuned. A kickboard is left out for now: lean is judged at the chest, so it would change nothing
-    - What it is: the wall changes angle once, at a level fold. Three kinds first: a slab or vertical wall that kicks out to 20 to 45 degrees, a steep wall that eases to vertical above a lip, and a short vertical kickboard under a steep wall
-    - What we know: gyms state angles from about 5 degrees of slab to 65 or 70 of overhang, and one gym design guide suggests 15 to 20% of the wall for 20 to 45 degrees. No source found says how high a fold sits or how common two-angle walls are, so those numbers will be our own estimates
-    - Step 1, the data: `steep` stays the lower angle, and a wall may add `fold: {y, steep}` for the part above. One helper, `steepAt(lv, y)`, answers for any height. Walls without a fold must behave exactly as now, which the stored grades can prove
-    - Step 2, the climbing: each hand and foot uses the lean where it is, and the body uses the lean at the hips. Feet under a lip hold less, and smearing works only on the flatter part. No holds right on the fold
-    - Step 3, the picture: two flat panels that meet at the fold, a lit or shaded edge between them, and `project` and `unproject` split at the fold, so clicks land where they look. The climber is drawn on one flat sheet today, so bending over the fold is the hard part. Build this first as a rough trial, and check the framerate before going on
-    - Step 4, the walls: a planned line that crosses the fold, with the hardest move near it. `gradeWall` leans each move by its own angle. Ready-made ones for every grade, then about one new wall in six
-    - Step 5, teaching: a corner icon with both angles, a Learn page on getting over a lip (feet high, hips in, push down), checked against coaches first
-    - Before step 4 is graded, the 20 walls of step 9 should have their answers, because the weights will move
+    - Our own estimates: how high the fold sits and how common these walls are. Gyms state angles from about 5 degrees of slab to 65 or 70 of overhang, but no source found gives those two
 
 ### Later ideas
 
 - **Looks**: dress your climber. It never changes the climbing or the grades
-    - Done: a **Climber** page on the title screen (`C`, or LB), with him turning to show it. Vest, T-shirt or sports top, trousers or shorts, beanie or cap, six kinds of hair, and colours for those, the shoes, the chalk bag and skin. Works in both styles, is free from the start and is remembered on the device
+    - Done: a **Climber** page on the title screen (`C`, or LB), with a figure that turns to show it. Vest, T-shirt or sports top, trousers or shorts, beanie or cap, six kinds of hair, and colours for those, the shoes, the chalk bag and skin. Works in both styles, is free from the start and is remembered on the device
     - The chalk bag keeps the colour of the route unless you pick one, which helps on a busy wall. No long sleeves: forearms redden as they tire, and that has to stay in sight
     - Done: three bodies (broad, slim, curvy), two faces and beards. The game never asks for a gender: these are picked apart from each other and from the clothes, and everything fits every body. All have the same height, reach, strength and grades. A first visit starts with a random body, face and hair
-    - Next: a few patterns
-    - With multiplayer, a ghost wears what your friend wears
+    - Done: stripes, checks and dots for the top and the legs, in an ink that suits the colour (`printOn`, `inkOn`)
 - **Multiplayer**: shared wall links, then ghosts, live versus on Cloudflare, and leaderboards
     - Done: **Beat my climb**. After a send, **Challenge a friend** (`C`, or X) makes a link with the wall, the climb and your look in it. Whoever opens it races your ghost, then can challenge back. There is no server: everything is in the link (`writeDare`, `readDare`), it holds only numbers, and every one is checked
-    - Lists that links point into (`LOOK_ORDER`, the colours, `SHAPES`, `MOVE_NAMES`) may only grow at the end, or old links break. Otherwise raise `LINK_KIND`
+    - Lists that links point into (`LOOK_ORDER`, `PRINT_ORDER`, the colours, `SHAPES`, `MOVE_NAMES`) may only grow at the end, or old links break. Otherwise raise `LINK_KIND`
     - Next, if people use it: live versus and leaderboards, which do need a server

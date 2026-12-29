@@ -1,5 +1,5 @@
 // expects 16
-try{ localStorage.removeItem('music'); fadeFn=null; fade=0; fadeDir=-1; wake(); ok('sound starts on the first press',!!ac&&!!bus); ok('a long loop, 16 bars',LOOP>40&&CHORDS.length===BARS);
+try{ localStorage.removeItem('music'); fadeFn=null; fade=0; fadeDir=-1; wake(); ok('sound starts on the first press',!!ac&&!!bus); ok('a long loop, 24 bars',LOOP>40&&CHORDS.length===BARS);
 const made=[]; { const f=ac.createStereoPanner.bind(ac); ac.createStereoPanner=()=>{ const p=f(); made.push(p); return p; }; } Object.defineProperty(ac,'state',{value:'running',configurable:true}); const count=f=>{ const n=made.length; f(); return made.length-n; };
 mode='title'; ok('the demo climber is silent on the title screen',count(()=>sfx('jug'))===0&&count(()=>sfx('click'))===1); mode='play'; $('shelf').hidden=true; words('',''); pollPad=()=>{}; load(LEVELS[0]);
 let bad=[]; for(const k in FX) try{ sfx(k,300,1); }catch(e){ bad.push(k+' '+e.message); } ok('every effect plays',!bad.length,bad); ok('placed left and right',(sfx('jug',100),made.at(-1).pan.value<-.3)&&(sfx('jug',1200),made.at(-1).pan.value>.3));
